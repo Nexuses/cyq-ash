@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
 import { CountUpDirective } from '../../../ui/interaction.directives';
@@ -19,16 +19,19 @@ const EMPTY: PlanScopeData = { riskpct: 0, gaps: 0, md: 0, l1: 0, l2: 0, l3: 0, 
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DecimalPipe, CyqIconComponent, CountUpDirective, CScopeSelectComponent],
   template: `
+    @if (part === 'all') {
     <div class="top">
       <p class="desc">Immediate in-house remediation vs. budget-dependent strategic initiatives</p>
       <cq-c-scope [domain]="selectedDomain" [tech]="selectedTech" (scopeChanged)="onScope($event)" />
     </div>
+    }
 
-    <div class="row2">
+    <div class="row2" [class.solo]="part !== 'all'">
       <!-- A · What we can do now -->
+      @if (part === 'all' || part === 'now') {
       <article class="pcard now cq-anim-host">
         <header class="pch">
-          <span class="pci"><cq-icon name="wrench" [size]="16" /> What we can do now</span>
+          @if (part === 'all') { <span class="pci"><cq-icon name="wrench" [size]="16" /> What we can do now</span> }
           <span class="cq-chip chip-good">Zero Capex · In-House</span>
         </header>
         <div class="pcbig"><span class="cq-metric num" [cqCountUp]="now.md"></span><span class="pcu">man-days · existing team</span></div>
@@ -60,11 +63,13 @@ const EMPTY: PlanScopeData = { riskpct: 0, gaps: 0, md: 0, l1: 0, l2: 0, l3: 0, 
           }
         </ul>
       </article>
+      }
 
       <!-- B · What needs budget -->
+      @if (part === 'all' || part === 'budget') {
       <article class="pcard bud cq-anim-host">
         <header class="pch">
-          <span class="pci"><cq-icon name="coins" [size]="16" /> What needs budget</span>
+          @if (part === 'all') { <span class="pci"><cq-icon name="coins" [size]="16" /> What needs budget</span> }
           <span class="cq-chip chip-bad num">&#36;{{ (budget.opex + budget.capex) / 1000 | number:'1.0-0' }}k</span>
         </header>
         <div class="pcbig bad"><span class="cq-metric">cuts a further <span class="num" [cqCountUp]="budget.riskpct"></span>%</span><span class="pcu">of open risk</span></div>
@@ -118,6 +123,7 @@ const EMPTY: PlanScopeData = { riskpct: 0, gaps: 0, md: 0, l1: 0, l2: 0, l3: 0, 
           }
         </ul>
       </article>
+      }
     </div>
     ${C_TIP}
   `,
@@ -125,8 +131,8 @@ const EMPTY: PlanScopeData = { riskpct: 0, gaps: 0, md: 0, l1: 0, l2: 0, l3: 0, 
     .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cq-s2); margin-bottom: var(--cq-s4); }
     .desc { font: var(--cq-text-small); color: var(--cq-text-3); margin: 0; }
     .row2 { display: grid; gap: var(--cq-s4); grid-template-columns: 1fr; }
-    @container w2 (min-width: 760px) { .row2 { grid-template-columns: 1fr 1fr; } }
-    .pcard { --tone: var(--cq-good); min-width: 0; padding: var(--cq-s5); border-radius: 16px; background: var(--cq-surface-2);
+    @container w2 (min-width: 760px) { .row2:not(.solo) { grid-template-columns: 1fr 1fr; } }
+    .pcard { --tone: var(--cq-good); min-width: 0; padding: var(--cq-s5); border-radius: var(--cq-r-inner); background: var(--cq-surface-2);
       border: 1px solid color-mix(in oklab, var(--tone) 28%, var(--cq-border)); position: relative; overflow: hidden; }
     .pcard::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--tone), transparent); }
     .pcard.bud { --tone: var(--cq-critical); }
@@ -166,6 +172,8 @@ export class C2MobilisationPlanComponent extends CTippable {
   protected selectedDomain = '';
   protected selectedTech = '';
   protected openIdx: number | null = null;
+  /** now = "What we can do now" card · budget = "What needs budget" card · all = both with the scope bar. */
+  @Input() part: 'all' | 'now' | 'budget' = 'all';
 
   protected toggle(i: number): void { this.openIdx = this.openIdx === i ? null : i; }
   /** Legacy re-requested with ?tech/&domain; the mock payload is identical for every scope. */

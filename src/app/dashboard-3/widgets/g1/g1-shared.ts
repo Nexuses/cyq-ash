@@ -24,7 +24,7 @@ export function g1Tip(host: HTMLElement, ev: Event, title: string, text: string)
 /** Shared tooltip CSS: absolutely positioned inside the widget host. */
 export const G1_TIP_CSS = `
   .g1-tip { position: absolute; z-index: 30; pointer-events: none; transform: translate(-50%, calc(-100% - 12px)); width: max-content; max-width: 260px;
-    padding: 7px 10px; border-radius: 10px; background: var(--cq-surface-solid); border: 1px solid var(--cq-border-strong);
+    padding: 7px 10px; border-radius: var(--cq-r-chip); background: var(--cq-surface-solid); border: 1px solid var(--cq-border-strong);
     box-shadow: 0 12px 28px -14px rgba(0,0,0,.55); font: var(--cq-text-data); color: var(--cq-text-2); animation: cq-fade var(--cq-d-fast) var(--cq-ease); }
   .g1-tip strong { display: block; font: 600 12px/1.3 var(--cq-font-sans); color: var(--cq-text); margin-bottom: 2px; }
 `;

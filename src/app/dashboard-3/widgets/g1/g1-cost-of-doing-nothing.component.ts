@@ -161,7 +161,7 @@ const MONTH_LABELS = ['Today', '3 mo', '6 mo', '9 mo', '12 mo'];
     .ctl .cq-seg button { white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
     .bd { width: 7px; height: 7px; border-radius: 50%; }
     .num { display: flex; align-items: center; gap: 6px; }
-    .num input { width: 62px; height: 28px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--cq-border); background: var(--cq-surface-2); color: var(--cq-text);
+    .num input { width: 62px; height: 28px; padding: 0 8px; border-radius: var(--cq-r-chip); border: 1px solid var(--cq-border); background: var(--cq-surface-2); color: var(--cq-text);
                  font: 600 12px/1 var(--cq-font-mono); text-align: center; }
     .num input:focus-visible { outline: 2px solid var(--cq-accent); }
     .mult { font: var(--cq-text-data); color: var(--cq-critical); }
@@ -182,18 +182,18 @@ const MONTH_LABELS = ['Today', '3 mo', '6 mo', '9 mo', '12 mo'];
     .tr { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(40px, 1fr) 34px; align-items: center; gap: 8px; }
     .t-name { font: var(--cq-text-small); color: var(--cq-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .flag { font-style: normal; font: var(--cq-text-data); color: var(--cq-critical); margin-left: 6px; }
-    .t-track { height: 6px; border-radius: 6px; background: var(--cq-surface-3); overflow: hidden; }
-    .t-track i { display: block; height: 100%; border-radius: 6px; background: var(--cq-critical); transform-origin: left; animation: g1grow 900ms var(--cq-ease) both; }
+    .t-track { height: 6px; border-radius: var(--cq-r-chip); background: var(--cq-surface-3); overflow: hidden; }
+    .t-track i { display: block; height: 100%; border-radius: var(--cq-r-chip); background: var(--cq-critical); transform-origin: left; animation: g1grow 900ms var(--cq-ease) both; }
     .tr b { font: 600 12px/1 var(--cq-font-mono); color: var(--cq-text); text-align: right; font-variant-numeric: tabular-nums; }
     @keyframes g1grow { from { transform: scaleX(0); } }
     .tech-line { font: var(--cq-text-small); color: var(--cq-text-3); }
     .tech-line b { color: var(--cq-text); }
-    .more { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; margin-left: -8px; border: 0; border-radius: 8px;
+    .more { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; margin-left: -8px; border: 0; border-radius: var(--cq-r-chip);
             background: transparent; color: var(--cq-accent); font: 600 12px/1 var(--cq-font-sans); cursor: pointer; }
     .more:hover { background: var(--cq-accent-soft); }
     .more:focus-visible { outline: 2px solid var(--cq-accent); }
     .cves { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 260px; overflow-y: auto; }
-    .cve { display: grid; grid-template-columns: 6px 118px minmax(0, 1fr) 14px; align-items: center; gap: 8px; padding: 5px 4px; border-radius: 6px; }
+    .cve { display: grid; grid-template-columns: 6px 118px minmax(0, 1fr) 14px; align-items: center; gap: 8px; padding: 5px 4px; border-radius: var(--cq-r-chip); }
     .cve:hover { background: var(--cq-surface-3); }
     .sev { width: 6px; height: 18px; border-radius: 3px; background: var(--b); }
     .c-id { font: 600 11px/1.2 var(--cq-font-mono); color: var(--cq-text); }

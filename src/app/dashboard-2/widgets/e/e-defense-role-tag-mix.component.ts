@@ -95,7 +95,7 @@ const SLICES: DonutSlice[] = [
     .lbl { grid-area: lbl; font: var(--cq-text-small); color: var(--cq-text-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .val { grid-area: val; font: var(--cq-text-data); color: var(--cq-text-3); white-space: nowrap; }
     .val b { color: var(--cq-text); font-weight: 700; }
-    .bar { grid-area: bar; height: 4px; border-radius: 999px; background: var(--cq-surface-3); overflow: hidden; }
+    .bar { grid-area: bar; height: 4px; border-radius: var(--cq-r-pill); background: var(--cq-surface-3); overflow: hidden; }
     .bar span { display: block; height: 100%; border-radius: inherit; background: var(--tone); transform-origin: left; animation: grow 900ms var(--cq-ease) both; }
     @keyframes grow { from { transform: scaleX(0); } }
 

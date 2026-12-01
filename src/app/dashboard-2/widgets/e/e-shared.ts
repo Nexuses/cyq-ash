@@ -33,7 +33,7 @@ export const E_TIP_TEMPLATE = `
 export const E_TIP_STYLES = `
   .e-tip {
     position: absolute; z-index: 30; pointer-events: none;
-    padding: 7px 10px; border-radius: 10px;
+    padding: 7px 10px; border-radius: var(--cq-r-chip);
     background: var(--cq-surface-solid); color: var(--cq-text);
     border: 1px solid var(--cq-border-strong);
     box-shadow: 0 12px 30px -10px rgba(0,0,0,.45);

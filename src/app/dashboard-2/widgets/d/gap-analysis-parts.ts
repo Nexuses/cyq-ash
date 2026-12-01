@@ -68,7 +68,7 @@ export interface BarZoneItem {
     .tier::after { content: ""; position: absolute; right: -60px; top: -60px; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--tc) 18%, transparent), transparent 70%); pointer-events: none; }
     .tier:hover { border-color: color-mix(in srgb, var(--tc) 45%, var(--cq-border)); transform: translateY(-2px); }
     .t-head { display: flex; align-items: flex-start; gap: 10px; }
-    .t-ico { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: none; color: var(--tc); background: color-mix(in srgb, var(--tc) 14%, transparent); }
+    .t-ico { width: 30px; height: 30px; border-radius: var(--cq-r-inner); display: grid; place-items: center; flex: none; color: var(--tc); background: color-mix(in srgb, var(--tc) 14%, transparent); }
     h4 { flex: 1; margin: 0; font: var(--cq-text-title); color: var(--cq-text); min-width: 0; }
     .t-pct { text-align: right; flex: none; }
     .t-pct span { display: block; font: var(--cq-text-metric-sm); font-size: 26px; color: var(--tc); }
@@ -77,7 +77,7 @@ export interface BarZoneItem {
     .meter { height: 6px; border-radius: var(--cq-r-pill); background: var(--cq-surface-3); overflow: hidden; }
     .meter span { display: block; height: 100%; border-radius: inherit; background: var(--tc); transform-origin: left; animation: grow var(--cq-d-draw) var(--cq-ease) both; }
     @keyframes grow { from { transform: scaleX(0); } }
-    .meta { margin: 0; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px; background: var(--cq-surface); border: 1px solid var(--cq-border); }
+    .meta { margin: 0; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: var(--cq-r-inner); background: var(--cq-surface); border: 1px solid var(--cq-border); }
     .meta div { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
     dt { font: var(--cq-text-small); color: var(--cq-text-3); }
     dd { margin: 0; font: var(--cq-text-small); color: var(--cq-text-2); text-align: right; }

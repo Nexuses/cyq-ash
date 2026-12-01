@@ -187,10 +187,10 @@ export class AScopeSelectComponent {
     .bat { --c: var(--cq-accent); }
     .shell {
       position: relative; display: flex; height: 44px; padding: 4px; gap: 3px; margin-right: 10px;
-      border: 2px solid var(--c); border-radius: 12px; background: var(--cq-surface-2);
+      border: 2px solid var(--c); border-radius: var(--cq-r-inner); background: var(--cq-surface-2);
     }
     .cap { position: absolute; right: -9px; top: 50%; width: 6px; height: 18px; transform: translateY(-50%); border-radius: 0 4px 4px 0; background: var(--c); }
-    .seg { height: 100%; border-radius: 7px; min-width: 0; transform-origin: left center; animation: grow var(--cq-d-draw) var(--cq-ease) both; transition: width var(--cq-d-slow) var(--cq-ease); }
+    .seg { height: 100%; border-radius: var(--cq-r-chip); min-width: 0; transform-origin: left center; animation: grow var(--cq-d-draw) var(--cq-ease) both; transition: width var(--cq-d-slow) var(--cq-ease); }
     .seg.rem { background: var(--c); }
     .seg.part { background: repeating-linear-gradient(-45deg, var(--c) 0 2.5px, transparent 2.5px 6px); opacity: .85; animation-delay: 120ms; }
     .seg.un { border: 1px dashed var(--cq-border-strong); background: transparent; animation-delay: 240ms; }
@@ -319,7 +319,7 @@ export type VoiceMode = 'exec' | 'ciso';
     .empty { padding: 28px 8px; text-align: center; color: var(--cq-text-3); font: var(--cq-text-small); }
     .pf { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 10px 16px; border-top: 1px solid var(--cq-border); }
     .pg { display: flex; gap: 4px; align-items: center; }
-    .pb { --bs-button-radius-soft: 8px; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 8px; border: 1px solid var(--cq-border); background: var(--cq-surface-2); color: var(--cq-text-2); font: var(--cq-text-data); cursor: pointer; }
+    .pb { --bs-button-radius-soft: 8px; min-width: 28px; height: 28px; padding: 0 6px; border-radius: var(--cq-r-chip); border: 1px solid var(--cq-border); background: var(--cq-surface-2); color: var(--cq-text-2); font: var(--cq-text-data); cursor: pointer; }
     .pb:hover:not(:disabled) { background: var(--cq-surface-3); color: var(--cq-text); }
     .pb.on { background: var(--cq-accent); color: var(--cq-text-inverse); border-color: transparent; }
     .pb:disabled { opacity: .4; cursor: default; }

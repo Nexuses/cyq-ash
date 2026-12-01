@@ -222,16 +222,16 @@ const RISK_COLOR: Record<Risk, string> = {
     .qb { display: flex; flex-direction: column; gap: 8px; padding-top: var(--cq-s3); border-top: 1px solid var(--cq-border); }
     .qb em { font-style: normal; color: var(--cq-accent); text-transform: none; letter-spacing: 0; }
     .qb.pos { flex-direction: row; align-items: center; gap: var(--cq-s3); border-top: 0; padding-top: 0; }
-    .cellpos { flex: none; padding: 10px 14px; border-radius: 10px; background: color-mix(in srgb, var(--c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); }
+    .cellpos { flex: none; padding: 10px 14px; border-radius: var(--cq-r-chip); background: color-mix(in srgb, var(--c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); }
     .cellrb { font: 800 15px/1.2 var(--cq-font-sans); color: var(--c); }
     .cellil { font: var(--cq-text-data); color: var(--cq-text-2); margin-top: 2px; }
     .qgap { flex: 1; min-width: 0; }
     .qgt { font: var(--cq-text-body); color: var(--cq-text-2); }
     .qgt b { font: var(--cq-text-metric-sm); color: var(--c); font-variant-numeric: tabular-nums; margin-right: 4px; }
     .qgt2 { font: var(--cq-text-small); color: var(--cq-text-3); margin-top: 4px; }
-    .rw { height: 6px; margin-top: 8px; border-radius: 999px; overflow: hidden; }
+    .rw { height: 6px; margin-top: 8px; border-radius: var(--cq-r-pill); overflow: hidden; }
     .rw { background-image: repeating-linear-gradient(-55deg, var(--cq-border-strong) 0 2px, transparent 2px 7px); }
-    .rw span { display: block; height: 100%; background: var(--c); border-radius: 999px; animation: grow var(--cq-d-draw) var(--cq-ease) both; transform-origin: left; }
+    .rw span { display: block; height: 100%; background: var(--c); border-radius: var(--cq-r-pill); animation: grow var(--cq-d-draw) var(--cq-ease) both; transform-origin: left; }
     @keyframes grow { from { transform: scaleX(0); } }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .pchip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: var(--cq-r-pill); font: var(--cq-text-small); border: 1px solid var(--cq-border); background: var(--cq-surface-2); color: var(--cq-text-2); }
@@ -240,7 +240,7 @@ const RISK_COLOR: Record<Risk, string> = {
     .pchip.rec { border-color: color-mix(in srgb, var(--cq-medium) 40%, transparent); }
     .pchip.chr { border-color: color-mix(in srgb, var(--cq-critical) 40%, transparent); }
     .costs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-    .cost { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px; background: var(--cq-surface-2); border: 1px solid var(--cq-border); min-width: 0; }
+    .cost { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: var(--cq-r-chip); background: var(--cq-surface-2); border: 1px solid var(--cq-border); min-width: 0; }
     .cost b { font: var(--cq-text-metric-sm); font-size: 19px; font-variant-numeric: tabular-nums; color: var(--cq-text); white-space: nowrap; }
     .cost b.opex { color: var(--cq-accent); }
     .cost b.capex { color: var(--c); }
@@ -249,7 +249,7 @@ const RISK_COLOR: Record<Risk, string> = {
     .more:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 1px; }
     .gaps { display: flex; flex-direction: column; gap: 6px; }
     .gap {
-      display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-radius: 10px; cursor: pointer;
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-radius: var(--cq-r-chip); cursor: pointer;
       background: var(--cq-surface-2); border: 1px solid var(--cq-border); outline: none;
       transition: transform var(--cq-d-base) var(--cq-ease), border-color var(--cq-d-fast) var(--cq-ease), box-shadow var(--cq-d-base) var(--cq-ease);
       animation: cq-rise 400ms var(--cq-ease) both; animation-delay: calc(var(--i) * 40ms);
@@ -257,7 +257,7 @@ const RISK_COLOR: Record<Risk, string> = {
     .gap:hover { border-color: var(--cq-border-strong); }
     .gap:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 1px; }
     .gap.on { transform: translateY(-2px); border-color: var(--cq-accent); background: var(--cq-accent-soft); box-shadow: 0 10px 22px -14px var(--cq-accent); }
-    .gc { flex: none; min-width: 28px; height: 24px; padding: 0 6px; display: grid; place-items: center; border-radius: 7px; background: var(--cq-surface-3); font: var(--cq-text-data); font-weight: 700; color: var(--cq-text); font-variant-numeric: tabular-nums; }
+    .gc { flex: none; min-width: 28px; height: 24px; padding: 0 6px; display: grid; place-items: center; border-radius: var(--cq-r-chip); background: var(--cq-surface-3); font: var(--cq-text-data); font-weight: 700; color: var(--cq-text); font-variant-numeric: tabular-nums; }
     .gh { flex: 1 1 140px; min-width: 0; font: var(--cq-text-small); font-weight: 700; color: var(--cq-text); }
     .redirect { --bs-button-radius-soft: var(--cq-r-pill); width: 24px; height: 24px; color: var(--cq-accent); }
     .cut { color: var(--cq-good); }

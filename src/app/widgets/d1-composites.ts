@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnInit, inject } from '@angular/core';
 import { DashboardDataService } from '../core/dashboard-data.service';
 import { BudgetCardComponent, CriticalCardComponent, EffortCardComponent, OpenGapsCardComponent } from '../dashboard/widgets/metric-widgets';
 import { PostureRingsComponent, PriorityQuadrantsComponent } from '../dashboard/widgets/posture-widgets';
@@ -35,26 +35,21 @@ import { PostureRingsComponent, PriorityQuadrantsComponent } from '../dashboard/
 export class D1OpenGapsSummaryComponent {}
 
 /**
- * Option D1 "Where to focus" in one domain scope, as pictured on slide 54.
- * The data service is a shared singleton, so the previous scope is restored on destroy.
+ * Option D1 "Where to focus" in one fixed domain scope.
+ * It gets its own DashboardDataService instance, so the scope stays inside this widget.
  */
 @Component({
   selector: 'cq-cmp-d1-scoped-quadrants',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [PriorityQuadrantsComponent],
+  providers: [DashboardDataService],
   template: `<cq-priority-quadrants />`,
   styles: [`:host { display: block; }`],
 })
-export class D1ScopedQuadrantsComponent implements OnInit, OnDestroy {
+export class D1ScopedQuadrantsComponent implements OnInit {
   @Input() scope = '';
   private readonly data = inject(DashboardDataService);
-  private prev = '';
 
-  ngOnInit(): void {
-    this.prev = this.data.scope();
-    this.data.setScope(this.scope);
-  }
-
-  ngOnDestroy(): void { this.data.setScope(this.prev); }
+  ngOnInit(): void { this.data.setScope(this.scope); }
 }

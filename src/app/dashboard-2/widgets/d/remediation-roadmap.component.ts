@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, computed, inject, signal } from '@angular/core';
+import { RoadmapLinks } from '../../../widgets/links/remediation-roadmap.links';
 import * as XLSX from 'xlsx';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
 import { D_CSS, DGlyphComponent, DTreeComponent, DomainNode, EFFORT, OPEN_GAPS_PAYLOAD, clip, sevColor } from './d-shared';
@@ -98,6 +99,7 @@ function sortByRiskBand(list: RoadmapCardItem[]): RoadmapCardItem[] {
   imports: [CyqIconComponent, DGlyphComponent, DTreeComponent],
   template: `
     <div class="rm">
+      @if (part === 'all') {
       <div class="top">
         <span class="eyebrow">Remediation desk · prioritized work plan</span>
         @if (selDomain() || selTech()) {
@@ -106,15 +108,19 @@ function sortByRiskBand(list: RoadmapCardItem[]): RoadmapCardItem[] {
           </span>
         }
       </div>
+      }
 
-      <div class="ws">
-        <aside class="tree well">
-          <cq-d-tree [nodes]="nodes" [expanded]="expanded()" [selDomain]="selDomain()" [selTech]="selTech()"
+      <div class="ws" [class.solo]="part !== 'all'">
+        @if (part === 'all' || part === 'dt') {
+        <aside class="tree well" [class.solo]="part === 'dt'">
+          <cq-d-tree [showTitle]="part === 'all'" [nodes]="nodes" [expanded]="expanded()" [selDomain]="selDomain()" [selTech]="selTech()"
                      [domainCounts]="domainCounts" [techCounts]="techCounts" [techMatch]="techMatch"
                      [allLabel]="selDomain() || selTech() ? 'Reset' : ''"
                      (domain)="selectDomain($event)" (tech)="selectTech($event.d, $event.t)" (toggle)="toggleExpanded($event)" (all)="clearScope()" />
         </aside>
+        }
 
+        @if (part === 'all' || part === 'gr') {
         <section class="card well">
           <div class="toolbar">
             <span class="count"><cq-icon name="wrench" [size]="15" /><b class="num">{{ filtered().length }}</b> gaps
@@ -264,6 +270,7 @@ function sortByRiskBand(list: RoadmapCardItem[]): RoadmapCardItem[] {
             </div>
           }
         </section>
+        }
       </div>
     </div>
   `,
@@ -277,6 +284,9 @@ function sortByRiskBand(list: RoadmapCardItem[]): RoadmapCardItem[] {
     .ws { display: grid; grid-template-columns: 1fr; gap: var(--cq-s4); align-items: start; }
     .tree { padding: var(--cq-s3); max-height: 280px; display: flex; flex-direction: column; }
     @container w2 (min-width: 860px) { .ws { grid-template-columns: 250px minmax(0, 1fr); } .tree { max-height: 760px; position: sticky; top: 0; } }
+    /* single sheet row (part mode) */
+    .ws.solo { grid-template-columns: minmax(0, 1fr); }
+    .tree.solo { max-height: none; position: static; }
 
     .card { padding: var(--cq-s3); display: flex; flex-direction: column; gap: var(--cq-s3); min-width: 0; }
     .toolbar { display: flex; align-items: center; gap: var(--cq-s2) var(--cq-s3); flex-wrap: wrap; }
@@ -329,10 +339,10 @@ function sortByRiskBand(list: RoadmapCardItem[]): RoadmapCardItem[] {
     .fx p { margin: 0; color: var(--cq-text-2); line-height: 1.6; }
     .fx p strong { color: var(--cq-text); } .fx p .g { color: var(--cq-good); }
     .main-txt { color: var(--cq-text) !important; }
-    .code-block { border-radius: 10px; border: 1px solid var(--cq-border); overflow: hidden; background: var(--cq-surface); }
+    .code-block { border-radius: var(--cq-r-inner); border: 1px solid var(--cq-border); overflow: hidden; background: var(--cq-surface); }
     .cb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 12px; background: var(--cq-surface-2); border-bottom: 1px solid var(--cq-border); }
     .cb-title { display: inline-flex; align-items: center; gap: 6px; font: var(--cq-text-label); letter-spacing: .06em; text-transform: uppercase; color: var(--cq-text-2); }
-    .cb-copy { min-width: 26px; height: 26px; padding: 0 6px; border-radius: 8px; border: 0; background: transparent; color: var(--cq-text-3); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font: var(--cq-text-data); }
+    .cb-copy { min-width: 26px; height: 26px; padding: 0 6px; border-radius: var(--cq-r-chip); border: 0; background: transparent; color: var(--cq-text-3); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font: var(--cq-text-data); }
     .cb-copy:hover { background: var(--cq-surface-3); color: var(--cq-text); }
     .gui { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; font: var(--cq-text-small); color: var(--cq-text); line-height: 1.55; }
     .gl { color: var(--cq-accent-2); flex: none; margin-top: 1px; }
@@ -342,7 +352,7 @@ function sortByRiskBand(list: RoadmapCardItem[]): RoadmapCardItem[] {
     .comp-chips, .refs, .acts { display: flex; flex-wrap: wrap; gap: 6px; }
     .ref { text-decoration: none; color: var(--cq-text); }
     .act { height: 32px; }
-    .toast { margin-top: 6px; padding: 8px 12px; border-radius: 10px; background: var(--cq-accent-soft); color: var(--cq-accent); font: var(--cq-text-small); font-weight: 600; }
+    .toast { margin-top: 6px; padding: 8px 12px; border-radius: var(--cq-r-inner); background: var(--cq-accent-soft); color: var(--cq-accent); font: var(--cq-text-small); font-weight: 600; }
 
     .empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: var(--cq-s8) var(--cq-s4); color: var(--cq-text-3); text-align: center; }
     .pager { display: flex; align-items: center; justify-content: space-between; gap: var(--cq-s2); flex-wrap: wrap; padding-top: var(--cq-s3); border-top: 1px solid var(--cq-border); font: var(--cq-text-small); }
@@ -350,7 +360,7 @@ function sortByRiskBand(list: RoadmapCardItem[]): RoadmapCardItem[] {
     .pg { display: flex; align-items: center; gap: 4px; }
     .pg .cq-btn[disabled] { opacity: .4; cursor: default; }
     .flip { transform: rotate(180deg); }
-    .pnum { min-width: 32px; height: 32px; padding: 0 6px; border-radius: 10px; border: 0; background: transparent; color: var(--cq-text-2); font: var(--cq-text-small); font-weight: 600; cursor: pointer; }
+    .pnum { min-width: 32px; height: 32px; padding: 0 6px; border-radius: var(--cq-r-inner); border: 0; background: transparent; color: var(--cq-text-2); font: var(--cq-text-small); font-weight: 600; cursor: pointer; }
     .pnum:hover { background: var(--cq-surface-3); color: var(--cq-text); }
     .pnum.on { background: var(--cq-accent); color: var(--cq-text-inverse); }
   `],
@@ -369,8 +379,12 @@ export class DRemediationRoadmapComponent {
   protected readonly domainCounts: Record<string, number> = {};
   protected readonly techCounts: Record<string, number> = {};
 
-  protected readonly selDomain = signal('');
-  protected readonly selTech = signal('');
+  /** 'all' = whole widget; 'dt' = scope tree; 'gr' = gaps and remediation list (CyQ-RR-1/2). */
+  @Input() part: 'all' | 'dt' | 'gr' = 'all';
+  /* Scope lives in RoadmapLinks so the tree (CyQ-RR-1-DT) drives the list (CyQ-RR-2-GR). */
+  private readonly links = inject(RoadmapLinks);
+  protected readonly selDomain = this.links.domain;
+  protected readonly selTech = this.links.tech;
   protected readonly effort = signal<'all' | EffortKey>('all');
   protected readonly search = signal('');
   protected readonly page = signal(1);

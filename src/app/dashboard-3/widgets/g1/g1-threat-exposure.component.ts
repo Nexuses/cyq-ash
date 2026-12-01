@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Input, computed, inject, signal } from '@angular/core';
+import { ThreatExposureLinks } from '../../../widgets/links/threat-exposure.links';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
 import { CountUpDirective } from '../../../ui/interaction.directives';
 import { InsightComponent, VizBarRowComponent, VizMeterComponent, VizSegment, VizTankComponent } from '../../../ui/viz/viz';
@@ -73,6 +74,7 @@ const ZONE_ICON: Record<string, string> = { if: 'globe', ls: 'network', iz: 'dat
   template: `
     <div class="w" (pointerleave)="tip.set(null)">
       <!-- Coverage vs risk for the current selection -->
+      @if (part === 'all' || part === 'map') {
       <section class="top">
         <div class="hero">
           <div class="h-num">
@@ -90,7 +92,7 @@ const ZONE_ICON: Record<string, string> = { if: 'globe', ls: 'network', iz: 'dat
           @if (selKc() || selTac() || selTech()) {
             <button type="button" class="cq-btn cq-anim-host" (click)="clearAll()"><cq-icon name="refresh" [size]="13" />Reset view</button>
           }
-          <cq-g1-scope (scopeChanged)="onScope($event)" />
+          @if (part === 'all') { <cq-g1-scope (scopeChanged)="onScope($event)" /> }
         </div>
       </section>
 
@@ -125,8 +127,11 @@ const ZONE_ICON: Record<string, string> = { if: 'globe', ls: 'network', iz: 'dat
           <span><i [style.background]="tone(70, true)"></i>≥ 70%</span><span><i [style.background]="tone(60, true)"></i>50–69%</span><span><i [style.background]="tone(40, true)"></i>&lt; 50%</span>
         </div>
       </section>
+      }
 
-      <div class="lower">
+      @if (part === 'all' || part === 'tech' || part === 'battery') {
+      <div class="lower" [class.solo]="part !== 'all'">
+        @if (part === 'all') {
         <!-- Adversary → Internet Edge → Lateral Spread → Impact Zone -->
         <section class="path">
           <header class="sh"><span class="cq-label">Attack path · zone coverage</span>
@@ -160,10 +165,16 @@ const ZONE_ICON: Record<string, string> = { if: 'globe', ls: 'network', iz: 'dat
             <div class="node jewel" title="Crown jewels"><cq-icon name="lock" [size]="18" /><span>Crown jewels</span></div>
           </div>
         </section>
+        }
 
         <!-- Technology contribution + risk battery -->
         <section class="tech">
+          @if (part !== 'battery') {
+          @if (part === 'all') {
           <header class="sh"><span class="cq-label">Technology contribution</span><span class="hint">{{ techScopeLabel() }}</span></header>
+          } @else {
+          <header class="sh"><span class="hint">Share of {{ techScopeLabel() }} · click a technology to see its score</span></header>
+          }
           <div class="rows">
             @for (r of visibleTech(); track r.id) {
               <cq-viz-bar-row [tech]="r.id" [label]="nice(r.id)" [sub]="r.value + ' controls'" [value]="r.pct + '%'" [pct]="r.bar"
@@ -175,16 +186,23 @@ const ZONE_ICON: Record<string, string> = { if: 'globe', ls: 'network', iz: 'dat
               </button>
             }
           </div>
-          @if (batteryRow(); as row) {
-            <div class="bat" aria-live="polite">
+          }
+          @if (part !== 'tech' && batteryRow(); as row) {
+            <div class="bat" [class.solo]="part === 'battery'" aria-live="polite">
+              @if (part === 'battery') {
+                <span class="bat-head"><span class="cq-label">{{ batteryKind() === 'All threats' ? 'All technologies' : batteryKind() }}</span>
+                  <strong>{{ row.technology === 'All' ? 'Aggregate across all threats' : row.technology }}</strong></span>
+              } @else {
               <span class="cq-label">{{ batteryKind() }} · {{ row.technology }}</span>
+              }
               <cq-viz-meter [segments]="battery()" unit="%" [height]="12" />
             </div>
           }
         </section>
       </div>
+      }
 
-      @if (weakZone(); as z) {
+      @if (part === 'all' && weakZone(); as z) {
         <cq-insight eyebrow="Weakest hop" tone="var(--cq-high)">
           <b>{{ z.label }}</b> is the weakest zone on the attack path at <b>{{ z.coverage.all }}%</b> coverage, {{ zoneSpread() }} points behind {{ strongZone()?.label }} ({{ strongZone()?.coverage?.all }}%).
         </cq-insight>
@@ -220,7 +238,7 @@ const ZONE_ICON: Record<string, string> = { if: 'globe', ls: 'network', iz: 'dat
     .kc-col.on { border-color: color-mix(in srgb, var(--cq-accent) 45%, transparent); }
     .kc-col.off { opacity: .45; }
     .kc-col.off:hover { opacity: .85; }
-    .tank-btn { display: grid; grid-template-columns: auto minmax(0, 1fr); width: 100%; grid-template-rows: auto auto; align-items: center; column-gap: 10px; padding: 4px; margin: -4px; border: 0; border-radius: 10px;
+    .tank-btn { display: grid; grid-template-columns: auto minmax(0, 1fr); width: 100%; grid-template-rows: auto auto; align-items: center; column-gap: 10px; padding: 4px; margin: -4px; border: 0; border-radius: var(--cq-r-chip);
                 background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
     .tank-btn cq-viz-tank { grid-row: 1 / 3; }
     .tank-btn:focus-visible { outline: 2px solid var(--cq-accent); }
@@ -231,7 +249,7 @@ const ZONE_ICON: Record<string, string> = { if: 'globe', ls: 'network', iz: 'dat
     .kc-col .tank-btn cq-viz-tank { grid-row: auto; justify-self: start; }
     .kc-col .tank-btn .kc-n { align-self: start; }
     .tacs { display: flex; flex-direction: column; gap: 3px; }
-    .tac { display: grid; grid-template-columns: minmax(0, 1fr) 20px; grid-template-areas: 'l l' 'b v'; align-items: center; gap: 3px 6px; padding: 4px 6px; margin: 0 -4px; border: 1px solid transparent; border-radius: 7px;
+    .tac { display: grid; grid-template-columns: minmax(0, 1fr) 20px; grid-template-areas: 'l l' 'b v'; align-items: center; gap: 3px 6px; padding: 4px 6px; margin: 0 -4px; border: 1px solid transparent; border-radius: var(--cq-r-chip);
            background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background-color var(--cq-d-fast) var(--cq-ease); }
     .tac:hover { background: var(--cq-surface-3); }
     .tac.on { background: var(--cq-accent-soft); border-color: color-mix(in srgb, var(--cq-accent) 40%, transparent); }
@@ -260,18 +278,18 @@ const ZONE_ICON: Record<string, string> = { if: 'globe', ls: 'network', iz: 'dat
             background: var(--cq-surface-2); border: 1px solid transparent; transition: border-color var(--cq-d-base) var(--cq-ease); }
     .zone.on { border-color: color-mix(in srgb, var(--tone) 55%, transparent); }
     .z-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-width: 0; }
-    .z-ico { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent); flex: none; }
+    .z-ico { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--cq-r-chip); color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent); flex: none; }
     .z-name { font: 600 12px/1.2 var(--cq-font-sans); color: var(--cq-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .weak-tag { flex: none; font: var(--cq-text-label); font-size: 9.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--cq-high);
                 padding: 2px 6px; border-radius: var(--cq-r-pill); background: color-mix(in srgb, var(--cq-high) 14%, transparent); }
     .z-num { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
     .z-num b { font: var(--cq-text-metric-sm); font-variant-numeric: tabular-nums; color: var(--cq-text); }
     .z-num span { font: var(--cq-text-data); color: var(--cq-text-3); }
-    .z-meter { display: block; height: 6px; border-radius: 6px; overflow: hidden; background: repeating-linear-gradient(-55deg, color-mix(in srgb, var(--cq-critical) 45%, transparent) 0 2px, transparent 2px 5px); }
-    .z-meter i { display: block; height: 100%; background: var(--tone); border-radius: 6px; transform-origin: left; animation: g1grow var(--cq-d-draw) var(--cq-ease) both; }
+    .z-meter { display: block; height: 6px; border-radius: var(--cq-r-chip); overflow: hidden; background: repeating-linear-gradient(-55deg, color-mix(in srgb, var(--cq-critical) 45%, transparent) 0 2px, transparent 2px 5px); }
+    .z-meter i { display: block; height: 100%; background: var(--tone); border-radius: var(--cq-r-chip); transform-origin: left; animation: g1grow var(--cq-d-draw) var(--cq-ease) both; }
     .steps { display: flex; align-items: flex-end; gap: 4px; height: 44px; margin-top: 2px; }
-    .step { flex: 1 1 0; max-width: 22px; height: 100%; position: relative; border: 0; padding: 0; border-radius: 5px; background: var(--cq-surface-3); cursor: pointer; }
-    .step i { position: absolute; left: 0; right: 0; bottom: 0; height: var(--h); background: var(--st); border-radius: 5px; transform-origin: bottom; animation: g1rise 900ms var(--cq-ease) both; }
+    .step { flex: 1 1 0; max-width: 22px; height: 100%; position: relative; border: 0; padding: 0; border-radius: var(--cq-r-chip); background: var(--cq-surface-3); cursor: pointer; }
+    .step i { position: absolute; left: 0; right: 0; bottom: 0; height: var(--h); background: var(--st); border-radius: var(--cq-r-chip); transform-origin: bottom; animation: g1rise 900ms var(--cq-ease) both; }
     .step.sel { box-shadow: 0 0 0 2px var(--cq-text); }
     .step.trace { box-shadow: 0 0 0 2px var(--cq-accent); }
     .step.trace.sel { box-shadow: 0 0 0 2px var(--cq-accent), 0 0 0 4px var(--cq-text); }
@@ -286,15 +304,22 @@ const ZONE_ICON: Record<string, string> = { if: 'globe', ls: 'network', iz: 'dat
     }
 
     .rows { display: flex; flex-direction: column; gap: 2px; }
-    .more { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 5px 8px; margin-left: -8px; border: 0; border-radius: 8px;
+    .more { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 5px 8px; margin-left: -8px; border: 0; border-radius: var(--cq-r-chip);
             background: transparent; color: var(--cq-accent); font: 600 12px/1 var(--cq-font-sans); cursor: pointer; }
     .more:hover { background: var(--cq-accent-soft); }
     .more:focus-visible { outline: 2px solid var(--cq-accent); }
     .bat { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 12px; border-radius: var(--cq-r-inner); background: var(--cq-surface-2); }
+    .lower.solo { grid-template-columns: 1fr; }
+    .bat-head { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .bat-head strong { font: 600 16px/1.25 var(--cq-font-sans); color: var(--cq-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bat.solo { margin-top: 0; padding: 0; background: transparent; }
     @media (prefers-reduced-motion: reduce) { .t-bar i, .z-meter i, .step i { animation: none; } }
   `],
 })
 export class G1ThreatExposureComponent {
+  /** Dashboard widget split: 'map' (CyQ-ThreatX-1-EM), 'tech' (CyQ-ThreatX-2-TC), 'battery' (CyQ-ThreatX-3-TCS). */
+  @Input() part: 'all' | 'map' | 'tech' | 'battery' = 'all';
+  private readonly links = inject(ThreatExposureLinks);
   private readonly host = inject(ElementRef).nativeElement as HTMLElement;
   private readonly p = endpoint<any>('threat-exposure');
   protected readonly kcs: KcSeg[] = this.p?.kill_chain_segments ?? [];
@@ -306,9 +331,10 @@ export class G1ThreatExposureComponent {
   private readonly estateCounts: Record<string, number> = this.p?.estate_tech_counts ?? {};
   protected readonly overall = { coverage: 58, total_controls: 0, closed_gaps: 0, ...(this.p?.overall ?? {}) };
 
-  protected readonly selKc = signal<string | null>(null);
-  protected readonly selTac = signal<string | null>(null);
-  protected readonly selTech = signal<string | null>(null);
+  /** Shared with the other Threat Exposure widgets (phase / tactic from the map, technology from the contribution list). */
+  protected readonly selKc = this.links.kc;
+  protected readonly selTac = this.links.tac;
+  protected readonly selTech = this.links.tech;
   protected readonly selZone = signal('ls');
   protected readonly selStep = signal('command-control');
   protected readonly showAll = signal(false);

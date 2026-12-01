@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Input, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ThreatExposureLinks } from '../../../widgets/links/threat-exposure.links';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
 import { endpoint } from '../../dash2.model';
 import { EXCEL_EXEC_VOICES_BY_CATEGORY, ExcelControlVoice } from '../../../../services/excel-exec-voice-database';
@@ -23,6 +24,15 @@ interface Tip { x: number; y: number; title: string; text: string }
 /* ---- legacy constants (threat-exposure.component.ts), kept verbatim ---- */
 const SUN_CX = 180, SUN_CY = 180, R_IN = 55, R_MID = 97, R_OUT = 135, SEL_SHARE = 0.6;
 const PIE_CX = 210, PIE_CY = 210, PIE_R = 126;
+/** Attack-path intercept layers drawn as extruded boxes (dashboard "Adversary" widget). DX/DY = extrusion depth. */
+const BOX_DX = 18, BOX_DY = 14, BOX_Y0 = 24, BOX_Y1 = 320;
+const BOXES = [
+  { id: 'if' as const, cls: 'z1', x0: 206, x1: 392, title: 'INTERNET EDGE' },
+  { id: 'ls' as const, cls: 'z2', x0: 442, x1: 628, title: 'LATERAL SPREAD' },
+  { id: 'iz' as const, cls: 'z3', x0: 678, x1: 864, title: 'IMPACT ZONE' },
+];
+/** Flow arrows: adversary → layer 1 → layer 2 → layer 3 → crown jewels (x from, x to at y = 180). */
+const FLOW_ARROWS: Array<[number, number]> = [[98, 202], [392 + BOX_DX + 4, 438], [628 + BOX_DX + 4, 674], [864 + BOX_DX + 4, 898]];
 const CONNECTORS: Connector[] = [
   { tacticId: 'ReconnaissanceTactic', x1: 96, y1: 180, x2: 220, y2: 88 },
   { tacticId: 'InitialAccess', x1: 96, y1: 180, x2: 220, y2: 176 },
@@ -88,12 +98,15 @@ const TECH_POSTURE: Record<string, Metrics> = {
   imports: [CyqIconComponent, ABatteryComponent, AScopeSelectComponent, AVoicePanelComponent],
   template: `
     <div class="w">
+      @if (part === 'all') {
       <div class="toolbar">
         <span class="sp"></span>
         <cq-a-scope (scopeChanged)="onScope($event)" />
       </div>
+      }
 
-      <div class="galaxy" (pointerleave)="tip.set(null)">
+      <div class="galaxy" [class.solo]="part === 'path'" (pointerleave)="tip.set(null)">
+        @if (part === 'all') {
         <!-- Exposure map: kill chain (inner) + ATT&CK tactics (outer) -->
         <section class="box sun-box">
           <header class="bh">
@@ -148,8 +161,10 @@ const TECH_POSTURE: Record<string, Metrics> = {
             <span><i [style.background]="fill(0, false)"></i>Not applicable</span>
           </div>
         </section>
+        }
 
         <div class="right">
+          @if (part === 'all') {
           <!-- Technology contribution -->
           <section class="box contrib">
             <header class="bh">
@@ -196,21 +211,64 @@ const TECH_POSTURE: Record<string, Metrics> = {
               }
             </div>
           </section>
+          }
 
           <!-- Adversary → Internet Edge → Lateral Spread → Impact Zone -->
-          <section class="box flow">
+          <section class="box flow" [class.solo]="part === 'path'">
+            @if (part === 'all') {
             <header class="bh">
               <span class="cq-label">Attack path</span>
               <span class="hint">Select a ring sector to trace its tactics; click a step to highlight its zone</span>
             </header>
+            } @else {
+            <header class="bh">
+              <span class="hint">{{ traceHint() }}</span>
+            </header>
+            }
             <div class="flow-scroll">
-              <svg viewBox="0 0 980 360" class="path" role="img" aria-label="Threat flow chart">
+              <svg [attr.viewBox]="part === 'path' ? '0 -18 980 378' : '0 0 980 360'" class="path" role="img" aria-label="Threat flow chart">
                 <circle cx="74" cy="180" r="20" class="adv" />
                 <circle cx="66" cy="172" r="4" class="adv-eye" />
                 <circle cx="82" cy="172" r="4" class="adv-eye" />
                 <path d="M65 190 Q74 196 83 190" class="adv-mouth" />
                 <text x="24" y="238" class="adv-lbl">ADVERSARY</text>
 
+                @if (part === 'path') {
+                  <!-- Intercept layers as extruded (isometric) boxes, joined by the attack flow -->
+                  <defs>
+                    <linearGradient [attr.id]="shadeId" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" style="stop-color: var(--cq-text); stop-opacity: .07" />
+                      <stop offset=".45" style="stop-color: var(--cq-text); stop-opacity: 0" />
+                      <stop offset="1" style="stop-color: var(--cq-bg); stop-opacity: .45" />
+                    </linearGradient>
+                    <linearGradient [attr.id]="shadeId + '-side'" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" style="stop-color: var(--cq-bg); stop-opacity: .1" />
+                      <stop offset="1" style="stop-color: var(--cq-bg); stop-opacity: .6" />
+                    </linearGradient>
+                  </defs>
+                  <g class="flow-arrows" aria-hidden="true">
+                    @for (a of flowArrows; track $index) {
+                      <line [attr.x1]="a[0]" y1="180" [attr.x2]="a[1] - 8" y2="180" class="fa" />
+                      <path [attr.d]="'M ' + (a[1] - 10) + ' 173 L ' + a[1] + ' 180 L ' + (a[1] - 10) + ' 187 Z'" class="fa-head" />
+                    }
+                  </g>
+                  @for (b of boxes; track b.id) {
+                    <g [attr.class]="'b3 ' + b.cls + (activeZoneId() === b.id ? ' on' : '')">
+                      <polygon class="b3-floor" [attr.points]="boxFloor(b)" />
+                      <polygon class="b3-side" [attr.points]="boxSide(b)" />
+                      <polygon class="b3-shade" [attr.points]="boxSide(b)" [attr.fill]="'url(#' + shadeId + '-side)'" />
+                      <polygon class="b3-top" [attr.points]="boxTop(b)" />
+                      <polygon class="b3-front" [attr.points]="boxFront(b)" />
+                      <polygon class="b3-shade" [attr.points]="boxFront(b)" [attr.fill]="'url(#' + shadeId + ')'" />
+                      <rect class="b3-bevel" [attr.x]="b.x0 + 7" [attr.y]="boxY0 + 7" [attr.width]="b.x1 - b.x0 - 14" [attr.height]="boxY1 - boxY0 - 14" />
+                      <line class="b3-rim" [attr.x1]="b.x0" [attr.y1]="boxY0" [attr.x2]="b.x1" [attr.y2]="boxY0" />
+                    </g>
+                    <text [attr.x]="(b.x0 + b.x1 + boxDx) / 2" y="-2" class="zone-title" text-anchor="middle">{{ b.title }} <tspan [attr.class]="'zs ' + b.cls">{{ zoneCoverage(b.id) }}%</tspan></text>
+                  }
+                  @for (l of curves(); track l.id) {
+                    <path class="curve" [attr.d]="l.path" [style.stroke]="l.color" pathLength="1" />
+                  }
+                } @else {
                 @for (l of curves(); track l.id) {
                   <path class="curve" [attr.d]="l.path" [style.stroke]="l.color" pathLength="1" />
                 }
@@ -221,6 +279,7 @@ const TECH_POSTURE: Record<string, Metrics> = {
                 <text x="535" y="12" class="zone-title" text-anchor="middle">LATERAL SPREAD <tspan class="zs z2">{{ zoneCoverage('ls') }}%</tspan></text>
                 <polygon points="678,24 864,24 864,320 678,320" class="zone z3" />
                 <text x="771" y="12" class="zone-title" text-anchor="middle">IMPACT ZONE <tspan class="zs z3">{{ zoneCoverage('iz') }}%</tspan></text>
+                }
 
                 @for (st of steps; track st.id) {
                   <g class="step" [class.on]="isStepActive(st.id)" tabindex="0" role="button" [attr.aria-label]="st.label + ': ' + scoreFor(st) + '% coverage'"
@@ -232,7 +291,7 @@ const TECH_POSTURE: Record<string, Metrics> = {
                   </g>
                 }
 
-                <g transform="translate(930 150)" class="jewel-g">
+                <g [attr.transform]="part === 'path' ? 'translate(936 180)' : 'translate(930 150)'" class="jewel-g">
                   <circle r="46" class="jewel-glow" />
                   <polygon points="0,-28 22,-8 10,22 0,34 -10,22 -22,-8" class="jewel" />
                   <line x1="-22" y1="-8" x2="22" y2="-8" class="jl" />
@@ -344,10 +403,41 @@ const TECH_POSTURE: Record<string, Metrics> = {
     .jewel { fill: none; stroke: var(--cq-accent-3); stroke-width: 3; }
     .jl { stroke: color-mix(in srgb, var(--cq-accent-3) 55%, var(--cq-text)); stroke-width: 2; }
     .tip { position: absolute; white-space: normal; max-width: 280px; }
+
+    /* ---- "Adversary" widget: attack path only, intercept layers as 3D boxes ---- */
+    .galaxy.solo { grid-template-columns: 1fr; }
+    .box.flow.solo { padding: 0; background: transparent; border: 0; }
+    .b3 { --zc: var(--cq-accent-2); filter: drop-shadow(0 12px 14px color-mix(in srgb, var(--cq-bg) 75%, transparent)); }
+    .b3.z2 { --zc: var(--cq-accent); }
+    .b3.z3 { --zc: var(--cq-accent-3); }
+    .b3 polygon, .b3 rect, .b3 line { pointer-events: none; transition: fill var(--cq-d-base) var(--cq-ease), stroke var(--cq-d-base) var(--cq-ease); }
+    .b3-front { fill: color-mix(in srgb, var(--zc) 8%, var(--cq-surface-solid)); stroke: var(--zc); stroke-width: 2; stroke-linejoin: round; }
+    .b3-top { fill: color-mix(in srgb, var(--zc) 34%, var(--cq-surface-solid)); stroke: var(--zc); stroke-width: 1.2; stroke-linejoin: round; }
+    .b3-side { fill: color-mix(in srgb, var(--zc) 18%, var(--cq-bg)); stroke: color-mix(in srgb, var(--zc) 70%, transparent); stroke-width: 1.2; stroke-linejoin: round; }
+    .b3-shade { stroke: none; }
+    .b3-floor { fill: color-mix(in srgb, var(--zc) 10%, transparent); stroke: none; }
+    .b3-bevel { fill: none; stroke: color-mix(in srgb, var(--zc) 22%, transparent); stroke-width: 1; stroke-dasharray: 2 4; }
+    .b3-rim { stroke: color-mix(in srgb, var(--zc) 60%, var(--cq-text)); stroke-width: 1.5; opacity: .7; }
+    .b3.on .b3-top { fill: color-mix(in srgb, var(--zc) 55%, var(--cq-surface-solid)); }
+    .b3.on .b3-front { fill: color-mix(in srgb, var(--zc) 14%, var(--cq-surface-solid)); }
+    .fa { stroke: var(--cq-text-3); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 6 6; animation: fa-flow 1.2s linear infinite; }
+    .fa-head { fill: var(--cq-text-3); }
+    @keyframes fa-flow { to { stroke-dashoffset: -12; } }
+    @media (prefers-reduced-motion: reduce) { .fa, .curve, .box { animation: none; } .curve { stroke-dashoffset: 0; } .b3 polygon, .b3 rect, .b3 line { transition: none; } }
   `],
 })
 export class AThreatExposureComponent implements OnDestroy {
+  /** Dashboard widget split: 'path' = adversary → three intercept layers → crown jewels (CyQ-ThreatX-4-AD). */
+  @Input() part: 'all' | 'path' = 'all';
+  private readonly links = inject(ThreatExposureLinks);
   private readonly host = inject(ElementRef<HTMLElement>);
+  protected readonly boxes = BOXES;
+  protected readonly flowArrows = FLOW_ARROWS;
+  protected readonly boxDx = BOX_DX;
+  /** Per-instance gradient id (several widgets can share a page). */
+  protected readonly shadeId = 'cqAdvShade' + Math.random().toString(36).slice(2, 8);
+  protected readonly boxY0 = BOX_Y0;
+  protected readonly boxY1 = BOX_Y1;
   private readonly payload = endpoint<any>('threat-exposure');
 
   /* data (legacy loadLiveData applied the same payload) */
@@ -362,9 +452,10 @@ export class AThreatExposureComponent implements OnDestroy {
   private readonly activeLens: LensMode = 'all';
 
   /* state */
-  protected readonly selKc = signal<string | null>(null);
-  protected readonly selTac = signal<string | null>(null);
-  protected readonly selTech = signal<string | null>(null);
+  /** Shared with the other Threat Exposure widgets (phase / tactic from the exposure map, technology from the contribution). */
+  protected readonly selKc = this.links.kc;
+  protected readonly selTac = this.links.tac;
+  protected readonly selTech = this.links.tech;
   protected readonly selZone = signal('ls');
   protected readonly selStep = signal('command-control');
   private readonly overallCoverage = signal(this.baseCoverage);
@@ -381,6 +472,16 @@ export class AThreatExposureComponent implements OnDestroy {
     this.kc.set(k);
     this.tac.set(this.buildTac(k));
     this.slices.set(this.targetSlices());
+    // Re-flow the sunburst / pie when the selection changes here or in a linked widget.
+    let first = true;
+    effect(() => {
+      const kc = this.selKc(); this.selTac(); this.selTech();
+      if (first) { first = false; return; }
+      untracked(() => {
+        if (!kc) this.overallCoverage.set(this.baseCoverage);
+        this.animateSun(); this.animatePie();
+      });
+    });
   }
   ngOnDestroy(): void { this.cancelSun(); this.cancelPie(); }
 
@@ -404,6 +505,23 @@ export class AThreatExposureComponent implements OnDestroy {
     const raw = t ? this.nice(t) : k ? (this.killChainSegments.find(s => s.id === k)?.label ?? 'Select an inner-ring sector') : 'All';
     return this.wrap(raw, 12);
   });
+  protected readonly activeZoneId = computed(() => this.activeZone()?.id);
+  protected readonly traceHint = computed(() => {
+    const n = this.curves().length;
+    return n ? `Tracing ${this.sectorLabel()}: ${n} tactic${n === 1 ? '' : 's'} on the path · click a step to highlight its layer`
+      : 'Pick a phase or tactic on the exposure map to trace it · click a step to highlight its layer';
+  });
+  protected boxFront(b: { x0: number; x1: number }): string { return `${b.x0},${BOX_Y0} ${b.x1},${BOX_Y0} ${b.x1},${BOX_Y1} ${b.x0},${BOX_Y1}`; }
+  protected boxTop(b: { x0: number; x1: number }): string {
+    return `${b.x0},${BOX_Y0} ${b.x0 + BOX_DX},${BOX_Y0 - BOX_DY} ${b.x1 + BOX_DX},${BOX_Y0 - BOX_DY} ${b.x1},${BOX_Y0}`;
+  }
+  /** Soft footprint under the box, receding the same way as the extrusion. */
+  protected boxFloor(b: { x0: number; x1: number }): string {
+    return `${b.x0 + 6},${BOX_Y1} ${b.x1 + BOX_DX},${BOX_Y1 - BOX_DY} ${b.x1 + BOX_DX + 10},${BOX_Y1 - BOX_DY + 10} ${b.x0 + 16},${BOX_Y1 + 10}`;
+  }
+  protected boxSide(b: { x0: number; x1: number }): string {
+    return `${b.x1},${BOX_Y0} ${b.x1 + BOX_DX},${BOX_Y0 - BOX_DY} ${b.x1 + BOX_DX},${BOX_Y1 - BOX_DY} ${b.x1},${BOX_Y1}`;
+  }
   private readonly activeZone = computed(() => this.zones.find(z => z.id === this.selZone()) ?? this.zones[0]);
   protected readonly curves = computed(() => {
     const t = this.selTac(), k = this.selKc();
@@ -450,7 +568,6 @@ export class AThreatExposureComponent implements OnDestroy {
     if (this.selKc() === id) { this.clearRing(); return; }
     this.selKc.set(id); this.selTac.set(null); this.selTech.set(null);
     this.setCore(this.killChainSegments.find(s => s.id === id)?.coverage);
-    this.animateSun(); this.animatePie();
   }
   protected selectTactic(id: string): void {
     if (this.selTac() === id) { this.clearRing(); return; }
@@ -458,14 +575,12 @@ export class AThreatExposureComponent implements OnDestroy {
     this.selKc.set(this.tac().find(s => s.id === id)?.parentId ?? null);
     this.selTech.set(null);
     this.setCore(this.tacticSegments.find(s => s.id === id)?.coverage);
-    this.animateSun(); this.animatePie();
   }
   protected clearRing(): void {
     this.selKc.set(null); this.selTac.set(null); this.selTech.set(null);
     this.overallCoverage.set(this.baseCoverage);
-    this.animateSun(); this.animatePie();
   }
-  protected selectTechnology(id: string): void { this.selTech.set(this.selTech() === id ? null : id); this.animatePie(); }
+  protected selectTechnology(id: string): void { this.selTech.set(this.selTech() === id ? null : id); }
   protected selectStep(id: string): void {
     this.selStep.set(id);
     const st = this.steps.find(s => s.id === id) ?? this.steps[0];

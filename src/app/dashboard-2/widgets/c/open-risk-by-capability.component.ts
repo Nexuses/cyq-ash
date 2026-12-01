@@ -99,7 +99,7 @@ interface CapabilitySplitItem {
     .desc { margin: 8px 0 0; font: var(--cq-text-small); color: var(--cq-text-3); max-width: 720px; }
     .twin { display: grid; gap: var(--cq-s3); grid-template-columns: 1fr; }
     @container w2 (min-width: 640px) { .twin { grid-template-columns: 1fr 1fr; } }
-    .hero { --tone: var(--cq-good); padding: var(--cq-s5); border-radius: 16px; border: 1px solid color-mix(in oklab, var(--tone) 30%, var(--cq-border));
+    .hero { --tone: var(--cq-good); padding: var(--cq-s5); border-radius: var(--cq-r-inner); border: 1px solid color-mix(in oklab, var(--tone) 30%, var(--cq-border));
       background: linear-gradient(135deg, color-mix(in oklab, var(--tone) 10%, transparent), var(--cq-surface-2) 70%); }
     .hero.bud { --tone: var(--cq-critical); }
     .hh { display: flex; align-items: center; gap: 8px; }
@@ -119,11 +119,11 @@ interface CapabilitySplitItem {
     .leg i { width: 10px; height: 10px; border-radius: 3px; }
     .lg-free { background: var(--cq-good); } .lg-bud { background: var(--cq-critical); } .lg-track { border: 1px solid var(--cq-border-strong); }
     .rows { display: grid; gap: 8px; }
-    .row { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 10px; border-radius: 10px; transition: background-color var(--cq-d-fast) var(--cq-ease); }
+    .row { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 10px; border-radius: var(--cq-r-chip); transition: background-color var(--cq-d-fast) var(--cq-ease); }
     .row:hover { background: var(--cq-surface-2); }
     @container w2 (min-width: 720px) { .row { grid-template-columns: minmax(200px, 32%) 1fr 96px; align-items: center; gap: var(--cq-s3); } }
     .cap { font: var(--cq-text-small); font-weight: 600; color: var(--cq-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .track { display: flex; height: 26px; border-radius: 8px; overflow: hidden; border: 1px solid var(--cq-border); }
+    .track { display: flex; height: 26px; border-radius: var(--cq-r-chip); overflow: hidden; border: 1px solid var(--cq-border); }
     .sn, .sb { display: flex; align-items: center; justify-content: center; min-width: 0; transform-origin: left; animation: c-grow-x var(--cq-d-draw) var(--cq-ease) both; transition: filter var(--cq-d-fast) var(--cq-ease); }
     .sn { background: var(--cq-good); }
     .sb { background: var(--cq-critical); animation-delay: 150ms; }
@@ -132,7 +132,7 @@ interface CapabilitySplitItem {
     .val { display: inline-flex; align-items: baseline; gap: 6px; justify-self: start; }
     @container w2 (min-width: 720px) { .val { justify-self: end; } }
     .val b { font: var(--cq-text-title); font-size: 16px; }
-    .empty { padding: var(--cq-s5); text-align: center; font: var(--cq-text-small); color: var(--cq-text-3); border: 1px dashed var(--cq-border); border-radius: 10px; }
+    .empty { padding: var(--cq-s5); text-align: center; font: var(--cq-text-small); color: var(--cq-text-3); border: 1px dashed var(--cq-border); border-radius: var(--cq-r-chip); }
   `],
 })
 export class C2OpenRiskByCapabilityComponent extends CTippable {

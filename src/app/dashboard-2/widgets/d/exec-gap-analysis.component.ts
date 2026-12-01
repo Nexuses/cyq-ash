@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, computed, inject, signal } from '@angular/core';
+import { ExecGapLinks } from '../../../widgets/links/executive-gap-analysis.links';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
 import { D_CSS, PRIORITY_PAYLOAD, QUAD } from './d-shared';
 import { BarZoneItem, CostCategoriesMap, DCostTiersComponent, DScopeSelectComponent, DStrategyComponent, mapZones } from './gap-analysis-parts';
@@ -40,17 +41,21 @@ function mergeCost(res: any): CostCategoriesMap {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CyqIconComponent, DCostTiersComponent, DStrategyComponent, DScopeSelectComponent],
+  host: { '(pointerdown)': 'markUsed()', '(focusin)': 'markUsed()' },
   template: `
     <div class="ega">
+      @if (part === 'all') {
       <div class="top">
         <span class="eyebrow">Risk burn down · who must act</span>
         <cq-d-scope-select [domain]="selDomain()" [tech]="selTech()" (scopeChanged)="onScope($event)" />
       </div>
+      }
 
+      @if (part === 'all' || part === 'verdict') {
       <div class="verdict" aria-live="polite">
         <span class="v-ico"><cq-icon name="check" [size]="18" /></span>
         <div>
-          <span class="eyebrow">Executive verdict</span>
+          @if (part === 'all') { <span class="eyebrow">Executive verdict</span> }
           @if (tab() === 'cost') {
             <p class="fade-in">Your internal team can retire <strong class="g num">{{ cost.autonomous.riskCutPct }}%</strong> of open risk autonomously.
               The remaining <strong class="r num">{{ cost.capex_opex.riskCutPct }}%</strong> requires architecture governance and executive sign-off.</p>
@@ -62,17 +67,26 @@ function mergeCost(res: any): CostCategoriesMap {
           }
         </div>
       </div>
+      }
 
+      @if (part === 'all' || part === 'verdict') {
       <div class="seg-scroll tabs">
         <div class="cq-seg" role="tablist" aria-label="View">
           <button role="tab" type="button" class="cq-anim-host" [class.is-active]="tab() === 'cost'" [attr.aria-selected]="tab() === 'cost'" (click)="tab.set('cost')"><cq-icon name="coins" [size]="14" /> Cost of Remediation</button>
           <button role="tab" type="button" class="cq-anim-host" [class.is-active]="tab() === 'strategy'" [attr.aria-selected]="tab() === 'strategy'" (click)="tab.set('strategy')"><cq-icon name="activity" [size]="14" /> Prioritization Strategy</button>
         </div>
       </div>
+      }
 
-      @if (tab() === 'cost') {
+      @if (part === 'all') {
+        @if (tab() === 'cost') {
+          <cq-d-cost-tiers [cats]="cost" variant="exec" />
+        } @else {
+          <cq-d-strategy [zones]="zones" variant="exec" [alwaysCost]="true" />
+        }
+      } @else if (part === 'cost') {
         <cq-d-cost-tiers [cats]="cost" variant="exec" />
-      } @else {
+      } @else if (part === 'strategy') {
         <cq-d-strategy [zones]="zones" variant="exec" [alwaysCost]="true" />
       }
     </div>
@@ -84,8 +98,11 @@ function mergeCost(res: any): CostCategoriesMap {
   `],
 })
 export class DExecGapAnalysisComponent {
+  /** 'all' = whole widget; 'verdict' = verdict + view toggle; 'cost' / 'strategy' = one view (CyQ-EGA-1/2/3). */
+  @Input() part: 'all' | 'verdict' | 'cost' | 'strategy' = 'all';
   protected readonly QUAD = QUAD;
-  protected readonly tab = signal<'cost' | 'strategy'>('cost');
+  /* The view lives in ExecGapLinks so the verdict follows whichever view was used last. */
+  protected readonly tab = inject(ExecGapLinks).view;
   protected readonly selDomain = signal('');
   protected readonly selTech = signal('');
 
@@ -103,6 +120,11 @@ export class DExecGapAnalysisComponent {
   protected readonly qwDays = computed(() => this.qw?.manDays ?? 276);
   protected readonly bbRisk = computed(() => this.bb?.riskCutPct ?? 56);
   protected readonly bbGaps = computed(() => this.bb?.gaps ?? 774);
+
+  /** Using the cost or strategy widget makes it the view the verdict describes. */
+  protected markUsed(): void {
+    if (this.part === 'cost' || this.part === 'strategy') this.tab.set(this.part);
+  }
 
   protected onScope(s: { domain: string; tech: string }): void {
     this.selDomain.set(s.domain);

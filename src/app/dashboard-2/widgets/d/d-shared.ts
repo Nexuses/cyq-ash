@@ -118,7 +118,7 @@ export const D_CSS = `
     border-radius: var(--cq-r-inner); border: 1px solid color-mix(in srgb, var(--cq-good) 28%, var(--cq-border));
     background: linear-gradient(120deg, var(--cq-good-soft), transparent 70%);
   }
-  .verdict .v-ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; color: var(--cq-good); background: var(--cq-good-soft); }
+  .verdict .v-ico { width: 34px; height: 34px; border-radius: var(--cq-r-inner); display: grid; place-items: center; flex: none; color: var(--cq-good); background: var(--cq-good-soft); }
   .verdict p { color: var(--cq-text-2); line-height: 1.6; margin: 2px 0 0; }
   .verdict strong { color: var(--cq-text); font-weight: 700; }
   .verdict .g { color: var(--cq-good); } .verdict .r { color: var(--cq-critical); } .verdict .c { color: var(--cq-accent-2); }
@@ -221,12 +221,14 @@ export class DSplitComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CyqIconComponent],
   template: `
-    <div class="t-head">
-      <span class="t-title"><cq-icon name="grid" [size]="14" /> Domains &amp; tech</span>
-      @if (allLabel) {
-        <button type="button" class="t-all" [class.on]="allActive" (click)="all.emit()">{{ allLabel }}</button>
-      }
-    </div>
+    @if (showTitle || allLabel) {
+      <div class="t-head">
+        @if (showTitle) { <span class="t-title"><cq-icon name="grid" [size]="14" /> Domains &amp; tech</span> } @else { <span></span> }
+        @if (allLabel) {
+          <button type="button" class="t-all" [class.on]="allActive" (click)="all.emit()">{{ allLabel }}</button>
+        }
+      </div>
+    }
     <ul class="t-list" role="tree" aria-label="Domains and technologies">
       @for (d of nodes; track d.name) {
         @let open = expanded.has(d.name);
@@ -266,11 +268,11 @@ export class DSplitComponent {
     .t-all.on { background: var(--cq-accent-soft); color: var(--cq-accent); border-color: color-mix(in srgb, var(--cq-accent) 35%, transparent); }
     ul { list-style: none; margin: 0; padding: 0; }
     .t-list { overflow: auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; padding-right: 2px; }
-    .d-row { display: flex; align-items: center; border-radius: 10px; transition: background-color var(--cq-d-fast) var(--cq-ease); }
+    .d-row { display: flex; align-items: center; border-radius: var(--cq-r-inner); transition: background-color var(--cq-d-fast) var(--cq-ease); }
     .d-row:hover { background: var(--cq-surface-2); }
     .d-row.on { background: var(--cq-accent-soft); }
     .d-row.on .d-name { color: var(--cq-accent); }
-    .chev { width: 28px; height: 34px; flex: none; border: 0; background: transparent; color: var(--cq-text-3); cursor: pointer; display: grid; place-items: center; border-radius: 8px; }
+    .chev { width: 28px; height: 34px; flex: none; border: 0; background: transparent; color: var(--cq-text-3); cursor: pointer; display: grid; place-items: center; border-radius: var(--cq-r-chip); }
     .chev:hover { color: var(--cq-text); }
     .chev cq-icon { transition: transform var(--cq-d-base) var(--cq-ease); }
     .chev cq-icon.open { transform: rotate(90deg); }
@@ -278,7 +280,7 @@ export class DSplitComponent {
     .d-btn { height: 34px; padding: 0 8px 0 0; font: var(--cq-text-body); font-weight: 600; }
     .d-name, .t-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color var(--cq-d-fast) var(--cq-ease); }
     .techs { margin: 2px 0 6px 13px; padding-left: 10px; border-left: 1px solid var(--cq-border); display: flex; flex-direction: column; gap: 1px; animation: cq-fade var(--cq-d-base) var(--cq-ease); }
-    .t-btn { height: 30px; padding: 0 8px; border-radius: 8px; font: var(--cq-text-small); color: var(--cq-text-2); transition: background-color var(--cq-d-fast) var(--cq-ease), color var(--cq-d-fast) var(--cq-ease); }
+    .t-btn { height: 30px; padding: 0 8px; border-radius: var(--cq-r-chip); font: var(--cq-text-small); color: var(--cq-text-2); transition: background-color var(--cq-d-fast) var(--cq-ease), color var(--cq-d-fast) var(--cq-ease); }
     .t-btn:hover { background: var(--cq-surface-2); color: var(--cq-text); }
     .t-btn.on { background: var(--cq-accent-soft); color: var(--cq-accent); }
     .t-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--cq-border-strong); flex: none; }
@@ -300,6 +302,8 @@ export class DTreeComponent {
   /** Optional "All"/"Reset" button label (hidden when empty). */
   @Input() allLabel = '';
   @Input() allActive = false;
+  /** Hide the "Domains & tech" heading when the card around it already says so. */
+  @Input() showTitle = true;
   /** Custom tech-active matcher (roadmap also matches by label). */
   @Input() techMatch?: (d: DomainNode, t: { code: string; label: string }) => boolean;
   @Output() domain = new EventEmitter<DomainNode>();

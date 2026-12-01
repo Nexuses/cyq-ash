@@ -24,7 +24,7 @@ export class G4TipCtl {
 export const G4_TIP_STYLES = `
   .g4-tip {
     position: absolute; z-index: 30; pointer-events: none; max-width: min(280px, 92%);
-    padding: 7px 10px; border-radius: 10px; display: flex; flex-direction: column; gap: 2px;
+    padding: 7px 10px; border-radius: var(--cq-r-inner); display: flex; flex-direction: column; gap: 2px;
     background: var(--cq-surface-solid); color: var(--cq-text-2);
     border: 1px solid var(--cq-border-strong); box-shadow: 0 12px 30px -10px rgba(0,0,0,.45);
     font: var(--cq-text-data); font-variant-numeric: tabular-nums;

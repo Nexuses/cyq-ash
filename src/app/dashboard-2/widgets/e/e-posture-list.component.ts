@@ -26,6 +26,7 @@ interface BreakdownCard { key: string; label: string; passed: number; total: num
   template: `
     <div class="root" (pointerleave)="tips.hide()">
       <div class="toolbar">
+        @if (!fixed) {
         <div class="cq-seg" role="group" aria-label="Contribution view">
           <button type="button" class="cq-anim-host" [class.is-active]="view() === 'technology'" [attr.aria-pressed]="view() === 'technology'" (click)="view.set('technology')">
             <cq-icon name="monitor" [size]="14" /><span>Technology</span>
@@ -34,6 +35,7 @@ interface BreakdownCard { key: string; label: string; passed: number; total: num
             <cq-icon name="network" [size]="14" /><span>Domain</span>
           </button>
         </div>
+        }
         <span class="sp"></span>
         <e-scope-picker [domain]="selectedDomain()" [tech]="selectedTech()" (scopeChanged)="onScopeChanged($event)" />
       </div>
@@ -116,9 +118,9 @@ interface BreakdownCard { key: string; label: string; passed: number; total: num
     .group:hover { background: var(--cq-surface-2); }
     .group.open { background: var(--cq-surface-2); border-color: var(--cq-border); }
     .row { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 8px 8px; align-items: center; }
-    .info { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; border-radius: 8px; }
+    .info { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; border-radius: var(--cq-r-chip); }
     .chev {
-      flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 8px;
+      flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: var(--cq-r-chip);
       background: var(--cq-surface-3); color: var(--cq-text-2);
       transition: transform var(--cq-d-base) var(--cq-ease), background-color var(--cq-d-fast) var(--cq-ease), color var(--cq-d-fast) var(--cq-ease);
     }
@@ -128,8 +130,8 @@ interface BreakdownCard { key: string; label: string; passed: number; total: num
     .label { font: var(--cq-text-small); font-weight: 600; color: var(--cq-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .meta { font: var(--cq-text-data); color: var(--cq-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .track { position: relative; height: 20px; border-radius: 6px; background: var(--cq-surface-3); }
-    .fill { height: 100%; border-radius: 6px; display: flex; align-items: center; justify-content: flex-end; min-width: 3px;
+    .track { position: relative; height: 20px; border-radius: var(--cq-r-chip); background: var(--cq-surface-3); }
+    .fill { height: 100%; border-radius: var(--cq-r-chip); display: flex; align-items: center; justify-content: flex-end; min-width: 3px;
             transform-origin: left; animation: grow 900ms var(--cq-ease) both; animation-delay: calc(min(var(--i), 12) * 35ms + 100ms); }
     @keyframes grow { from { transform: scaleX(0); } }
     .in { font: var(--cq-text-data); font-weight: 700; color: var(--cq-text-inverse); padding: 0 7px; }
@@ -150,7 +152,7 @@ interface BreakdownCard { key: string; label: string; passed: number; total: num
     .c-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; }
     .c-name { font: var(--cq-text-small); font-weight: 600; color: var(--cq-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
     .c-val { font: var(--cq-text-data); font-weight: 700; }
-    .mini { height: 6px; border-radius: 999px; background: var(--cq-surface-3); overflow: hidden; }
+    .mini { height: 6px; border-radius: var(--cq-r-pill); background: var(--cq-surface-3); overflow: hidden; }
     .mini span { display: block; height: 100%; border-radius: inherit; transform-origin: left; animation: grow 700ms var(--cq-ease) both; }
     .c-meta { font: var(--cq-text-data); color: var(--cq-text-3); }
     .empty { padding: var(--cq-s5); text-align: center; color: var(--cq-text-3); font: var(--cq-text-small); grid-column: 1 / -1; }
@@ -181,6 +183,12 @@ export class EPostureListComponent implements OnInit {
   @Input() emptyText = 'No tags recorded for this selection.';
   /** Feature posture only opened the drawer when the row had breakdown items. */
   @Input() hideEmptyDrawer = false;
+  /** Fixes the contribution view (Technology or Domain) and hides the toggle. Null keeps the toggle. */
+  @Input() set fixedView(v: 'technology' | 'domain' | null | undefined) {
+    this.fixed = !!v;
+    if (v) this.view.set(v);
+  }
+  protected fixed = false;
 
   protected readonly view = signal<'technology' | 'domain'>('technology');
   protected readonly selectedDomain = signal('');

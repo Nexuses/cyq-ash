@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, computed, inject, signal } from '@angular/core';
+import { OperationalGapLinks } from '../../../widgets/links/operational-gap-analysis.links';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
 import { CountUpDirective } from '../../../ui/interaction.directives';
 import {
@@ -67,24 +68,28 @@ function loadPriority(res: any) {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CyqIconComponent, CountUpDirective, DTreeComponent, DSplitComponent, DCostTiersComponent, DStrategyComponent],
   template: `
-    <div class="oga">
-      <aside class="tree well">
-        <cq-d-tree [nodes]="nodes" [expanded]="expanded()" [selDomain]="selDomain()" [selTech]="selTech()"
+    <div class="oga" [class.solo]="part !== 'all'">
+      @if (part === 'all' || part === 'dt') {
+      <aside class="tree well" [class.solo]="part === 'dt'">
+        <cq-d-tree [showTitle]="part === 'all'" [nodes]="nodes" [expanded]="expanded()" [selDomain]="selDomain()" [selTech]="selTech()"
                    [domainCounts]="domainCounts" [techCounts]="techCounts" [techMatch]="techMatch"
                    allLabel="All" [allActive]="!selDomain()"
                    (domain)="selectDomain($event)" (tech)="selectTech($event.d, $event.t)" (toggle)="toggleExpanded($event)" (all)="clearScope()" />
       </aside>
+      }
 
+      @if (part !== 'dt') {
       <main class="main">
         <div class="top">
-          <span class="eyebrow">Operational gap analysis</span>
+          @if (part === 'all') { <span class="eyebrow">Operational gap analysis</span> }
           <span class="scope"><span class="cq-muted">Scope:</span> <strong>{{ scopeLabel() }}</strong> <span class="cq-muted num">({{ data.openGaps }} Gaps)</span></span>
         </div>
 
+        @if (part === 'all' || part === 'verdict') {
         <div class="verdict" aria-live="polite">
           <span class="v-ico"><cq-icon name="check" [size]="18" /></span>
           <div>
-            <span class="eyebrow">Operational verdict</span>
+            @if (part === 'all') { <span class="eyebrow">Operational verdict</span> }
             @if (tab() === 'strategy') {
               <p class="fade-in">Prioritizing <span class="pill-q" [style.color]="QUAD.qw.color" [style.background]="QUAD.qw.soft"><cq-icon name="bolt" [size]="11" /> Quick Wins</span>
                 delivers an immediate <strong class="g num">{{ qw?.riskCutPct ?? 28 }}%</strong> risk reduction in just <strong class="c num">{{ qw?.manDays ?? 276 }}</strong> man-days at $0 cost.
@@ -96,7 +101,9 @@ function loadPriority(res: any) {
             }
           </div>
         </div>
+        }
 
+        @if (part === 'all' || part === 'op') {
         <div class="seg-scroll tabs">
           <div class="cq-seg" role="tablist" aria-label="View">
             @for (t of tabs; track t.key) {
@@ -167,7 +174,9 @@ function loadPriority(res: any) {
             }
           }
         }
+        }
       </main>
+      }
     </div>
   `,
   styles: [D_CSS + `
@@ -175,6 +184,9 @@ function loadPriority(res: any) {
     .tree { padding: var(--cq-s3); max-height: 280px; display: flex; flex-direction: column; }
     @container w2 (min-width: 860px) { .oga { grid-template-columns: 250px minmax(0, 1fr); } .tree { max-height: 640px; position: sticky; top: 0; } }
     .main { display: flex; flex-direction: column; gap: var(--cq-s4); min-width: 0; }
+    /* single sheet row (part mode) */
+    .oga.solo { grid-template-columns: minmax(0, 1fr); }
+    .tree.solo { max-height: none; position: static; }
     .top { display: flex; align-items: center; justify-content: space-between; gap: var(--cq-s2); flex-wrap: wrap; }
     .scope { font: var(--cq-text-body); }
     .scope strong { color: var(--cq-accent); font-weight: 700; }
@@ -190,7 +202,7 @@ function loadPriority(res: any) {
     .owner::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--oc); }
     .owner:hover, .cfg:hover { border-color: var(--cq-border-strong); transform: translateY(-2px); }
     .o-top, .cf-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .o-ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: var(--oc); background: color-mix(in srgb, var(--oc) 14%, transparent); }
+    .o-ico { width: 36px; height: 36px; border-radius: var(--cq-r-inner); display: grid; place-items: center; color: var(--oc); background: color-mix(in srgb, var(--oc) 14%, transparent); }
     .o-val, .cf-val { text-align: right; }
     .o-val span { display: block; font: var(--cq-text-metric); color: var(--oc); }
     .cf-val span { display: block; font: var(--cq-text-metric-sm); color: var(--cq-accent-2); }
@@ -201,7 +213,7 @@ function loadPriority(res: any) {
     .o-meter { height: 5px; border-radius: var(--cq-r-pill); background: var(--cq-surface-3); overflow: hidden; }
     .o-meter span { display: block; height: 100%; background: var(--oc); border-radius: inherit; transform-origin: left; animation: grow var(--cq-d-draw) var(--cq-ease) both; }
     @keyframes grow { from { transform: scaleX(0); } }
-    .eng { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--cq-surface); border: 1px solid var(--cq-border); font: var(--cq-text-small); }
+    .eng { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: var(--cq-r-inner); background: var(--cq-surface); border: 1px solid var(--cq-border); font: var(--cq-text-small); }
     .eng b { font-weight: 700; }
 
     .cfgs { display: grid; grid-template-columns: 1fr; gap: var(--cq-s3); }
@@ -224,10 +236,14 @@ export class DOperationalGapAnalysisComponent {
     { key: 'config', label: 'Config Category', icon: 'settings' },
   ];
 
-  protected readonly tab = signal<Tab>('cost');
-  protected readonly selDomain = signal('');
-  protected readonly selTech = signal('');
-  private readonly selTechLabel = signal('');
+  /** 'all' = whole widget; 'dt' = scope tree; 'verdict' = scope + verdict; 'op' = scope + tabbed panel (CyQ-OGA-1/2/3). */
+  @Input() part: 'all' | 'dt' | 'verdict' | 'op' = 'all';
+  /* Scope and tab live in OperationalGapLinks so the tree drives the verdict and the panel, and the verdict follows the tab. */
+  private readonly links = inject(OperationalGapLinks);
+  protected readonly tab = this.links.tab;
+  protected readonly selDomain = this.links.domain;
+  protected readonly selTech = this.links.tech;
+  private readonly selTechLabel = this.links.techLabel;
   protected readonly showAllConfigs = signal(false);
 
   /* Tree + counts from /open-gaps (legacy loadOpenGapsCounts). */

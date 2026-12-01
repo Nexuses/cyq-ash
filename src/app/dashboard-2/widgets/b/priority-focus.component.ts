@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, ViewChild, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, Input, ViewChild, computed, inject, signal } from '@angular/core';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
 import { CountUpDirective } from '../../../ui/interaction.directives';
 import { endpoint } from '../../dash2.model';
 import { BScope, BScopeSelectComponent } from './b-scope-select.component';
 import { B_TIP_CSS, BTip, tipAbove, tipAt } from './b-util';
+import { PriorityLinks } from '../../../widgets/links/priority.links';
 
 /* Ported 1:1 from legacy src/components/widgets/priority-focus-widget.component.ts */
 
@@ -29,7 +30,9 @@ const ZONES: Record<Zone, { name: string; icon: string; color: string; hint: str
   template: `
     <div class="pf">
       <!-- Toolbar: scope · policy line · view toggle -->
-      <div class="bar">
+      @if (part === 'all' || part === 'sort') {
+      <div class="bar" [class.solo]="part === 'sort'">
+        @if (part === 'all') {
         <div class="bar-left">
           <div class="bar-row">
             <span class="cq-chip strat"><span class="cq-dot live"></span>Remediation strategy</span>
@@ -41,6 +44,7 @@ const ZONES: Record<Zone, { name: string; icon: string; color: string; hint: str
             <b class="num">{{ totalControls.toLocaleString('en-US') }}</b> controls · <b class="num">{{ openGapsCount.toLocaleString('en-US') }}</b> open gaps.
           </p>
         </div>
+        }
         <div class="cq-seg views" role="tablist" aria-label="View">
           @for (v of viewOpts; track v.key) {
             <button role="tab" type="button" [class.is-active]="view() === v.key" [attr.aria-selected]="view() === v.key" (click)="setView(v.key)">
@@ -49,12 +53,15 @@ const ZONES: Record<Zone, { name: string; icon: string; color: string; hint: str
           }
         </div>
       </div>
+      }
 
-      <div class="grid">
+      @if (part !== 'sort') {
+      <div class="grid" [class.solo]="part !== 'all'">
         <!-- Quadrant chart -->
+        @if (part === 'all' || part === 'map') {
         <section class="panel chart-panel">
           <div class="chart-head">
-            <span class="cq-label">Risk × effort map</span>
+            @if (part === 'all') { <span class="cq-label">Risk × effort map</span> }
             <span class="cq-spacer"></span>
             @if (isDragEnabled() && (fenceE() !== 1 || fenceR() !== 2)) {
               <button type="button" class="cq-btn cq-anim-host" (click)="resetFence()" title="Reset thresholds to default">
@@ -141,10 +148,12 @@ const ZONES: Record<Zone, { name: string; icon: string; color: string; hint: str
             }
           </p>
         </section>
+        }
 
-        <!-- Right panel -->
+        <!-- Right panel (map part: only the cell detail; zones part: only the zone tables) -->
+        @if (part === 'all' || part === 'zones' || (part === 'map' && selectedDetail())) {
         <section class="panel side">
-          @if (selectedDetail(); as d) {
+          @if (part !== 'zones' && selectedDetail(); as d) {
             <div class="dhead">
               <div class="dtitle">
                 <span class="cq-label">Cell detail</span>
@@ -171,7 +180,7 @@ const ZONES: Record<Zone, { name: string; icon: string; color: string; hint: str
                 <p class="empty">No gap detail recorded for this cell.</p>
               }
             </div>
-          } @else if (view() === 'overall') {
+          } @else if (view() === 'overall' && part === 'all') {
             <div class="hmhead"><span class="cq-label">Your four priority zones</span><span class="sub">open gaps in each · click to drill in</span></div>
             <div class="kpis">
               @for (z of zoneOrder; track z; let i = $index) {
@@ -220,7 +229,9 @@ const ZONES: Record<Zone, { name: string; icon: string; color: string; hint: str
             }
           }
         </section>
+        }
       </div>
+      }
     </div>
 
     @if (tip(); as t) {
@@ -246,19 +257,23 @@ const ZONES: Record<Zone, { name: string; icon: string; color: string; hint: str
     .views button:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 1px; }
     @container w2 (max-width: 560px) {
       .views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; border-radius: var(--cq-r-inner); }
-      .views button { border-radius: 9px; padding: 6px 8px; }
+      .views button { border-radius: var(--cq-r-chip); padding: 6px 8px; }
       .ax { font-size: 15px; } .ax-title { font-size: 13px; } .corner { font-size: 14px; }
     }
 
     .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cq-s4); }
-    @container w2 (min-width: 900px) { .grid { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); } }
+    @container w2 (min-width: 900px) { .grid:not(.solo) { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); } }
+    .bar.solo .views { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .bar.solo .views button { align-items: flex-start; }
+    .grid.solo > .panel { min-height: 0; max-height: none; }
+    .grid.solo > .chart-panel { background: transparent; border: 0; padding: 0; }
     .panel { background: var(--cq-surface-2); border: 1px solid var(--cq-border); border-radius: var(--cq-r-inner); padding: var(--cq-s3) var(--cq-s4); min-width: 0; display: flex; flex-direction: column; gap: var(--cq-s2); }
     @container w2 (min-width: 900px) { .panel { min-height: 520px; } .side { max-height: 560px; } }
 
     .chart-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cq-s2); min-height: 32px; }
     .chart-head .cq-spacer { flex: 1; }
     .lock.on { color: var(--cq-accent); border-color: var(--cq-accent); background: var(--cq-accent-soft); }
-    .switch { width: 26px; height: 14px; border-radius: 999px; background: var(--cq-surface-3); position: relative; transition: background-color var(--cq-d-base) var(--cq-ease); }
+    .switch { width: 26px; height: 14px; border-radius: var(--cq-r-pill); background: var(--cq-surface-3); position: relative; transition: background-color var(--cq-d-base) var(--cq-ease); }
     .switch span { position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--cq-text-3); transition: transform var(--cq-d-base) var(--cq-ease-spring), background-color var(--cq-d-base) var(--cq-ease); }
     .switch.on { background: var(--cq-accent-soft); }
     .switch.on span { transform: translateX(12px); background: var(--cq-accent); }
@@ -329,7 +344,7 @@ const ZONES: Record<Zone, { name: string; icon: string; color: string; hint: str
     .hm th { font: var(--cq-text-label); letter-spacing: .04em; text-transform: uppercase; color: var(--cq-text-2); padding: 6px; text-align: center; position: sticky; top: 0; background: var(--cq-surface-solid); z-index: 1; }
     .hm th .zh { display: inline-flex; align-items: center; gap: 4px; color: var(--z); white-space: nowrap; }
     .hm th.nm { text-align: left; }
-    .hm td { font: var(--cq-text-data); padding: 7px 6px; border-radius: 6px; text-align: center; }
+    .hm td { font: var(--cq-text-data); padding: 7px 6px; border-radius: var(--cq-r-chip); text-align: center; }
     .hm tr { animation: cq-fade 400ms var(--cq-ease) both; animation-delay: calc(var(--i) * 25ms); }
     .hm td.nm { text-align: left; font: var(--cq-text-small); color: var(--cq-text); white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
     .hm td.cell { font-weight: 700; transition: transform var(--cq-d-fast) var(--cq-ease); }
@@ -339,10 +354,10 @@ const ZONES: Record<Zone, { name: string; icon: string; color: string; hint: str
     .dhead { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--cq-s3); }
     .dtitle h4 { margin: 4px 0 2px; font: var(--cq-text-title); color: var(--cq-text); }
     .dtitle p { margin: 0; font: var(--cq-text-small); color: var(--cq-text-2); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    .zone-tag { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--z); padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--z) 14%, transparent); }
+    .zone-tag { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--z); padding: 2px 8px; border-radius: var(--cq-r-pill); background: color-mix(in srgb, var(--z) 14%, transparent); }
     .flip { transform: rotate(180deg); }
     .dlist { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 6px; max-height: 460px; }
-    .drow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 10px 12px; border-radius: 10px; background: var(--cq-surface-2); border: 1px solid var(--cq-border); animation: cq-rise 400ms var(--cq-ease) both; animation-delay: calc(min(var(--i), 12) * 30ms); }
+    .drow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 10px 12px; border-radius: var(--cq-r-chip); background: var(--cq-surface-2); border: 1px solid var(--cq-border); animation: cq-rise 400ms var(--cq-ease) both; animation-delay: calc(min(var(--i), 12) * 30ms); }
     .drow.dh { display: none; }
     .dq { font: var(--cq-text-body); color: var(--cq-text); }
     .eng { font: var(--cq-text-data); color: var(--cq-text-2); }
@@ -370,11 +385,18 @@ export class PriorityFocusComponent {
     { key: 'work', label: 'By work', hint: 'what kind of work' },
   ];
 
+  /**
+   * 'all' = whole widget; 'sort' = the Overall / By engine / By work switch; 'map' = the risk × effort map
+   * (with zone change); 'zones' = the per-engine / per-work zone tables. View and fence live in PriorityLinks.
+   */
+  @Input() part: 'all' | 'sort' | 'map' | 'zones' = 'all';
+  private readonly links = inject(PriorityLinks);
+
   protected readonly selectedDomain = signal('');
   protected readonly selectedTech = signal('All');
-  protected readonly view = signal<ViewMode>('overall');
-  protected readonly fenceE = signal(1);
-  protected readonly fenceR = signal(2);
+  protected readonly view = this.links.view;
+  protected readonly fenceE = this.links.fenceE;
+  protected readonly fenceR = this.links.fenceR;
   protected readonly isDraggingFence = signal(false);
   protected readonly isDragEnabled = signal(false);
   protected readonly selectedDetail = signal<{ e: number; r: number; items: GapItem[] } | null>(null);

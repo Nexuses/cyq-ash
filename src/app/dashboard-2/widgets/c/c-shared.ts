@@ -38,7 +38,7 @@ export const C_BASE = `
   .chip-bad { color: var(--cq-critical); background: var(--cq-critical-soft); border-color: color-mix(in oklab, var(--cq-critical) 30%, transparent); }
   .chip-accent { color: var(--cq-accent); background: var(--cq-accent-soft); border-color: color-mix(in oklab, var(--cq-accent) 30%, transparent); }
   .cq-chip { height: auto; min-height: 22px; padding: 3px 9px; white-space: nowrap; }
-  .sk { display: inline-grid; place-items: center; min-width: 26px; height: 20px; padding: 0 6px; border-radius: 6px;
+  .sk { display: inline-grid; place-items: center; min-width: 26px; height: 20px; padding: 0 6px; border-radius: var(--cq-r-chip);
     font: var(--cq-text-label); letter-spacing: .04em; color: var(--sk); background: color-mix(in oklab, var(--sk) 16%, transparent);
     border: 1px solid color-mix(in oklab, var(--sk) 34%, transparent); }
   .sk.l1, .seg-l1 { --sk: var(--sk-l1); }

@@ -133,7 +133,7 @@ export class VizRingComponent {
   styles: [`
     :host { display: block; }
     .bar { position: relative; display: flex; gap: 3px; }
-    .seg { flex: 1 1 0; min-width: 4px; border: 0; padding: 0; border-radius: 6px; background: var(--tone); cursor: pointer;
+    .seg { flex: 1 1 0; min-width: 4px; border: 0; padding: 0; border-radius: var(--cq-r-chip); background: var(--tone); cursor: pointer;
            transform-origin: left; animation: grow var(--cq-d-draw) var(--cq-ease) both; animation-delay: calc(var(--d) * 90ms);
            transition: opacity var(--cq-d-base) var(--cq-ease), filter var(--cq-d-fast) var(--cq-ease); }
     .seg:hover { filter: brightness(1.12) saturate(1.1); }
@@ -142,7 +142,7 @@ export class VizRingComponent {
     .seg.dim { opacity: .3; }
     @keyframes grow { from { transform: scaleX(0); } }
     .tip { position: absolute; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 5; pointer-events: none; white-space: nowrap;
-           padding: 6px 9px; border-radius: 9px; background: var(--cq-surface-solid); border: 1px solid var(--cq-border-strong); box-shadow: 0 10px 24px -12px rgba(0,0,0,.5);
+           padding: 6px 9px; border-radius: var(--cq-r-chip); background: var(--cq-surface-solid); border: 1px solid var(--cq-border-strong); box-shadow: 0 10px 24px -12px rgba(0,0,0,.5);
            font: var(--cq-text-data); color: var(--cq-text-2); }
     .tip strong { display: block; font: 600 12px/1.3 var(--cq-font-sans); color: var(--cq-text); }
     .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font: var(--cq-text-small); color: var(--cq-text-2); }
@@ -186,7 +186,7 @@ export class VizMeterComponent {
   styles: [`
     :host { display: block; }
     .grid { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: var(--gap); }
-    span { aspect-ratio: 1; border-radius: 30%; background: var(--tone); animation: pop 450ms var(--cq-ease) both; animation-delay: calc(min(var(--d), 120) * 6ms); }
+    span { aspect-ratio: 1; border-radius: 2px; background: var(--tone); animation: pop 450ms var(--cq-ease) both; animation-delay: calc(min(var(--d), 120) * 6ms); }
     span.empty { background: var(--cq-surface-3); }
     span.hatch { background: repeating-linear-gradient(-55deg, var(--tone) 0 1.5px, transparent 1.5px 4px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 60%, transparent); }
     @keyframes pop { from { opacity: 0; transform: scale(.3); } }
@@ -255,7 +255,7 @@ export class VizDotsComponent {
     .hits { position: absolute; inset: 0; display: flex; }
     .hits span { flex: 1; }
     .tip { position: absolute; top: -6px; transform: translate(-50%, -100%); z-index: 5; pointer-events: none; display: flex; flex-direction: column; gap: 2px; white-space: nowrap;
-           padding: 6px 9px; border-radius: 9px; background: var(--cq-surface-solid); border: 1px solid var(--cq-border-strong); font: var(--cq-text-data); box-shadow: 0 10px 24px -12px rgba(0,0,0,.5); }
+           padding: 6px 9px; border-radius: var(--cq-r-chip); background: var(--cq-surface-solid); border: 1px solid var(--cq-border-strong); font: var(--cq-text-data); box-shadow: 0 10px 24px -12px rgba(0,0,0,.5); }
     .tip strong { font: 600 12px/1.2 var(--cq-font-sans); color: var(--cq-text); }
   `],
 })
@@ -308,7 +308,7 @@ export class VizSparkComponent {
   `,
   styles: [`
     :host { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; }
-    .tank { position: relative; width: 34px; border-radius: 10px; overflow: hidden; background: var(--cq-surface-3); display: grid; place-items: center;
+    .tank { position: relative; width: 34px; border-radius: var(--cq-r-inner); overflow: hidden; background: var(--cq-surface-3); display: grid; place-items: center;
             box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 45%, transparent); }
     .fill { position: absolute; left: 0; right: 0; bottom: 0; height: var(--h); background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 80%, white 20%), var(--tone)); opacity: .9; animation: fill 1100ms var(--cq-ease) both; }
     @keyframes fill { from { height: 0; } }
@@ -344,18 +344,18 @@ export class VizTankComponent {
   styles: [`
     :host { display: block; }
     .row { width: 100%; display: grid; grid-template-columns: 30px minmax(0, 1.3fr) minmax(48px, 1fr) auto; align-items: center; gap: 10px;
-           padding: 7px 8px; margin: 0 -8px; width: calc(100% + 16px); border: 1px solid transparent; border-radius: 12px; background: transparent; text-align: left; cursor: pointer;
+           padding: 7px 8px; margin: 0 -8px; width: calc(100% + 16px); border: 1px solid transparent; border-radius: var(--cq-r-inner); background: transparent; text-align: left; cursor: pointer;
            transition: background-color var(--cq-d-fast) var(--cq-ease), border-color var(--cq-d-fast) var(--cq-ease); }
     .row.static { cursor: default; }
     .row:hover { background: var(--cq-surface-2); }
     .row.is-active { background: var(--cq-accent-soft); border-color: color-mix(in srgb, var(--cq-accent) 35%, transparent); }
     .row:focus-visible { outline: 2px solid var(--cq-accent); }
-    .mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: color-mix(in srgb, currentColor 12%, transparent); }
+    .mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--cq-r-chip); background: color-mix(in srgb, currentColor 12%, transparent); }
     .text { display: flex; flex-direction: column; min-width: 0; }
     .text strong { font: 600 13px/1.25 var(--cq-font-sans); color: var(--cq-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .text small { font: var(--cq-text-data); color: var(--cq-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .track { height: 6px; border-radius: 6px; background: var(--cq-surface-3); overflow: hidden; }
-    .fill { display: block; height: 100%; border-radius: 6px; transform-origin: left; animation: grow 900ms var(--cq-ease) both; }
+    .track { height: 6px; border-radius: var(--cq-r-pill); background: var(--cq-surface-3); overflow: hidden; }
+    .fill { display: block; height: 100%; border-radius: var(--cq-r-pill); transform-origin: left; animation: grow 900ms var(--cq-ease) both; }
     @keyframes grow { from { transform: scaleX(0); } }
     .val { font: 600 13px/1 var(--cq-font-mono); color: var(--cq-text); text-align: right; min-width: 36px; }
   `],
@@ -392,7 +392,7 @@ export class VizBarRowComponent {
     :host { display: block; }
     .insight {
       position: relative; isolation: isolate; overflow: hidden;
-      display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 14px;
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: var(--cq-r-inner);
       background: linear-gradient(120deg, color-mix(in srgb, var(--tone) 14%, transparent), color-mix(in srgb, var(--tone) 4%, transparent) 60%), var(--cq-surface-2);
       border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
     }
@@ -402,7 +402,7 @@ export class VizBarRowComponent {
       background-size: 250% 100%; animation: pass 2.4s var(--cq-ease) 600ms 1 both;
     }
     @keyframes pass { from { background-position: 150% 0; } to { background-position: -60% 0; } }
-    .spark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent); flex: none; }
+    .spark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--cq-r-chip); color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent); flex: none; }
     p { flex: 1 1 220px; margin: 0; font: var(--cq-text-body); color: var(--cq-text-2); }
     p ::ng-deep b { color: var(--cq-text); font-weight: 700; }
     .eyebrow { font: var(--cq-text-label); letter-spacing: .08em; text-transform: uppercase; color: var(--tone); margin-right: 4px; }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit, inject } from '@angular/core';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
@@ -7,12 +7,12 @@ import {
   REMEDIATION_DOMAIN_TECHS, REMEDIATION_DOMAIN_SUMMARIES, REMEDIATION_TECH_SUMMARIES, REMEDIATION_TECH_CATALOG,
 } from '../../../../components/widgets/remediation-planner-data';
 import { C_BASE, CScopeSelectComponent, CScope } from './c-shared';
+import { CapexBomRow, PlannerBand, PlannerCurrency, RemediationPlannerLinks } from '../../../widgets/links/remediation-planner.links';
 
-interface CapexBomRow {
-  id: number; tech: string; item: string; partCode: string; qty: number; unitCost: number;
-  isAutoAdded?: boolean; parentId?: number; isSelectingTech?: boolean; isCustomTech?: boolean; customTechInput?: string;
-}
-type Band = 'L1' | 'L2' | 'L3';
+type Band = PlannerBand;
+/** Worksheet parts: bw = bill of work · bm = capex bill of materials · tct = team capacity (editable).
+ *  Dashboard parts: summary = KPIs · benchmark = benchmark vs custom + by domain / technology · capacity = team capacity (read-only). */
+export type RemediationPlannerPart = 'all' | 'bw' | 'bm' | 'tct' | 'summary' | 'benchmark' | 'capacity';
 
 /**
  * Legacy: remediation-planner-widget.component.ts + remediation-planner-data.ts.
@@ -25,7 +25,8 @@ type Band = 'L1' | 'L2' | 'L3';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DecimalPipe, NgTemplateOutlet, FormsModule, CyqIconComponent, CScopeSelectComponent],
   template: `
-    <div class="rp">
+    <div class="rp" [attr.data-rev]="st.rev()" [class.bare]="bare">
+      @if (part === 'all') {
       <header class="rp-head">
         <p class="rp-sub">Worksheet to calculate · Dashboard to read the numbers. <b>Benchmark</b> = our recommended rates (locked); switch to <b>Custom</b> to enter the customer's own rates and compare.</p>
         <div class="rp-head-ctl">
@@ -36,9 +37,11 @@ type Band = 'L1' | 'L2' | 'L3';
           <button type="button" class="cq-btn cq-anim-host" (click)="resetAllEdits()"><cq-icon name="refresh" [size]="14" /> Reset all edits</button>
         </div>
       </header>
+      }
 
-      @if (activeTab === 'worksheet') {
+      @if (showWorksheet) {
         <!-- ================= WORKSHEET ================= -->
+        @if (has('bw')) {
         <section class="filters">
           <cq-c-scope [domain]="selectedDomain" [tech]="selectedTech" (scopeChanged)="onScopeChanged($event)" />
           <div class="rates">
@@ -54,11 +57,14 @@ type Band = 'L1' | 'L2' | 'L3';
               </label>
             }
           </div>
+          @if (part !== 'all') {
+            <button type="button" class="cq-btn cq-anim-host reset" (click)="resetAllEdits()"><cq-icon name="refresh" [size]="14" /> Reset all edits</button>
+          }
         </section>
 
         <article class="panel">
           <header class="ph">
-            <h4 class="cq-card-title">Bill of Work</h4>
+            @if (part === 'all') { <h4 class="cq-card-title">Bill of Work</h4> }
             <div class="ctl">
               <label class="mini"><span class="eyebrow">Currency</span>
                 <select [(ngModel)]="currency" (ngModelChange)="onStateMutated()">
@@ -143,12 +149,14 @@ type Band = 'L1' | 'L2' | 'L3';
           <cq-icon name="book" [size]="16" />
           <p><b>How man-days &amp; cost are derived:</b> Benchmark man-days = gaps × band effort (Light 1.5 / Moderate 6 / Project 15) — bucket estimation, Project band anchored to vendor professional-services scoping. <b>Benchmark cost</b> = man-days × benchmark day-rate by skill band (India rate card (₹); rate = annual salary ÷ 220 billable days × 1.4 overhead × 1.8 market margin). In <b>Custom</b> mode the customer enters his own day-rates once and cost = man-days × his rate, shown against the Benchmark. Sources: OwnYourCareer 2026 &amp; PayScale India 2026 (India); Robert Half US Salary Guide 2026 (international).</p>
         </div>
+        }
 
         <!-- Capex BOM -->
+        @if (has('bm')) {
         <article class="panel">
           <header class="ph">
             <div>
-              <h4 class="cq-card-title">Capex — Bill of Materials</h4>
+              @if (part === 'all') { <h4 class="cq-card-title">Capex — Bill of Materials</h4> }
               <span class="ph-sub">every technology flagged Capex = Yes appears here ({{ capexBomItems.length }} items)</span>
             </div>
             <button type="button" class="cq-btn is-primary" (click)="addCapexRow()">+ Add line item (any technology)</button>
@@ -209,20 +217,22 @@ type Band = 'L1' | 'L2' | 'L3';
             </table>
           </div>
         </article>
+        }
 
-        <ng-container *ngTemplateOutlet="timeline; context: { editable: true }" />
+        @if (has('tct')) { <ng-container *ngTemplateOutlet="timeline; context: { editable: true }" /> }
       } @else {
         <!-- ================= DASHBOARD ================= -->
+        @if (has('summary')) {
         <section class="filters">
           <label class="mini"><span class="eyebrow">Currency</span>
-            <select [(ngModel)]="currency">
+            <select [(ngModel)]="currency" (ngModelChange)="st.touch()">
               <option value="INR">INR ₹</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option>
             </select>
           </label>
           <div class="mini"><span class="eyebrow">Rates</span>
             <div class="cq-seg">
-              <button type="button" [class.is-active]="rateMode === 'benchmark'" (click)="rateMode = 'benchmark'">Benchmark</button>
-              <button type="button" [class.is-active]="rateMode === 'standard'" (click)="rateMode = 'standard'">Custom</button>
+              <button type="button" [class.is-active]="rateMode === 'benchmark'" (click)="rateMode = 'benchmark'; st.touch()">Benchmark</button>
+              <button type="button" [class.is-active]="rateMode === 'standard'" (click)="rateMode = 'standard'; st.touch()">Custom</button>
             </div>
           </div>
         </section>
@@ -248,9 +258,11 @@ type Band = 'L1' | 'L2' | 'L3';
             </div>
           </div>
         </section>
+        }
 
+        @if (has('benchmark')) {
         <article class="panel">
-          <header class="ph"><div><h4 class="cq-card-title">Benchmark vs Custom</h4><span class="ph-sub">our recommended rates vs the customer's own</span></div></header>
+          <header class="ph"><div>@if (part === 'all') { <h4 class="cq-card-title">Benchmark vs Custom</h4> }<span class="ph-sub">our recommended rates vs the customer's own</span></div></header>
           <div class="tw">
             <table class="t">
               <thead><tr><th>Skill band</th><th class="r">Benchmark effort</th><th class="r">Benchmark cost</th><th class="r">Custom effort</th><th class="r">Custom cost</th><th class="r">Δ effort</th><th class="r">Δ cost</th></tr></thead>
@@ -323,8 +335,9 @@ type Band = 'L1' | 'L2' | 'L3';
             </div>
           </article>
         </div>
+        }
 
-        <ng-container *ngTemplateOutlet="timeline; context: { editable: false }" />
+        @if (has('capacity')) { <ng-container *ngTemplateOutlet="timeline; context: { editable: false }" /> }
       }
     </div>
 
@@ -333,7 +346,7 @@ type Band = 'L1' | 'L2' | 'L3';
       <article class="panel">
         <header class="ph">
           <div>
-            <h4 class="cq-card-title">Team capacity &amp; timeline</h4>
+            @if (part === 'all') { <h4 class="cq-card-title">Team capacity &amp; timeline</h4> }
             <span class="ph-sub">effort stays fixed; more engineers cut the working-days, not the man-days</span>
           </div>
           <div class="ctl">
@@ -382,6 +395,10 @@ type Band = 'L1' | 'L2' | 'L3';
     .rp-sub b { color: var(--cq-text); }
     .rp-head-ctl { display: flex; flex-wrap: wrap; gap: var(--cq-s2); align-items: center; }
     .cq-seg button { height: 28px; padding: 0 14px; }
+    .filters .reset { margin-left: auto; }
+    /* One part on its own: the card is the panel, so drop the inner panel chrome. */
+    .rp.bare .panel { border: 0; background: transparent; padding: 0; }
+    .rp.bare .tw { margin: 0; padding: 0; }
 
     .filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cq-s3) var(--cq-s5); }
     .rates { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -392,7 +409,7 @@ type Band = 'L1' | 'L2' | 'L3';
     .mini { display: inline-flex; align-items: center; gap: 8px; }
 
     select, input[type=number], input[type=text] { font: var(--cq-text-small); color: var(--cq-text); background: var(--cq-surface-2); border: 1px solid var(--cq-border);
-      border-radius: 8px; height: 30px; padding: 0 8px; min-width: 0; transition: border-color var(--cq-d-fast) var(--cq-ease); }
+      border-radius: var(--cq-r-chip); height: 30px; padding: 0 8px; min-width: 0; transition: border-color var(--cq-d-fast) var(--cq-ease); }
     select:hover, input:hover { border-color: var(--cq-border-strong); }
     select option { background: var(--cq-surface-solid); color: var(--cq-text); }
     input:disabled { opacity: .45; }
@@ -404,7 +421,7 @@ type Band = 'L1' | 'L2' | 'L3';
     .in-eng { width: 64px; margin-left: auto; text-align: center; }
     .pill { border-radius: var(--cq-r-pill); height: 26px; padding: 0 6px; }
 
-    .panel { border: 1px solid var(--cq-border); border-radius: 16px; background: var(--cq-surface-2); padding: var(--cq-s4); min-width: 0; }
+    .panel { border: 1px solid var(--cq-border); border-radius: var(--cq-r-inner); background: var(--cq-surface-2); padding: var(--cq-s4); min-width: 0; }
     .ph { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cq-s3); margin-bottom: var(--cq-s3); }
     .ph-sub { display: block; margin-top: 2px; font: var(--cq-text-small); color: var(--cq-text-3); }
     .ctl { display: flex; flex-wrap: wrap; gap: var(--cq-s3); align-items: center; }
@@ -427,7 +444,7 @@ type Band = 'L1' | 'L2' | 'L3';
     tr.sec { cursor: pointer; background: color-mix(in oklab, var(--cq-accent) 7%, transparent); }
     tr.sec td { color: var(--cq-text); font-weight: 700; border-bottom-color: var(--cq-border-strong); }
     .sec-flex { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .collapse { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--cq-border); background: var(--cq-surface-2); color: var(--cq-text-2); cursor: pointer; }
+    .collapse { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: var(--cq-r-chip); border: 1px solid var(--cq-border); background: var(--cq-surface-2); color: var(--cq-text-2); cursor: pointer; }
     .collapse cq-icon { transition: transform var(--cq-d-base) var(--cq-ease); }
     .collapse cq-icon.rot { transform: rotate(-90deg); }
     tr.excluded td { opacity: .45; }
@@ -449,7 +466,7 @@ type Band = 'L1' | 'L2' | 'L3';
     .tag-x { display: inline-grid; place-items: center; width: 18px; height: 18px; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
     .tag-x:hover { background: var(--cq-surface-3); }
     .acts { display: inline-flex; gap: 4px; }
-    .act { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--cq-border); background: var(--cq-surface-2); color: var(--cq-text-2); cursor: pointer; font: var(--cq-text-title); }
+    .act { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: var(--cq-r-chip); border: 1px solid var(--cq-border); background: var(--cq-surface-2); color: var(--cq-text-2); cursor: pointer; font: var(--cq-text-title); }
     .act:hover { color: var(--cq-accent); border-color: var(--cq-border-strong); }
     .act.del:hover { color: var(--cq-critical); }
     .empty { text-align: center; padding: 18px 12px !important; color: var(--cq-text-3) !important; }
@@ -492,17 +509,29 @@ type Band = 'L1' | 'L2' | 'L3';
 })
 export class C2RemediationPlannerComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
+  /** Shared planner state: worksheet parts edit it, dashboard parts read it. */
+  protected readonly st = inject(RemediationPlannerLinks);
+
+  /** Which sheet row to show; 'all' = the whole planner with its Worksheet / Dashboard tabs. */
+  @Input() part: RemediationPlannerPart = 'all';
+
+  protected get showWorksheet(): boolean {
+    return this.part === 'all' ? this.activeTab === 'worksheet' : this.part === 'bw' || this.part === 'bm' || this.part === 'tct';
+  }
+  protected has(p: RemediationPlannerPart): boolean { return this.part === 'all' || this.part === p; }
+  protected get bare(): boolean { return this.part === 'bw' || this.part === 'bm' || this.part === 'tct' || this.part === 'capacity'; }
 
   protected readonly bands: Band[] = ['L1', 'L2', 'L3'];
   protected readonly weekDays = [1, 2, 3, 4, 5, 6, 7];
 
   protected activeTab: 'worksheet' | 'dashboard' = 'worksheet';
-  protected selectedDomain = 'Network Security';
-  protected selectedTech = 'NGFW';
-  protected currency: 'INR' | 'USD' | 'EUR' | 'GBP' = 'INR';
-  protected rateMode: 'benchmark' | 'standard' = 'standard';
-  protected workingDaysPerWeek = 5;
-  protected timelineMetric: 'days' | 'weeks' = 'days';
+  // Shared state lives in RemediationPlannerLinks; these accessors keep the original template and logic unchanged.
+  protected get selectedDomain() { return this.st.selectedDomain; } protected set selectedDomain(v: string) { this.st.selectedDomain = v; }
+  protected get selectedTech() { return this.st.selectedTech; } protected set selectedTech(v: string) { this.st.selectedTech = v; }
+  protected get currency() { return this.st.currency; } protected set currency(v: PlannerCurrency) { this.st.currency = v; }
+  protected get rateMode() { return this.st.rateMode; } protected set rateMode(v: 'benchmark' | 'standard') { this.st.rateMode = v; }
+  protected get workingDaysPerWeek() { return this.st.workingDaysPerWeek; } protected set workingDaysPerWeek(v: number) { this.st.workingDaysPerWeek = v; }
+  protected get timelineMetric() { return this.st.timelineMetric; } protected set timelineMetric(v: 'days' | 'weeks') { this.st.timelineMetric = v; }
 
   protected readonly allTechnologies = [
     'NGFW', 'Anti-Malware', 'AppSec', 'Data Security', 'Email Security', 'Endpoint Security', 'IAM', 'IPS', 'Micro-segmentation', 'NAC',
@@ -517,20 +546,20 @@ export class C2RemediationPlannerComponent implements OnInit {
   };
 
   protected benchmarkRates: Record<Band, number> = { L1: 9200, L2: 22900, L3: 40100 };
-  protected standardRates: Record<Band, number> = { L1: 4200, L2: 5000, L3: 40100 };
-  protected teamCapacity: Record<Band, number> = { L1: 10, L2: 25, L3: 50 };
+  protected get standardRates() { return this.st.standardRates; } protected set standardRates(v: Record<Band, number>) { this.st.standardRates = v; }
+  protected get teamCapacity() { return this.st.teamCapacity; } protected set teamCapacity(v: Record<Band, number>) { this.st.teamCapacity = v; }
 
-  protected billOfWorkRows: BillOfWorkRow[] = [];
-  protected capexBomItems: CapexBomRow[] = [];
+  protected get billOfWorkRows() { return this.st.billOfWorkRows; } protected set billOfWorkRows(v: BillOfWorkRow[]) { this.st.billOfWorkRows = v; }
+  protected get capexBomItems() { return this.st.capexBomItems; } protected set capexBomItems(v: CapexBomRow[]) { this.st.capexBomItems = v; }
   protected readonly techSummaryRows: TechSummary[] = REMEDIATION_TECH_SUMMARIES;
   protected readonly domainSummaryRows: DomainSummary[] = REMEDIATION_DOMAIN_SUMMARIES;
-  protected techCustomData: Record<string, BillOfWorkRow[]> = {};
+  protected get techCustomData() { return this.st.techCustomData; } protected set techCustomData(v: Record<string, BillOfWorkRow[]>) { this.st.techCustomData = v; }
   private saveTimeout: ReturnType<typeof setTimeout> | null = null;
   private readonly storageKey = 'cyq_remediation_planner_state';
 
   protected readonly orgSummary = { techs: 19, gaps: 2794, effort: 18654, opex: 527021550, capex: 0, total: 527021550 };
   protected readonly teamBandEffort: Record<Band, number> = { L1: 1829, L2: 9317, L3: 7509 };
-  protected collapsedSections: Record<string, boolean> = {};
+  protected get collapsedSections() { return this.st.collapsedSections; }
 
   protected get benchVsStdData() {
     return [
@@ -549,7 +578,12 @@ export class C2RemediationPlannerComponent implements OnInit {
     return { bEffort, bCost, sEffort, sCost, deltaEffort: this.getDeltaPercent(sEffort, bEffort), deltaCost: this.getDeltaPercent(sCost, bCost) };
   }
 
-  ngOnInit(): void { this.loadStateFromStorage(); }
+  /** The first instance restores the saved state; later instances (other parts) share it. */
+  ngOnInit(): void {
+    if (this.st.loaded) return;
+    this.st.loaded = true;
+    this.loadStateFromStorage();
+  }
 
   protected setRateMode(mode: 'benchmark' | 'standard'): void { this.rateMode = mode; this.onStateMutated(); }
 
@@ -629,6 +663,7 @@ export class C2RemediationPlannerComponent implements OnInit {
     event?.stopPropagation();
     if (!sectionCode) return;
     this.collapsedSections[sectionCode] = !this.collapsedSections[sectionCode];
+    this.st.touch();
   }
 
   protected isSectionAllIncluded(sectionCode?: string): boolean {
@@ -679,6 +714,7 @@ export class C2RemediationPlannerComponent implements OnInit {
   protected addCapexRow(): void {
     const nextId = this.capexBomItems.length ? Math.max(...this.capexBomItems.map(i => i.id)) + 1 : 1;
     this.capexBomItems.push({ id: nextId, tech: '', item: '', partCode: '', qty: 1, unitCost: 0, isAutoAdded: false, isSelectingTech: true });
+    this.st.touch();
   }
 
   protected addCapexSubRow(parentIndex: number): void {
@@ -719,7 +755,7 @@ export class C2RemediationPlannerComponent implements OnInit {
     this.onStateMutated();
   }
 
-  protected openTechSelect(item: CapexBomRow): void { item.isSelectingTech = true; item.isCustomTech = false; }
+  protected openTechSelect(item: CapexBomRow): void { item.isSelectingTech = true; item.isCustomTech = false; this.st.touch(); }
 
   protected removeCapexRow(index: number): void { this.capexBomItems.splice(index, 1); this.onStateMutated(); }
 
@@ -735,6 +771,7 @@ export class C2RemediationPlannerComponent implements OnInit {
     this.workingDaysPerWeek = 5;
     this.timelineMetric = 'days';
     this.loadTechBillOfWork();
+    this.st.touch();
   }
 
   protected onStateMutated(): void {
@@ -747,6 +784,7 @@ export class C2RemediationPlannerComponent implements OnInit {
       workingDaysPerWeek: this.workingDaysPerWeek, timelineMetric: this.timelineMetric,
     };
     this.persist(payload);
+    this.st.touch();
     if (this.saveTimeout) clearTimeout(this.saveTimeout);
     this.saveTimeout = setTimeout(() => this.persist(payload), 400);
   }

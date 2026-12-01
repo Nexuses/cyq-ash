@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, computed, inject, signal } from '@angular/core';
 import * as XLSX from 'xlsx';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
 import { CountUpDirective } from '../../../ui/interaction.directives';
+import { OpenGapsLinks } from '../../../widgets/links/open-gaps.links';
 import { D_CSS, DGlyphComponent, DTreeComponent, DomainNode, OPEN_GAPS_PAYLOAD, QUAD, QUAD_ORDER, QuadKey, clip, moneyFull } from './d-shared';
 
 interface VendorRemediation { vendor: string; recommends: string; gui?: string; cli?: string; summary?: string }
@@ -29,6 +30,7 @@ function roundDays(days: number): number { return Math.round((Number(days) || 0)
   template: `
     <div class="og">
       <!-- ORGANISATION: 5 boxes -->
+      @if (part === 'all') {
       <section class="org" aria-label="Organisation summary">
         <div class="org-title"><span class="live"><i></i></span><span class="eyebrow">Organisation</span></div>
         <div class="kpis">
@@ -61,15 +63,19 @@ function roundDays(days: number): number { return Math.round((Number(days) || 0)
           </div>
         </div>
       </section>
+      }
 
       <!-- WORKSPACE -->
-      <div class="ws">
-        <aside class="tree well">
-          <cq-d-tree [nodes]="nodes" [expanded]="expanded()" [selDomain]="selDomain()" [selTech]="selTech()"
+      <div class="ws" [class.solo]="part !== 'all'">
+        @if (part === 'all' || part === 'dt') {
+        <aside class="tree well" [class.solo]="part === 'dt'">
+          <cq-d-tree [showTitle]="part === 'all'" [nodes]="nodes" [expanded]="expanded()" [selDomain]="selDomain()" [selTech]="selTech()"
                      [domainCounts]="domainCounts" [techCounts]="techCounts"
                      (domain)="selectDomain($event)" (tech)="selectTech($event.d, $event.t)" (toggle)="toggleExpanded($event)" />
         </aside>
+        }
 
+        @if (part === 'all' || part === 'inv') {
         <main class="main">
           <div class="scope-row">
             <div class="scope">
@@ -98,7 +104,7 @@ function roundDays(days: number): number { return Math.round((Number(days) || 0)
           <!-- INVENTORY -->
           <section class="inv well">
             <div class="toolbar">
-              <span class="eyebrow">Open gaps inventory</span>
+              @if (part === 'all') { <span class="eyebrow">Open gaps inventory</span> }
               <div class="tools">
                 <label class="search">
                   <cq-icon name="search" [size]="14" />
@@ -223,6 +229,7 @@ function roundDays(days: number): number { return Math.round((Number(days) || 0)
             }
           </section>
         </main>
+        }
       </div>
     </div>
   `,
@@ -245,7 +252,7 @@ function roundDays(days: number): number { return Math.round((Number(days) || 0)
     .unit { font: var(--cq-text-small); color: var(--cq-text-3); }
     .money { font-size: clamp(22px, 2.2vw, 30px); }
     .prio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    .p-cell { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; border-radius: 8px; background: var(--cq-surface-2); min-width: 0; }
+    .p-cell { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; border-radius: var(--cq-r-chip); background: var(--cq-surface-2); min-width: 0; }
     .p-lbl { display: inline-flex; align-items: center; gap: 5px; font: var(--cq-text-small); min-width: 0; color: var(--cq-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .p-val { font: var(--cq-text-metric-sm); font-size: 18px; flex: none; }
     @container w2 (min-width: 620px) { .kpis { grid-template-columns: repeat(3, 1fr); } .kpi.prio { grid-column: span 2; } .kpi.prio, .kpi.k-effort, .kpi:nth-child(4), .kpi:nth-child(5) { order: 0; } }
@@ -258,6 +265,9 @@ function roundDays(days: number): number { return Math.round((Number(days) || 0)
       .tree { max-height: 760px; position: sticky; top: 0; }
     }
     .main { display: flex; flex-direction: column; gap: var(--cq-s3); min-width: 0; }
+    /* single sheet row (part mode): one column, the tree takes the card's height */
+    .ws.solo { grid-template-columns: minmax(0, 1fr); }
+    .tree.solo { max-height: none; position: static; }
     .scope-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .scope { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font: var(--cq-text-body); }
     .scope strong { color: var(--cq-accent); font-weight: 700; }
@@ -288,11 +298,11 @@ function roundDays(days: number): number { return Math.round((Number(days) || 0)
     /* rows: stacked cards by default, table from 820px */
     .thead { display: none; }
     .tbody { display: flex; flex-direction: column; gap: 6px; }
-    .tr { border-radius: 10px; border: 1px solid var(--cq-border); background: var(--cq-surface); transition: border-color var(--cq-d-fast) var(--cq-ease), background-color var(--cq-d-fast) var(--cq-ease); }
+    .tr { border-radius: var(--cq-r-inner); border: 1px solid var(--cq-border); background: var(--cq-surface); transition: border-color var(--cq-d-fast) var(--cq-ease), background-color var(--cq-d-fast) var(--cq-ease); }
     .tr:hover { border-color: var(--cq-border-strong); }
     .tr.open { border-color: color-mix(in srgb, var(--cq-accent) 45%, transparent); background: var(--cq-surface-solid); }
     .tr-main {
-      width: 100%; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; padding: 10px 12px; border-radius: 10px;
+      width: 100%; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; padding: 10px 12px; border-radius: var(--cq-r-inner);
       display: grid; grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr) 22px; grid-template-areas: "sno gap gap arrow" "sno sub sub sub" "sno days days days" "sno score score score" "sno opex capex capex";
       gap: 6px 10px; align-items: center;
     }
@@ -337,18 +347,18 @@ function roundDays(days: number): number { return Math.round((Number(days) || 0)
     .crumb { display: inline-flex; align-items: center; gap: 4px; font: var(--cq-text-label); letter-spacing: .06em; text-transform: uppercase; color: var(--cq-accent-2); flex-wrap: wrap; }
     .dt-sec { display: flex; flex-direction: column; gap: 8px; }
     .dt-lbl { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .gap-box { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--cq-surface); border: 1px solid var(--cq-border); color: var(--cq-text); line-height: 1.6; }
+    .gap-box { margin: 0; padding: 12px 14px; border-radius: var(--cq-r-inner); background: var(--cq-surface); border: 1px solid var(--cq-border); color: var(--cq-text); line-height: 1.6; }
     .vtabs { display: flex; gap: 6px; padding-bottom: 2px; }
     .vtab { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: var(--cq-r-pill); border: 1px solid var(--cq-border); background: var(--cq-surface); color: var(--cq-text-2); font: var(--cq-text-small); font-weight: 600; cursor: pointer; transition: all var(--cq-d-fast) var(--cq-ease); }
     .vtab:hover { color: var(--cq-text); border-color: var(--cq-border-strong); }
     .vtab.on { background: var(--cq-accent-soft); color: var(--cq-accent); border-color: color-mix(in srgb, var(--cq-accent) 40%, transparent); }
     .rec { padding: 1px 6px; border-radius: var(--cq-r-pill); background: var(--cq-good-soft); color: var(--cq-good); font: var(--cq-text-data); font-weight: 700; }
-    .vcard { display: flex; flex-direction: column; gap: var(--cq-s3); padding: var(--cq-s3); border-radius: 10px; background: var(--cq-surface); border: 1px solid var(--cq-border); }
+    .vcard { display: flex; flex-direction: column; gap: var(--cq-s3); padding: var(--cq-s3); border-radius: var(--cq-r-inner); background: var(--cq-surface); border: 1px solid var(--cq-border); }
     .vsum { margin: 4px 0 0; color: var(--cq-text-2); line-height: 1.6; }
-    .code-block { border-radius: 10px; border: 1px solid var(--cq-border); overflow: hidden; }
+    .code-block { border-radius: var(--cq-r-inner); border: 1px solid var(--cq-border); overflow: hidden; }
     .cb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 12px; background: var(--cq-surface-2); border-bottom: 1px solid var(--cq-border); }
     .cb-title { display: inline-flex; align-items: center; gap: 6px; font: var(--cq-text-label); letter-spacing: .06em; text-transform: uppercase; color: var(--cq-text-2); }
-    .cb-copy { width: 26px; height: 26px; border-radius: 8px; border: 0; background: transparent; color: var(--cq-text-3); cursor: pointer; display: grid; place-items: center; }
+    .cb-copy { width: 26px; height: 26px; border-radius: var(--cq-r-chip); border: 0; background: transparent; color: var(--cq-text-3); cursor: pointer; display: grid; place-items: center; }
     .cb-copy:hover { background: var(--cq-surface-3); color: var(--cq-text); }
     .gui { padding: 10px 12px; font: var(--cq-text-small); color: var(--cq-text); line-height: 1.55; }
     .cli { margin: 0; padding: 10px 12px; font: var(--cq-text-data); font-size: 12px; line-height: 1.6; color: var(--cq-text); background: var(--cq-surface-2); white-space: pre-wrap; word-break: break-word; }
@@ -359,12 +369,15 @@ function roundDays(days: number): number { return Math.round((Number(days) || 0)
     .pg { display: flex; align-items: center; gap: 4px; }
     .pg .cq-btn[disabled] { opacity: .4; cursor: default; }
     .flip { transform: rotate(180deg); }
-    .pnum { min-width: 32px; height: 32px; padding: 0 6px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--cq-text-2); font: var(--cq-text-small); font-weight: 600; cursor: pointer; }
+    .pnum { min-width: 32px; height: 32px; padding: 0 6px; border-radius: var(--cq-r-inner); border: 1px solid transparent; background: transparent; color: var(--cq-text-2); font: var(--cq-text-small); font-weight: 600; cursor: pointer; }
     .pnum:hover { background: var(--cq-surface-3); color: var(--cq-text); }
     .pnum.on { background: var(--cq-accent); color: var(--cq-text-inverse); }
   `],
 })
 export class DOpenGapsComponent {
+  /** 'all' = the whole widget; 'dt' = domains & technology tree; 'inv' = scope, priority filter and inventory. */
+  @Input() part: 'all' | 'dt' | 'inv' = 'all';
+  private readonly links = inject(OpenGapsLinks);
   protected readonly QUAD = QUAD;
   protected readonly quadOrder: QuadKey[] = ['qw', 'bb', 'lh', 'bg']; // legacy box order
   protected readonly money = moneyFull;
@@ -396,9 +409,10 @@ export class DOpenGapsComponent {
   protected readonly techCounts: Record<string, number> = {};
 
   /* ---------- state ---------- */
-  protected readonly selDomain = signal('Network Security');
-  protected readonly selTech = signal('');
-  private readonly selTechLabel = signal('');
+  /* Scope lives in OpenGapsLinks so the tree (CyQ-OG-2-DT) drives the inventory and quadrants. */
+  protected readonly selDomain = this.links.domain;
+  protected readonly selTech = this.links.tech;
+  private readonly selTechLabel = this.links.techLabel;
   protected readonly quad = signal<QuadKey | null>(null);
   protected readonly search = signal('');
   protected readonly activeId = signal<string | null>(null);
@@ -474,10 +488,12 @@ export class DOpenGapsComponent {
       this.selDomain.set(d.name); this.selTech.set(''); this.selTechLabel.set('');
       this.setExpanded(d.name, true);
     }
+    this.links.picked.set(true);
     this.resetView();
   }
   protected selectTech(d: DomainNode, t: { code: string; label: string }): void {
     this.selDomain.set(d.name); this.selTech.set(t.code); this.selTechLabel.set(t.label);
+    this.links.picked.set(true);
     this.resetView();
   }
   protected toggleExpanded(name: string): void { this.setExpanded(name, !this.expanded().has(name)); }

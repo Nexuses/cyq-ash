@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { CyqIconComponent } from '../../ui/cyq-icon.component';
 import { CountUpDirective, SpotlightDirective } from '../../ui/interaction.directives';
@@ -132,7 +132,8 @@ export class GapHeatmapComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CyqIconComponent, SpotlightDirective, CountUpDirective],
   template: `
-    <article class="cq-card cq-anim-host" cqSpotlight>
+    <article class="cq-card cq-anim-host" [class.bare]="bare" cqSpotlight>
+      @if (!bare) {
       <header class="cq-card-head">
         <span class="cq-icon-chip"><cq-icon name="route" [size]="16" /></span>
         <div>
@@ -140,9 +141,10 @@ export class GapHeatmapComponent {
           <p class="cq-card-sub">Risk × effort. Bubble = share of open gaps</p>
         </div>
       </header>
+      }
       <div class="axes">
         <span class="y cq-label">Risk ↑</span>
-        <div class="grid2">
+        <div class="grid2" [class.insights]="insights">
           @for (q of ordered(); track q.key) {
             <button class="quad cq-anim-host" [style.--tone]="q.tone" [class.is-active]="sel() === q.key" (click)="open(q.key)" (pointerenter)="sel.set(q.key)" (pointerleave)="sel.set(null)">
               <span class="q-head"><cq-icon [name]="q.icon" [size]="16" /><span>{{ q.label }}</span></span>
@@ -150,6 +152,7 @@ export class GapHeatmapComponent {
               <span class="q-meta">{{ q.manDays }} md · {{ money(q.cost) }}</span>
               <span class="bubble" [style.--s]="q.pct"></span>
               <span class="q-hint">{{ q.hint }}</span>
+              @if (insights) { <span class="q-ins"><b>{{ q.pct }}%</b> of open gaps · <b>{{ q.critical }}</b> critical</span> }
             </button>
           }
         </div>
@@ -167,7 +170,7 @@ export class GapHeatmapComponent {
     .quad {
       position: relative; overflow: hidden; isolation: isolate; min-height: 118px;
       display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px;
-      border-radius: 14px; border: 1px solid var(--cq-border); background: var(--cq-surface-2);
+      border-radius: var(--cq-r-inner); border: 1px solid var(--cq-border); background: var(--cq-surface-2);
       text-align: left; cursor: pointer; transition: border-color var(--cq-d-fast) var(--cq-ease), transform var(--cq-d-base) var(--cq-ease);
     }
     .quad:hover, .quad.is-active { border-color: color-mix(in srgb, var(--tone) 55%, transparent); transform: translateY(-2px); }
@@ -184,11 +187,21 @@ export class GapHeatmapComponent {
       opacity: .35; filter: blur(.5px); transition: transform var(--cq-d-slow) var(--cq-ease-spring), opacity var(--cq-d-base) var(--cq-ease);
       animation: float 7s ease-in-out infinite;
     }
+    /* bare: no card chrome (the host already frames it); insights: hints always shown + share of gaps */
+    .cq-card.bare { padding: 0; background: transparent; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .cq-card.bare::before, .cq-card.bare::after { display: none; }
+    .grid2.insights .q-hint { max-height: 40px; opacity: 1; }
+    .q-ins { font: var(--cq-text-data); color: var(--cq-text-2); }
+    .q-ins b { color: var(--tone); font-variant-numeric: tabular-nums; }
     .quad:hover .bubble { transform: scale(1.12); opacity: .55; }
     @keyframes float { 50% { translate: -4px -6px; } }
   `],
 })
 export class PriorityQuadrantsComponent {
+  /** Drop the card chrome and title (when placed inside another card). Default keeps today's look. */
+  @Input() bare = false;
+  /** Always show each zone's hint plus its share of open gaps and critical count. */
+  @Input() insights = false;
   protected readonly data = inject(DashboardDataService);
   private readonly ui = inject(DashboardUiService);
   protected readonly money = formatMoney;

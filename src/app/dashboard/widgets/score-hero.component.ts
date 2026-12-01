@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { CyqIconComponent } from '../../ui/cyq-icon.component';
 import { CountUpDirective, TiltDirective } from '../../ui/interaction.directives';
@@ -15,6 +15,38 @@ import { DashboardUiService } from '../../core/dashboard-ui.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CyqIconComponent, CountUpDirective, TiltDirective, DecimalPipe],
   template: `
+    @if (part === 'score') {
+    <!-- Dashboard widget CyQ-3R-1-OS: the score ring with the shield and the reachable line, tokens only -->
+    <section class="ss" data-theme="dark" role="group" [attr.aria-label]="'CyQ score ' + data.cyq.score + ' of 100, reachable ' + data.cyq.target + ', Leading'">
+      <div class="ss-gauge">
+        <div class="ss-art" aria-hidden="true">
+          <div class="ss-orb"><span></span><span></span><span></span></div>
+          <div class="ss-shield-wrap">
+            <img class="ss-shield" src="assets/art/cyq-hero.jpg" alt="" width="900" height="900" decoding="async" />
+          </div>
+        </div>
+        <svg class="ss-ring" viewBox="0 0 200 200" aria-hidden="true">
+          <defs>
+            <linearGradient id="cqScoreSoloGrad" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0" style="stop-color: var(--cq-accent)" /><stop offset=".55" style="stop-color: var(--cq-accent-3)" /><stop offset="1" style="stop-color: var(--cq-accent-2)" />
+            </linearGradient>
+          </defs>
+          <circle class="ss-track" cx="100" cy="100" r="80" [attr.stroke-dasharray]="arcLen + ' 999'" />
+          <circle class="ss-target-arc" cx="100" cy="100" r="80" [attr.stroke-dasharray]="(arcLen * data.cyq.target / 100) + ' 999'" />
+          <circle class="ss-value" cx="100" cy="100" r="80" stroke="url(#cqScoreSoloGrad)" [attr.stroke-dasharray]="(arcLen * data.cyq.score / 100) + ' 999'" />
+          <g [attr.transform]="'rotate(' + (135 + 270 * data.cyq.target / 100) + ' 100 100)'">
+            <line class="ss-tick" x1="182" y1="100" x2="192" y2="100" />
+          </g>
+        </svg>
+        <div class="ss-center">
+          <span class="ss-score" [cqCountUp]="data.cyq.score"></span>
+          <span class="ss-of">/ 100</span>
+          <span class="ss-status">{{ data.cyq.status }}</span>
+        </div>
+      </div>
+      <p class="ss-target"><span class="ss-dot"></span>Reachable: <strong>{{ data.cyq.target }}</strong> · Leading</p>
+    </section>
+    } @else {
     <section class="hero" cqTilt [tiltMax]="3">
       <div class="art" aria-hidden="true">
         <div class="art-fade"></div>
@@ -68,6 +100,7 @@ import { DashboardUiService } from '../../core/dashboard-ui.service';
         See what to fix first <cq-icon name="arrow-up-right" [size]="14" />
       </button>
     </section>
+    }
   `,
   styles: [`
     :host { display: block; height: 100%; }
@@ -138,6 +171,35 @@ import { DashboardUiService } from '../../core/dashboard-ui.service';
     .cta:focus-visible { outline: 2px solid #c4b5fd; }
 
     @media (prefers-reduced-motion: reduce) { .shield, .sheen, .orb span { animation: none; } }
+
+    /* ---- part = 'score' (dashboard widget): always a dark island, tokens only ---- */
+    .ss { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: var(--cq-s4);
+          padding: var(--cq-s4); border-radius: var(--cq-r-inner); background: var(--cq-hero-bg); border: 1px solid var(--cq-border); }
+    .ss-gauge { position: relative; width: min(100%, 228px); aspect-ratio: 1; }
+    .ss-art { position: absolute; inset: -6%; z-index: -1; }
+    .ss-shield-wrap { position: absolute; inset: 10%; opacity: .8; -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent 100%); mask-image: radial-gradient(closest-side, #000 72%, transparent 100%); }
+    .ss-shield { width: 100%; height: 100%; display: block; mix-blend-mode: screen; filter: drop-shadow(0 0 30px var(--cq-hero-ring)); animation: float 7s ease-in-out infinite; }
+    .ss-orb { position: absolute; inset: 0; }
+    .ss-orb span { position: absolute; inset: 0; border-radius: 50%; border: 1px solid var(--cq-border); animation: orbit 14s linear infinite; }
+    .ss-orb span:nth-child(2) { inset: 26px; border-style: dashed; border-color: var(--cq-border-strong); animation-duration: 22s; animation-direction: reverse; }
+    .ss-orb span:nth-child(3) { inset: 62px; border: 0; background: radial-gradient(circle at 35% 30%, var(--cq-accent-soft), transparent 70%); filter: blur(6px); animation: breathe 6s ease-in-out infinite; }
+    .ss-ring { width: 100%; height: 100%; transform: rotate(135deg); overflow: visible; }
+    .ss-ring circle { fill: none; stroke-width: 12; stroke-linecap: round; }
+    .ss-track { stroke: var(--cq-surface-3); }
+    .ss-target-arc { stroke: var(--cq-accent-soft); }
+    .ss-value { filter: drop-shadow(0 0 10px var(--cq-hero-ring)); animation: draw 1400ms var(--cq-ease) both; }
+    .ss-tick { stroke: var(--cq-text); stroke-width: 3; stroke-linecap: round; }
+    .ss-center { position: absolute; inset: 26%; border-radius: 50%; background: radial-gradient(closest-side, var(--cq-surface-solid), color-mix(in srgb, var(--cq-surface-solid) 60%, transparent) 70%, transparent);
+                 display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+    .ss-score { font: 700 52px/1 var(--cq-font-sans); letter-spacing: -.04em; font-variant-numeric: tabular-nums; color: var(--cq-figure); text-shadow: 0 0 30px var(--cq-hero-ring); }
+    .ss-of { font: var(--cq-text-data); color: var(--cq-text-3); }
+    .ss-status { margin-top: 8px; padding: 4px 10px; border-radius: var(--cq-r-pill); font: var(--cq-text-label); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap;
+                 background: color-mix(in srgb, var(--cq-medium) 14%, transparent); color: var(--cq-medium); border: 1px solid color-mix(in srgb, var(--cq-medium) 35%, transparent); }
+    .ss-target { margin: 0; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--cq-r-pill); border: 1px solid var(--cq-border);
+                 background: var(--cq-surface-2); font: var(--cq-text-small); color: var(--cq-text-2); white-space: nowrap; }
+    .ss-target strong { color: var(--cq-text); font-variant-numeric: tabular-nums; }
+    .ss-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--cq-text); box-shadow: 0 0 8px var(--cq-hero-ring); }
+    @media (prefers-reduced-motion: reduce) { .ss-shield, .ss-orb span, .ss-value { animation: none; } }
     @media (max-width: 639px) {
       .hero { grid-template-columns: 1fr; padding: var(--cq-s5); }
       .gauge-wrap { order: -1; width: 190px; margin: 34px 0 22px; }
@@ -148,6 +210,8 @@ import { DashboardUiService } from '../../core/dashboard-ui.service';
   `],
 })
 export class ScoreHeroComponent {
+  /** 'score' = just the score ring + shield + reachable line (dashboard widget CyQ-3R-1-OS). 'all' = the full hero. */
+  @Input() part: 'all' | 'score' = 'all';
   protected readonly data = inject(DashboardDataService);
   private readonly ui = inject(DashboardUiService);
   protected readonly arcLen = 2 * Math.PI * 80 * 0.75;

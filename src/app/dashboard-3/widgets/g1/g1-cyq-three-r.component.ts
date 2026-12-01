@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Input, computed, inject, signal } from '@angular/core';
+import { ThreeRLinks } from '../../../widgets/links/three-r.links';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
 import { CountUpDirective } from '../../../ui/interaction.directives';
 import { InsightComponent, TechGlyphComponent, VizBarRowComponent, VizMeterComponent, VizRingComponent, VizSegment } from '../../../ui/viz/viz';
@@ -42,6 +43,7 @@ const SIZE = 172, STROKE = 12;
   imports: [CyqIconComponent, CountUpDirective, VizRingComponent, VizMeterComponent, VizBarRowComponent, TechGlyphComponent, InsightComponent, G1ScopeComponent],
   template: `
     <div class="w" (pointerleave)="tip.set(null)">
+      @if (part === 'all') {
       <div class="toolbar">
         <span class="cq-label">Integrated across the 3 R's</span>
         <span class="sp"></span>
@@ -94,7 +96,9 @@ const SIZE = 172, STROKE = 12;
       </section>
 
       <!-- Technology contribution for the selected R -->
-      <section class="contrib">
+      }
+      <section class="contrib" [class.solo]="part === 'battery'">
+        @if (part === 'all') {
         <div class="list">
           <header class="lh">
             <span class="cq-label">{{ activeLabel() }} · technology contribution</span>
@@ -112,6 +116,7 @@ const SIZE = 172, STROKE = 12;
             </button>
           }
         </div>
+        }
 
         @if (drillRow(); as row) {
           <div class="drill" aria-live="polite">
@@ -145,9 +150,11 @@ const SIZE = 172, STROKE = 12;
         }
       </section>
 
+      @if (part === 'all') {
       <cq-insight eyebrow="Gap to target" [tone]="statusTone()">
         <b>{{ gap() }} points</b> separate you from Leading ({{ target }}), estimated at <b>{{ budget }}</b>; {{ weakest().label }} carries the most unmitigated risk ({{ weakest().value }}%).
       </cq-insight>
+      }
 
       @if (tip(); as t) { <div class="g1-tip" [style.left.px]="t.x" [style.top.px]="t.y"><strong>{{ t.title }}</strong>{{ t.text }}</div> }
     </div>
@@ -169,11 +176,11 @@ const SIZE = 172, STROKE = 12;
     .status { display: inline-flex; align-items: center; gap: 6px; margin-top: -18px; padding: 3px 10px; border-radius: var(--cq-r-pill);
               background: color-mix(in srgb, var(--tone) 14%, transparent); color: var(--tone); font: 700 12px/1.3 var(--cq-font-sans); }
     .status i { width: 6px; height: 6px; border-radius: 50%; background: var(--tone); }
-    .gap-scale { width: 100%; max-width: 196px; display: flex; flex-direction: column; gap: 5px; outline: none; border-radius: 8px; cursor: default; }
+    .gap-scale { width: 100%; max-width: 196px; display: flex; flex-direction: column; gap: 5px; outline: none; border-radius: var(--cq-r-chip); cursor: default; }
     .gap-scale:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 3px; }
-    .gs-track { position: relative; height: 8px; border-radius: 8px; background: var(--cq-surface-3); }
-    .gs-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; transform-origin: left; animation: g1grow var(--cq-d-draw) var(--cq-ease) both; }
-    .gs-gap { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(-55deg, var(--cq-accent) 0 2px, transparent 2px 5px); opacity: .55; border-radius: 0 8px 8px 0; }
+    .gs-track { position: relative; height: 8px; border-radius: var(--cq-r-chip); background: var(--cq-surface-3); }
+    .gs-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--cq-r-chip); transform-origin: left; animation: g1grow var(--cq-d-draw) var(--cq-ease) both; }
+    .gs-gap { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(-55deg, var(--cq-accent) 0 2px, transparent 2px 5px); opacity: .55; border-radius: 0 var(--cq-r-chip) var(--cq-r-chip) 0; }
     .gs-target { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--cq-accent); }
     .gs-cap { font: var(--cq-text-small); color: var(--cq-text-3); text-align: center; }
     .gs-cap b { color: var(--cq-text); font-variant-numeric: tabular-nums; }
@@ -198,7 +205,7 @@ const SIZE = 172, STROKE = 12;
     .waffle i.dim { opacity: .18; }
     @keyframes g1pop { from { opacity: 0; transform: scale(.3); } }
     .r-stats { display: flex; justify-content: space-between; gap: 4px; flex-wrap: wrap; }
-    .st { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px; border-radius: 6px; transition: background-color var(--cq-d-fast) var(--cq-ease); }
+    .st { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px; border-radius: var(--cq-r-chip); transition: background-color var(--cq-d-fast) var(--cq-ease); }
     .st.lit { background: var(--cq-surface-3); }
     .st b { font: 700 12px/1 var(--cq-font-mono); font-variant-numeric: tabular-nums; color: var(--cq-text); }
     .st em { font: var(--cq-text-data); font-style: normal; color: var(--cq-text-3); }
@@ -213,14 +220,14 @@ const SIZE = 172, STROKE = 12;
     .list { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .lh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
     .hint { font: var(--cq-text-data); color: var(--cq-text-3); }
-    .more { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 5px 8px; margin-left: -8px; border: 0; border-radius: 8px;
+    .more { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 5px 8px; margin-left: -8px; border: 0; border-radius: var(--cq-r-chip);
             background: transparent; color: var(--cq-accent); font: 600 12px/1 var(--cq-font-sans); cursor: pointer; }
     .more:hover { background: var(--cq-accent-soft); }
     .more:focus-visible { outline: 2px solid var(--cq-accent); }
 
     .drill { display: flex; flex-direction: column; gap: 10px; padding: var(--cq-s4); border-radius: var(--cq-r-inner); background: var(--cq-surface-2); min-width: 0; }
     .d-head { display: flex; align-items: center; gap: 10px; }
-    .d-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: color-mix(in srgb, currentColor 14%, transparent); flex: none; }
+    .d-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--cq-r-chip); background: color-mix(in srgb, currentColor 14%, transparent); flex: none; }
     .d-titles { display: flex; flex-direction: column; min-width: 0; flex: 1; }
     .d-titles strong { font: 600 16px/1.25 var(--cq-font-sans); color: var(--cq-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sub { margin-top: 4px; }
@@ -228,14 +235,19 @@ const SIZE = 172, STROKE = 12;
     .pr { --c: var(--cq-accent); display: grid; grid-template-columns: 82px minmax(0, 1fr) 40px; align-items: center; gap: 8px; opacity: .7; transition: opacity var(--cq-d-fast) var(--cq-ease); }
     .pr.on, .pr:hover { opacity: 1; }
     .pr-n { font: var(--cq-text-small); color: var(--cq-text-2); }
-    .pr-t { position: relative; height: 8px; border-radius: 8px; background: var(--cq-surface-3); overflow: hidden; }
-    .pr-cov { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--c) 25%, transparent); border-radius: 8px; }
-    .pr-f { position: absolute; inset: 0 auto 0 0; background: var(--c); border-radius: 8px; transform-origin: left; animation: g1grow 800ms var(--cq-ease) both; }
+    .pr-t { position: relative; height: 8px; border-radius: var(--cq-r-chip); background: var(--cq-surface-3); overflow: hidden; }
+    .pr-cov { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--c) 25%, transparent); border-radius: var(--cq-r-chip); }
+    .pr-f { position: absolute; inset: 0 auto 0 0; background: var(--c); border-radius: var(--cq-r-chip); transform-origin: left; animation: g1grow 800ms var(--cq-ease) both; }
     .pr b { font: 600 12px/1 var(--cq-font-mono); color: var(--cq-text); text-align: right; font-variant-numeric: tabular-nums; }
+    .contrib.solo { grid-template-columns: 1fr; }
+    .contrib.solo .drill { padding: 0; background: transparent; }
     @media (prefers-reduced-motion: reduce) { .waffle i, .gs-fill, .pr-f { animation: none; } }
   `],
 })
 export class G1CyqThreeRComponent {
+  /** Dashboard widget split: 'battery' = the selected-technology risk battery + effective score by R (CyQ-3R-5-TCS). */
+  @Input() part: 'all' | 'battery' = 'all';
+  private readonly links = inject(ThreeRLinks);
   private readonly host = inject(ElementRef).nativeElement as HTMLElement;
   private readonly data = endpoint<ExcelWidgetData>('3r-threat-posture');
   private readonly rows: ThreeRTechnologyRow[] = this.data?.rows ?? [];
@@ -246,8 +258,9 @@ export class G1CyqThreeRComponent {
   protected readonly stroke = STROKE;
   protected readonly states: State[] = ['removed', 'partial', 'unmitigated'];
 
-  protected readonly dim = signal<Dim>('resistance');
-  protected readonly selTech = signal('');
+  /** Shared with the other 3 R widgets: the R and the technology (same key as the pie: the row's technology name; '' = all). */
+  protected readonly dim = this.links.r;
+  protected readonly selTech = this.links.tech;
   protected readonly showAll = signal(false);
   protected readonly hot = signal<{ dim: Dim; state: State } | null>(null);
   protected readonly tip = signal<G1Tip | null>(null);

@@ -131,7 +131,7 @@ interface TechContributionItem {
     .left { justify-content: flex-end; }
     .contrib { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 2px; }
     .top-val { font: var(--cq-text-data); font-weight: 600; color: var(--cq-text-2); white-space: nowrap; }
-    .bar { display: flex; width: 100%; height: 18px; border-radius: 6px; overflow: hidden; background: var(--cq-surface-3); }
+    .bar { display: flex; width: 100%; height: 18px; border-radius: var(--cq-r-chip); overflow: hidden; background: var(--cq-surface-3); }
     .left .bar { transform-origin: right; animation: grow 900ms var(--cq-ease) both; animation-delay: calc(min(var(--i), 14) * 40ms + 120ms); }
     .score { transform-origin: left; animation: grow 900ms var(--cq-ease) both; animation-delay: calc(min(var(--i), 14) * 40ms + 120ms); }
     @keyframes grow { from { transform: scaleX(0); } }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, Input, computed, inject, signal } from '@angular/core';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
 import { CountUpDirective } from '../../../ui/interaction.directives';
 import { InsightComponent, TechGlyphComponent, VizMeterComponent, VizRingComponent, VizSegment } from '../../../ui/viz/viz';
@@ -153,7 +153,7 @@ const BANDS: Risk[] = ['Critical', 'High', 'Medium', 'Low'];
     .ay { grid-row: 1; writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; font: var(--cq-text-label); letter-spacing: .08em; text-transform: uppercase; color: var(--cq-text-3); }
     .ax { grid-column: 2; text-align: center; font: var(--cq-text-label); letter-spacing: .08em; text-transform: uppercase; color: var(--cq-text-3); }
     .grid { position: relative; aspect-ratio: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 3px; container-type: inline-size; }
-    .cell { border-radius: 8px; background: color-mix(in srgb, var(--c) 10%, transparent); border: 1px solid color-mix(in srgb, var(--c) 18%, transparent); transition: background-color var(--cq-d-base) var(--cq-ease); }
+    .cell { border-radius: var(--cq-r-chip); background: color-mix(in srgb, var(--c) 10%, transparent); border: 1px solid color-mix(in srgb, var(--c) 18%, transparent); transition: background-color var(--cq-d-base) var(--cq-ease); }
     .cell.hl { background: color-mix(in srgb, var(--c) 24%, transparent); }
     .tick { position: absolute; z-index: 1; font: 600 9px/1 var(--cq-font-mono); color: var(--cq-text-3); pointer-events: none; }
     .ty { left: 6px; transform: translateY(50%); }
@@ -173,7 +173,7 @@ const BANDS: Risk[] = ['Critical', 'High', 'Medium', 'Low'];
     .sum .cq-label:not(:first-child) { margin-top: 4px; }
     .bands { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; margin-top: 6px; }
     .bh { order: -1; display: grid; grid-template-columns: minmax(0, 1fr) 48px 52px; font: var(--cq-text-data); color: var(--cq-text-3); padding: 0 8px; text-align: right; }
-    .brow { display: grid; grid-template-columns: 10px minmax(0, 1fr) 48px 52px; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border: 0; border-radius: 8px;
+    .brow { display: grid; grid-template-columns: 10px minmax(0, 1fr) 48px 52px; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border: 0; border-radius: var(--cq-r-chip);
             background: transparent; text-align: left; cursor: pointer; color: var(--cq-text); }
     .brow:hover { background: var(--cq-surface-2); }
     .brow:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: -2px; }
@@ -182,10 +182,10 @@ const BANDS: Risk[] = ['Critical', 'High', 'Medium', 'Low'];
     .brow b, .brow em { font: 600 12px/1 var(--cq-font-mono); text-align: right; font-style: normal; }
     .brow em { color: var(--c); }
 
-    .det { display: flex; flex-direction: column; gap: 14px; padding: 14px; border-radius: 14px; background: var(--cq-surface-2); border: 1px solid color-mix(in srgb, var(--c) 28%, var(--cq-border));
+    .det { display: flex; flex-direction: column; gap: 14px; padding: 14px; border-radius: var(--cq-r-inner); background: var(--cq-surface-2); border: 1px solid color-mix(in srgb, var(--c) 28%, var(--cq-border));
            animation: cq-rise 400ms var(--cq-ease) both; }
     .dh { display: flex; align-items: flex-start; gap: 10px; }
-    .badge { flex: none; font: 700 11px/1 var(--cq-font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--c); padding: 5px 9px; border-radius: 999px; background: color-mix(in srgb, var(--c) 15%, transparent); }
+    .badge { flex: none; font: 700 11px/1 var(--cq-font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--c); padding: 5px 9px; border-radius: var(--cq-r-pill); background: color-mix(in srgb, var(--c) 15%, transparent); }
     .dt { flex: 1; min-width: 0; }
     .dt h4 { margin: 0; font: var(--cq-text-title); color: var(--cq-text); }
     .dt p { margin: 3px 0 0; font: var(--cq-text-small); color: var(--cq-text-2); }
@@ -203,28 +203,28 @@ const BANDS: Risk[] = ['Critical', 'High', 'Medium', 'Low'];
     .costs { display: flex; flex-direction: column; gap: 7px; }
     .costs em { font-style: normal; color: var(--cq-accent); text-transform: none; letter-spacing: 0; }
     .cost { display: grid; grid-template-columns: 26px 46px minmax(0, 1fr) 70px; align-items: center; gap: 8px; }
-    .ci { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); }
+    .ci { display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--cq-r-chip); color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); }
     .cn { font: var(--cq-text-small); color: var(--cq-text-2); }
-    .ct, .et, .cb { height: 6px; border-radius: 6px; background: var(--cq-surface-3); overflow: hidden; }
-    .ct span, .et span, .cb span { display: block; height: 100%; border-radius: 6px; background: var(--c); transform-origin: left; animation: grow 800ms var(--cq-ease) both; transition: width var(--cq-d-slow) var(--cq-ease); }
+    .ct, .et, .cb { height: 6px; border-radius: var(--cq-r-chip); background: var(--cq-surface-3); overflow: hidden; }
+    .ct span, .et span, .cb span { display: block; height: 100%; border-radius: var(--cq-r-chip); background: var(--c); transform-origin: left; animation: grow 800ms var(--cq-ease) both; transition: width var(--cq-d-slow) var(--cq-ease); }
     @keyframes grow { from { transform: scaleX(0); } }
     .cost b { font: 700 13px/1 var(--cq-font-mono); color: var(--cq-text); text-align: right; }
     .cnote { font: var(--cq-text-data); color: var(--cq-text-3); }
 
     .engs { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; }
     .eng { display: grid; grid-template-columns: 26px minmax(0, 1fr) minmax(40px, 0.8fr) 32px; align-items: center; gap: 8px; }
-    .gl { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); }
+    .gl { display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--cq-r-chip); color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); }
     .en { font: 600 12px/1.2 var(--cq-font-sans); color: var(--cq-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .eng b, .cat b { font: 600 12px/1 var(--cq-font-mono); color: var(--cq-text); text-align: right; }
     .cats { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; }
     .cat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(40px, 0.45fr) 30px 44px; align-items: center; gap: 8px; padding: 5px 8px; margin: 0 -8px; border: 1px solid transparent;
-           border-radius: 9px; background: transparent; text-align: left; cursor: pointer; animation: cq-fade 350ms var(--cq-ease) both; animation-delay: calc(var(--i) * 30ms); }
+           border-radius: var(--cq-r-chip); background: transparent; text-align: left; cursor: pointer; animation: cq-fade 350ms var(--cq-ease) both; animation-delay: calc(var(--i) * 30ms); }
     .cat:hover { background: var(--cq-surface-3); }
     .cat.on { background: var(--cq-accent-soft); border-color: color-mix(in srgb, var(--cq-accent) 35%, transparent); }
     .cat:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: -2px; }
     .cg { font: var(--cq-text-small); color: var(--cq-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .cat em { font: 600 11px/1 var(--cq-font-mono); font-style: normal; color: var(--cq-good); text-align: right; }
-    .more { margin-top: 6px; height: 26px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--cq-border); background: transparent; color: var(--cq-text-2);
+    .more { margin-top: 6px; height: 26px; padding: 0 11px; border-radius: var(--cq-r-pill); border: 1px solid var(--cq-border); background: transparent; color: var(--cq-text-2);
             font: var(--cq-text-small); font-weight: 600; cursor: pointer; }
     .more:hover { background: var(--cq-surface-3); color: var(--cq-text); }
     .more:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 2px; }
@@ -247,6 +247,8 @@ export class G2ImpactLikelihoodComponent {
 
   /** Opens on the heaviest Critical cell so the detail (the 'why') is visible without a click. */
   protected readonly sel = signal<ImpactBubble | null>(this.heaviest('Critical'));
+  /** false = open with no cell selected so the matrix reads first (dashboard widget); a click opens the detail. */
+  @Input() set preselect(v: boolean) { if (!v) this.sel.set(null); }
   protected readonly cat = signal<string | null>(null);
   protected readonly allEngines = signal(false);
   protected readonly hoverBand = signal<Risk | null>(null);

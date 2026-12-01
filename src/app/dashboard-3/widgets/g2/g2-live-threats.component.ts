@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, Input, computed, inject, signal } from '@angular/core';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
 import { CountUpDirective } from '../../../ui/interaction.directives';
 import { InsightComponent, TechGlyphComponent } from '../../../ui/viz/viz';
@@ -38,13 +38,14 @@ const LEVEL_PCT: Record<string, number> = { Confirmed: 100, Probable: 66, Possib
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CyqIconComponent, CountUpDirective, TechGlyphComponent, InsightComponent, G2ScopeComponent],
   template: `
-    <div class="lt">
+    <div class="lt" [class.part-radar]="part === 'radar'">
       <div class="ctl">
         <cq-g2-scope [domain]="domain()" [tech]="tech()" (scopeChanged)="onScope($event)" />
         <span class="sp"></span>
         @if (intelDate) { <span class="live" title="Threat-intel dataset date"><span class="ping"><i></i></span>Intel {{ intelDate }}</span> }
       </div>
 
+      @if (part === 'all' || part === 'radar') {
       <div class="top">
         <!-- Radar: top 10 of the current selection; centre = most immediate -->
         <div class="radar-wrap" (pointerleave)="hover.set(null)">
@@ -76,6 +77,20 @@ const LEVEL_PCT: Record<string, number> = { Confirmed: 100, Probable: 66, Possib
           <span class="cap">centre = most immediate</span>
         </div>
 
+        @if (part === 'radar') {
+          @if (openThreat_(); as t) {
+            <div class="pick" [style.--v]="vColor(t.verdict)">
+              <span class="pk-top"><span class="pk-v">{{ t.verdict }}</span><span class="id">{{ t.cve_id || t.id }}@if (isKev(t)) { <em class="kev">KEV</em> }</span>
+                <button type="button" class="pk-x" (click)="open.set(null)" aria-label="Close threat detail"><cq-icon name="close" [size]="12" /></button></span>
+              <span class="pk-t">{{ shortTitle(t) }}</span>
+              <span class="pk-m">{{ techLabel(t.tech) }} · CVSS <b>{{ t.cvss || '—' }}</b> · EPSS <b>{{ epssLabel(t) }}</b> · <b>{{ openGaps(t) }}</b> open gaps</span>
+            </div>
+          } @else {
+            <p class="pk-hint">{{ blips().length }} targets tracked · pick a blip for its detail</p>
+          }
+        }
+
+        @if (part === 'all') {
         <!-- Funnel: tapered flow band, width on a log scale so all four stages stay visible -->
         <div class="funnel" role="list" aria-label="Threat filtration funnel">
           @for (s of stages; track s.tag; let i = $index; let last = $last) {
@@ -90,8 +105,11 @@ const LEVEL_PCT: Record<string, number> = { Confirmed: 100, Probable: 66, Possib
           }
           <span class="fcap">log scale · % kept vs previous stage</span>
         </div>
+        }
       </div>
+      }
 
+      @if (part === 'all') {
       <!-- Verdicts: one dot per threat in scope + filter chips -->
       <div class="verdicts">
         <div class="matrix" role="img" [attr.aria-label]="matrixAria()" (pointerleave)="tip.set(null)">
@@ -111,7 +129,9 @@ const LEVEL_PCT: Record<string, number> = { Confirmed: 100, Probable: 66, Possib
           }
         </div>
       </div>
+      }
 
+      @if (part === 'all') {
       <!-- Top CVE rows -->
       <div class="rows-head">
         <span class="cq-label">{{ filter() === 'ALL' ? 'Highest-priority CVEs' : filter() + ' CVEs' }}</span>
@@ -168,7 +188,11 @@ const LEVEL_PCT: Record<string, number> = { Confirmed: 100, Probable: 66, Possib
         </button>
       }
 
+      }
+
+      @if (part === 'all') {
       <cq-insight [tone]="insight().tone"><span [innerHTML]="insight().html"></span></cq-insight>
+      }
 
       @if (tip(); as t) { <div class="g2-tip" [style.left.px]="t.x" [style.top.px]="t.y"><strong>{{ t.title }}</strong>{{ t.text }}</div> }
     </div>
@@ -187,6 +211,19 @@ const LEVEL_PCT: Record<string, number> = { Confirmed: 100, Probable: 66, Possib
     @container w2 (min-width: 420px) { .top { grid-template-columns: minmax(150px, 0.9fr) minmax(0, 1.1fr); align-items: center; } }
 
     .radar-wrap { position: relative; max-width: 240px; width: 100%; justify-self: center; }
+    .part-radar .top { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+    .part-radar .radar-wrap { max-width: 340px; }
+    .pick { width: 100%; display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--cq-border); border-left: 3px solid var(--v);
+            border-radius: var(--cq-r-inner); background: var(--cq-surface-2); animation: cq-fade var(--cq-d-base) var(--cq-ease); }
+    .pk-top { display: flex; align-items: center; gap: 8px; }
+    .pk-v { font: var(--cq-text-label); letter-spacing: .08em; color: var(--v); }
+    .pk-x { margin-left: auto; display: inline-grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: var(--cq-r-chip); background: transparent; color: var(--cq-text-3); cursor: pointer; }
+    .pk-x:hover { background: var(--cq-surface-3); color: var(--cq-text); }
+    .pk-x:focus-visible { outline: 2px solid var(--cq-accent); }
+    .pk-t { font: var(--cq-text-small); color: var(--cq-text); }
+    .pk-m { font: var(--cq-text-data); color: var(--cq-text-3); }
+    .pk-m b { color: var(--cq-text); font-variant-numeric: tabular-nums; }
+    .pk-hint { margin: 0; font: var(--cq-text-data); color: var(--cq-text-3); text-align: center; }
     .radar { display: block; width: 100%; height: auto; overflow: visible; }
     .scope { fill: color-mix(in srgb, var(--cq-accent-2) 5%, transparent); stroke: var(--cq-border-strong); stroke-width: 1; }
     .ring { fill: none; stroke: color-mix(in srgb, var(--z) 35%, transparent); stroke-width: 1; stroke-dasharray: 2 3; }
@@ -204,13 +241,13 @@ const LEVEL_PCT: Record<string, number> = { Confirmed: 100, Probable: 66, Possib
     @keyframes blip-ping { from { transform: scale(1); opacity: .8; } to { transform: scale(3); opacity: 0; } }
     .blip.hot .dot, .blip:focus-visible .dot { r: 6.5; stroke: var(--cq-text); }
     .btip { position: absolute; z-index: 6; transform: translate(-50%, calc(-100% - 10px)); pointer-events: none; white-space: nowrap;
-            padding: 5px 8px; border-radius: 9px; background: var(--cq-surface-solid); border: 1px solid var(--cq-border-strong); font: var(--cq-text-data); color: var(--cq-text-2);
+            padding: 5px 8px; border-radius: var(--cq-r-chip); background: var(--cq-surface-solid); border: 1px solid var(--cq-border-strong); font: var(--cq-text-data); color: var(--cq-text-2);
             box-shadow: 0 10px 24px -12px rgba(0,0,0,.5); }
     .btip strong { display: block; font: 600 11px/1.3 var(--cq-font-mono); color: var(--cq-text); }
     .cap { display: block; text-align: center; font: var(--cq-text-data); color: var(--cq-text-3); margin-top: 2px; }
 
     .funnel { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-    .stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; height: 40px; border-radius: 8px; outline: none; cursor: default;
+    .stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; height: 40px; border-radius: var(--cq-r-chip); outline: none; cursor: default;
              animation: cq-rise 500ms var(--cq-ease) both; animation-delay: calc(var(--i) * 90ms); }
     .stage:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 1px; }
     .band { position: absolute; inset: 0 52px 0 0; background: linear-gradient(90deg, color-mix(in srgb, var(--tone) 34%, transparent), color-mix(in srgb, var(--tone) 18%, transparent)); transition: filter var(--cq-d-fast) var(--cq-ease); }
@@ -231,7 +268,7 @@ const LEVEL_PCT: Record<string, number> = { Confirmed: 100, Probable: 66, Possib
     .vd.dim { opacity: .16; }
     @keyframes pop { from { opacity: 0; transform: scale(.3); } }
     .chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-    .vchip { display: flex; align-items: center; gap: 5px; height: 32px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--cq-border); background: var(--cq-surface-2);
+    .vchip { display: flex; align-items: center; gap: 5px; height: 32px; padding: 0 8px; border-radius: var(--cq-r-chip); border: 1px solid var(--cq-border); background: var(--cq-surface-2);
              color: var(--cq-text-2); font: 600 10.5px/1 var(--cq-font-mono); letter-spacing: .01em; cursor: pointer; min-width: 0;
              transition: background-color var(--cq-d-fast) var(--cq-ease), border-color var(--cq-d-fast) var(--cq-ease); }
     .vchip i { width: 8px; height: 8px; border-radius: 3px; background: var(--v); flex: none; }
@@ -247,27 +284,27 @@ const LEVEL_PCT: Record<string, number> = { Confirmed: 100, Probable: 66, Possib
     .legend span { width: 64px; text-align: center; }
     .rows { display: flex; flex-direction: column; gap: 2px; }
     .rows.scroll { max-height: 420px; overflow: auto; padding-right: 4px; }
-    .row-wrap { border-radius: 12px; transition: background-color var(--cq-d-fast) var(--cq-ease); }
+    .row-wrap { border-radius: var(--cq-r-inner); transition: background-color var(--cq-d-fast) var(--cq-ease); }
     .row-wrap.open { background: var(--cq-surface-2); }
     .row { width: 100%; display: grid; grid-template-columns: 3px 28px minmax(0, 1fr) minmax(0, 1fr) 18px; grid-template-areas: "bar g main main chev" "bar g m1 m2 chev";
-           align-items: center; column-gap: 10px; row-gap: 5px; padding: 8px 8px 8px 0; border: 0; border-radius: 12px; background: transparent; text-align: left; cursor: pointer;
+           align-items: center; column-gap: 10px; row-gap: 5px; padding: 8px 8px 8px 0; border: 0; border-radius: var(--cq-r-inner); background: transparent; text-align: left; cursor: pointer;
            animation: cq-rise 400ms var(--cq-ease) both; animation-delay: calc(min(var(--i), 10) * 40ms); }
     @container w2 (min-width: 460px) {
       .legend { display: flex; padding-right: 28px; }
       .row { grid-template-columns: 3px 28px minmax(0, 1fr) 64px 64px 18px; grid-template-areas: "bar g main m1 m2 chev"; }
     }
     .vbar { grid-area: bar; align-self: stretch; border-radius: 3px; background: var(--v); }
-    .glyph { grid-area: g; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--v); background: color-mix(in srgb, var(--v) 12%, transparent); }
+    .glyph { grid-area: g; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--cq-r-chip); color: var(--v); background: color-mix(in srgb, var(--v) 12%, transparent); }
     .main { grid-area: main; display: flex; flex-direction: column; min-width: 0; }
     .id { display: flex; align-items: center; gap: 6px; font: 600 12px/1.3 var(--cq-font-mono); color: var(--cq-text); }
-    .kev { font: 700 9px/1 var(--cq-font-mono); font-style: normal; letter-spacing: .06em; padding: 3px 5px; border-radius: 5px; color: var(--cq-critical); background: var(--cq-critical-soft); }
+    .kev { font: 700 9px/1 var(--cq-font-mono); font-style: normal; letter-spacing: .06em; padding: 3px 5px; border-radius: var(--cq-r-chip); color: var(--cq-critical); background: var(--cq-critical-soft); }
     .ttl { font: var(--cq-text-small); color: var(--cq-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .mm { display: inline-flex; align-items: center; gap: 6px; width: 100%; min-width: 0; }
     .ml { font: 600 9px/1 var(--cq-font-mono); font-style: normal; letter-spacing: .06em; color: var(--cq-text-3); }
     @container w2 (min-width: 460px) { .ml { display: none; } }
     .m1 { grid-area: m1; } .m2 { grid-area: m2; }
-    .mt { flex: 1; height: 5px; border-radius: 5px; background: var(--cq-surface-3); overflow: hidden; }
-    .mf { display: block; height: 100%; border-radius: 5px; transform-origin: left; animation: grow 800ms var(--cq-ease) both; }
+    .mt { flex: 1; height: 5px; border-radius: var(--cq-r-chip); background: var(--cq-surface-3); overflow: hidden; }
+    .mf { display: block; height: 100%; border-radius: var(--cq-r-chip); transform-origin: left; animation: grow 800ms var(--cq-ease) both; }
     @keyframes grow { from { transform: scaleX(0); } }
     .mm b { font: 600 11px/1 var(--cq-font-mono); color: var(--cq-text); min-width: 26px; text-align: right; }
     .chev { grid-area: chev; color: var(--cq-text-3); transition: transform var(--cq-d-base) var(--cq-ease); }
@@ -279,20 +316,20 @@ const LEVEL_PCT: Record<string, number> = { Confirmed: 100, Probable: 66, Possib
     @container w2 (min-width: 460px) { .facts { grid-template-columns: 1fr 1fr; } .nums { grid-column: 1 / -1; } }
     .lvl { display: grid; grid-template-columns: 66px minmax(0, 1fr) 72px; align-items: center; gap: 8px; }
     .lvl b { font: 600 11px/1 var(--cq-font-sans); color: var(--cq-text); }
-    .lt2 { height: 6px; border-radius: 6px; background: var(--cq-surface-3); overflow: hidden; }
-    .lt2 span { display: block; height: 100%; border-radius: 6px; animation: grow 700ms var(--cq-ease) both; transform-origin: left; }
+    .lt2 { height: 6px; border-radius: var(--cq-r-chip); background: var(--cq-surface-3); overflow: hidden; }
+    .lt2 span { display: block; height: 100%; border-radius: var(--cq-r-chip); animation: grow 700ms var(--cq-ease) both; transform-origin: left; }
     .nums { display: flex; gap: 14px; flex-wrap: wrap; }
     .num { display: inline-flex; align-items: center; gap: 5px; font: var(--cq-text-small); color: var(--cq-text-2); }
     .num cq-icon { color: var(--cq-text-3); }
     .num b { font: 700 13px/1 var(--cq-font-mono); color: var(--cq-text); }
     .ladder { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; counter-reset: rung; }
-    .ladder li { counter-increment: rung; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border-radius: 999px; font: 600 11px/1 var(--cq-font-sans);
+    .ladder li { counter-increment: rung; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border-radius: var(--cq-r-pill); font: 600 11px/1 var(--cq-font-sans);
                  color: var(--cq-text); background: color-mix(in srgb, var(--r) 13%, transparent); border: 1px solid color-mix(in srgb, var(--r) 35%, transparent); cursor: help; }
     .ladder li::before { content: counter(rung); font: 700 10px/1 var(--cq-font-mono); color: var(--r); }
     .ladder li cq-icon { color: var(--r); }
     .src { font: var(--cq-text-data); color: var(--cq-text-3); }
-    .empty { margin: 0; padding: 14px; text-align: center; font: var(--cq-text-small); color: var(--cq-text-3); border: 1px dashed var(--cq-border); border-radius: 12px; }
-    .more { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--cq-border);
+    .empty { margin: 0; padding: 14px; text-align: center; font: var(--cq-text-small); color: var(--cq-text-3); border: 1px dashed var(--cq-border); border-radius: var(--cq-r-inner); }
+    .more { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: var(--cq-r-pill); border: 1px solid var(--cq-border);
             background: var(--cq-surface-2); color: var(--cq-text-2); font: var(--cq-text-small); font-weight: 600; cursor: pointer; margin-top: -6px; }
     .more:hover { background: var(--cq-surface-3); color: var(--cq-text); }
     .more:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 2px; }
@@ -309,7 +346,10 @@ export class G2LiveThreatsComponent {
   protected readonly domain = signal('');
   protected readonly tech = signal('');
   protected readonly scopeLabel = signal('all domains');
+  /** 'all' = whole widget; 'radar' = the sweep radar (+ the picked threat's detail). */
+  @Input() part: 'all' | 'radar' = 'all';
   protected readonly filter = signal<'ALL' | Verdict>('ALL');
+  private setFilter(v: 'ALL' | Verdict): void { this.filter.set(v); }
   protected readonly open = signal<string | null>(null);
   protected readonly hover = signal<Threat | null>(null);
   protected readonly showAll = signal(false);
@@ -359,6 +399,7 @@ export class G2LiveThreatsComponent {
   protected readonly filtered = computed(() => { const f = this.filter(); return f === 'ALL' ? this.scoped() : this.scoped().filter(t => t.verdict === f); });
   protected readonly rows = computed(() => (this.showAll() ? this.filtered() : this.filtered().slice(0, 5)));
   protected readonly blips = computed(() => this.filtered().slice(0, 10));
+  protected readonly openThreat_ = computed(() => { const id = this.open(); return id ? this.all.find(t => t.id === id) ?? null : null; });
 
   protected readonly insight = computed<{ html: string; tone: string }>(() => {
     const s = this.scoped();
@@ -381,7 +422,7 @@ export class G2LiveThreatsComponent {
     this.domain.set(s.domain); this.tech.set(s.tech); this.scopeLabel.set(s.domain ? s.label : 'all domains');
     this.open.set(null); this.showAll.set(false);
   }
-  protected toggleFilter(v: Verdict): void { this.filter.set(this.filter() === v ? 'ALL' : v); this.open.set(null); this.showAll.set(false); }
+  protected toggleFilter(v: Verdict): void { this.setFilter(this.filter() === v ? 'ALL' : v); this.open.set(null); this.showAll.set(false); }
   protected toggleOpen(id: string): void { this.open.set(this.open() === id ? null : id); }
   protected openThreat(t: Threat): void {
     const idx = this.filtered().findIndex(x => x.id === t.id);
@@ -390,7 +431,7 @@ export class G2LiveThreatsComponent {
     setTimeout(() => this.host.querySelector('.row-wrap.open')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 40);
   }
   protected pickDot(t: Threat): void {
-    if (this.filter() !== 'ALL' && this.filter() !== t.verdict) this.filter.set(t.verdict);
+    if (this.filter() !== 'ALL' && this.filter() !== t.verdict) this.setFilter(t.verdict);
     this.openThreat(t);
   }
   protected showTip(el: EventTarget | null, title: string, text: string): void { if (el) this.tip.set(g2TipAbove(this.host, el as Element, title, text)); }

@@ -104,10 +104,10 @@ interface Payload {
     .totals { white-space: normal; }
     .totals b { color: var(--cq-text); font-weight: 700; }
     .desc { margin: var(--cq-s3) 0 var(--cq-s3); font: var(--cq-text-small); color: var(--cq-text-3); }
-    .bar { display: flex; gap: 3px; height: 56px; border-radius: 14px; overflow: hidden; }
+    .bar { display: flex; gap: 3px; height: 56px; border-radius: var(--cq-r-inner); overflow: hidden; }
     .region { --tone: var(--cq-good); position: relative; display: flex; align-items: center; justify-content: center; min-width: 60px; overflow: hidden;
       background: color-mix(in oklab, var(--tone) 22%, transparent); border: 1px solid color-mix(in oklab, var(--tone) 55%, transparent);
-      border-radius: 10px; transform-origin: left; animation: c-grow-x var(--cq-d-draw) var(--cq-ease) both;
+      border-radius: var(--cq-r-chip); transform-origin: left; animation: c-grow-x var(--cq-d-draw) var(--cq-ease) both;
       transition: background-color var(--cq-d-fast) var(--cq-ease); cursor: default; }
     .region::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--tone); }
     .region:hover, .region:focus-visible { background: color-mix(in oklab, var(--tone) 34%, transparent); }

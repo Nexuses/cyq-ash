@@ -95,6 +95,7 @@ function gridTiles(d: Record<string, any>, tab: Tab): TileVm[] {
   template: `
     @for (rg of [gen()]; track rg) {
     <div class="cm">
+      @if (part === 'all' || part === 'adm') {
       <div class="kpis">
         @for (k of kpiList; track k.label; let i = $index) {
           <div class="kpi" [class.hero]="i === 0" [attr.data-band]="bandOf(k.score)" [style.--i]="i">
@@ -104,7 +105,9 @@ function gridTiles(d: Record<string, any>, tab: Tab): TileVm[] {
           </div>
         }
       </div>
+      }
 
+      @if (part === 'all' || part === 'ind') {
       <div class="bar">
         <div class="tabs" role="tablist" aria-label="Matrix view">
           @for (t of tabs; track t) {
@@ -187,6 +190,7 @@ function gridTiles(d: Record<string, any>, tab: Tab): TileVm[] {
             </table>
           </div>
         }
+      }
       }
     </div>
     }
@@ -328,7 +332,7 @@ function gridTiles(d: Record<string, any>, tab: Tab): TileVm[] {
 
     .tile {
       position: relative; display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left;
-      padding: 8px 10px 7px 12px; border-radius: 9px; cursor: pointer;
+      padding: 8px 10px 7px 12px; border-radius: var(--cq-r-inner); cursor: pointer;
       background: color-mix(in srgb, var(--b) 15%, var(--cq-surface-solid));
       border: 1px solid color-mix(in srgb, var(--b) 32%, transparent);
       color: var(--cq-text);
@@ -342,7 +346,7 @@ function gridTiles(d: Record<string, any>, tab: Tab): TileVm[] {
     .tnm { font: 600 11.5px/1.3 var(--cq-font-sans); word-break: break-word; }
     .tfoot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
     .tid { font: 600 9.5px/1 var(--cq-font-mono); letter-spacing: .03em; color: var(--cq-text-3); }
-    .sc { font: 700 10.5px/1 var(--cq-font-mono); font-variant-numeric: tabular-nums; padding: 3px 6px; border-radius: 6px; background: var(--b); color: var(--cq-text-inverse); }
+    .sc { font: 700 10.5px/1 var(--cq-font-mono); font-variant-numeric: tabular-nums; padding: 3px 6px; border-radius: var(--cq-r-chip); background: var(--b); color: var(--cq-text-inverse); }
 
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; }
 
@@ -360,7 +364,7 @@ function gridTiles(d: Record<string, any>, tab: Tab): TileVm[] {
 
     .more {
       width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 8px; margin-top: 2px;
-      border-radius: 9px; border: 1px dashed color-mix(in srgb, var(--cq-accent) 45%, transparent);
+      border-radius: var(--cq-r-inner); border: 1px dashed color-mix(in srgb, var(--cq-accent) 45%, transparent);
       background: var(--cq-accent-soft); color: var(--cq-accent); font: var(--cq-text-small); font-weight: 700; cursor: pointer;
       transition: background-color var(--cq-d-fast) var(--cq-ease), border-color var(--cq-d-fast) var(--cq-ease);
     }
@@ -386,7 +390,7 @@ function gridTiles(d: Record<string, any>, tab: Tab): TileVm[] {
     .m-item { display: flex; align-items: center; gap: 8px; }
     .m-val { font: 700 13px var(--cq-font-sans); font-variant-numeric: tabular-nums; }
     .m-note { margin: 0; font: var(--cq-text-small); color: var(--cq-text-2); }
-    .pipe { font: var(--cq-text-label); letter-spacing: .04em; text-transform: uppercase; padding: 4px 8px; border-radius: 6px; color: var(--p); background: color-mix(in srgb, var(--p) 14%, transparent); border: 1px solid color-mix(in srgb, var(--p) 40%, transparent); }
+    .pipe { font: var(--cq-text-label); letter-spacing: .04em; text-transform: uppercase; padding: 4px 8px; border-radius: var(--cq-r-chip); color: var(--p); background: color-mix(in srgb, var(--p) 14%, transparent); border: 1px solid color-mix(in srgb, var(--p) 40%, transparent); }
     .pipe[data-pipe="both"] { --p: var(--cq-low); } .pipe[data-pipe="siem"] { --p: var(--cq-accent); }
     .pipe[data-pipe="edr"] { --p: var(--cq-accent-2); } .pipe[data-pipe="none"] { --p: var(--cq-critical); }
     .m-th, .m-row { display: grid; grid-template-columns: 1fr; gap: 6px 14px; align-items: center; }
@@ -397,13 +401,13 @@ function gridTiles(d: Record<string, any>, tab: Tab): TileVm[] {
     .m-mini i { width: 7px; height: 7px; border-radius: 50%; background: var(--b); display: inline-block; }
     .m-rows { display: flex; flex-direction: column; gap: 6px; max-height: 48vh; overflow-y: auto; padding-right: 4px; }
     .m-row {
-      padding: 6px 10px; border-radius: 8px; background: var(--cq-surface-2); border: 1px solid var(--cq-border);
+      padding: 6px 10px; border-radius: var(--cq-r-chip); background: var(--cq-surface-2); border: 1px solid var(--cq-border);
       animation: cq-rise 350ms var(--cq-ease) both; animation-delay: calc(min(var(--i), 12) * 25ms);
       transition: border-color var(--cq-d-fast) var(--cq-ease);
     }
     .m-row:hover { border-color: var(--cq-border-strong); }
     .m-tech { font: 700 12.5px var(--cq-font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .m-track { display: flex; height: 20px; border-radius: 6px; overflow: hidden; background: var(--cq-surface-3); }
+    .m-track { display: flex; height: 20px; border-radius: var(--cq-r-chip); overflow: hidden; background: var(--cq-surface-3); }
     .seg { display: flex; align-items: center; justify-content: center; height: 100%; background: var(--b); cursor: default; border-right: 1px solid var(--cq-surface-solid); transition: filter var(--cq-d-fast) var(--cq-ease); }
     .seg:last-child { border-right: 0; }
     .seg:hover { filter: brightness(1.15); }
@@ -418,6 +422,8 @@ function gridTiles(d: Record<string, any>, tab: Tab): TileVm[] {
 })
 export class W2CoverageMatrixComponent implements OnInit {
   @Input() defaultTab = 'ATT&CK';
+  /** 'all' = whole widget; 'adm' = score tiles (CyQ-CSM-1-ADM); 'ind' = tabbed matrix (CyQ-CSM-2-IND). */
+  @Input() part: 'all' | 'adm' | 'ind' = 'all';
 
   private readonly host = inject(ElementRef<HTMLElement>);
   protected readonly tabs = TABS;

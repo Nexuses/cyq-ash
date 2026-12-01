@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Input, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ThreeRLinks } from '../../../widgets/links/three-r.links';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
 import { CountUpDirective } from '../../../ui/interaction.directives';
 import { endpoint } from '../../dash2.model';
@@ -62,15 +63,19 @@ const CX = 210, CY = 210, R = 126;
   imports: [CyqIconComponent, CountUpDirective, ABatteryComponent, AScopeSelectComponent, AVoicePanelComponent],
   template: `
     <div class="w">
+      @if (part === 'all') {
       <div class="toolbar">
         <span class="cq-chip"><cq-icon name="layers" [size]="12" />Multi-layer posture</span>
         <span class="sp"></span>
         <cq-a-scope (scopeChanged)="onScope($event)" />
       </div>
+      }
 
       <!-- Headline: bottom line + three R cards -->
-      <section class="headline">
-        <div class="bottom-line">
+      @if (part === 'all' || part === 'bottom' || part === 'rrr') {
+      <section class="headline" [class.solo-rrr]="part === 'rrr'">
+        @if (part !== 'rrr') {
+        <div class="bottom-line" [class.solo]="part === 'bottom'">
           <div class="shield-col">
             <div class="shield">
               <svg viewBox="0 0 100 120" aria-hidden="true">
@@ -100,7 +105,9 @@ const CX = 210, CY = 210, R = 126;
             </blockquote>
           </div>
         </div>
+        }
 
+        @if (part !== 'bottom') {
         @for (card of summaryCards; track card.key; let ci = $index) {
           <button type="button" class="rcard cq-anim-host" [class.active]="dim() === card.key" [style.--c]="dimColor(card.key)"
                   [attr.aria-pressed]="dim() === card.key" (click)="selectDimension(card.key)"
@@ -132,15 +139,25 @@ const CX = 210, CY = 210, R = 126;
             </div>
           </button>
         }
+        }
       </section>
+      }
 
       <!-- Detail: technology contribution pie + battery drill-down -->
-      <section class="detail">
+      @if (part === 'all' || part === 'contrib') {
+      <section class="detail" [class.solo]="part === 'contrib'">
+        @if (part === 'all') {
         <header class="dh">
           <h4>{{ activeCard().label }} technology contribution</h4>
           <p>Pie shows the {{ activeCard().label.toLowerCase() }} share of each technology. Click a slice to inspect its battery.</p>
         </header>
-        <div class="dl">
+        } @else {
+        <header class="dh dh-solo">
+          <span class="dh-r"><span class="cq-dot" [style.background]="dimColor(dim())"></span>{{ activeCard().label }}</span>
+          <p>Share of the {{ activeCard().label.toLowerCase() }} score by technology. Click a slice to select it.</p>
+        </header>
+        }
+        <div class="dl" [class.solo]="part === 'contrib'">
           <div class="pie-wrap" (pointerleave)="tip.set(null)">
             <svg viewBox="70 70 280 280" class="pie" role="img" aria-label="3 R technology contribution pie chart">
               <g class="pie-in">
@@ -171,7 +188,7 @@ const CX = 210, CY = 210, R = 126;
             </svg>
           </div>
 
-          @if (displayRow(); as row) {
+          @if (part === 'all' && displayRow(); as row) {
             <div class="drill" [style.--c]="batteryColor()">
               <span class="cq-label">{{ activeCard().label }} battery drill-down</span>
               <h5>{{ row.technology }}</h5>
@@ -187,6 +204,7 @@ const CX = 210, CY = 210, R = 126;
           }
         </div>
       </section>
+      }
 
       @if (tip(); as t) {
         <div class="cq-tooltip tip" [style.left.px]="t.x" [style.top.px]="t.y"><strong>{{ t.title }}</strong>{{ t.text }}</div>
@@ -225,7 +243,7 @@ const CX = 210, CY = 210, R = 126;
     .bl-desc b { color: var(--cq-text); }
     .hl-bad { color: var(--cq-critical); font-weight: 700; }
     .hl-good { color: var(--cq-good); font-weight: 700; }
-    blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--cq-accent); background: var(--cq-accent-soft); border-radius: 0 10px 10px 0; font: var(--cq-text-small); font-style: italic; color: var(--cq-text-2); }
+    blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--cq-accent); background: var(--cq-accent-soft); border-radius: 0 var(--cq-r-chip) var(--cq-r-chip) 0; font: var(--cq-text-small); font-style: italic; color: var(--cq-text-2); }
 
     .rcard {
       --c: var(--cq-accent); --bs-button-radius-soft: var(--cq-r-inner);
@@ -249,8 +267,8 @@ const CX = 210, CY = 210, R = 126;
     .tc.lit { transform: scale(1.12); }
     .tc.dim { opacity: .25; }
     @keyframes cell-in { from { opacity: 0; transform: scale(.3); } }
-    .rlegend { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 10px; background: var(--cq-surface-2); border: 1px solid var(--cq-border); }
-    .lr { display: flex; align-items: center; gap: 8px; padding: 2px 4px; border-radius: 6px; transition: background-color var(--cq-d-fast) var(--cq-ease); }
+    .rlegend { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: var(--cq-r-chip); background: var(--cq-surface-2); border: 1px solid var(--cq-border); }
+    .lr { display: flex; align-items: center; gap: 8px; padding: 2px 4px; border-radius: var(--cq-r-chip); transition: background-color var(--cq-d-fast) var(--cq-ease); }
     .lr.lit { background: var(--cq-surface-3); }
     .lt { flex: 1; font: var(--cq-text-small); color: var(--cq-text-2); }
     .lv { font: var(--cq-text-data); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cq-text-2); }
@@ -289,10 +307,26 @@ const CX = 210, CY = 210, R = 126;
     .note { margin: 0 0 6px; display: flex; align-items: center; gap: 6px; font: var(--cq-text-small); color: var(--cq-text-3); }
     .voice { --bs-button-radius-soft: var(--cq-r-pill); align-self: flex-start; margin-top: 8px; min-height: 32px; height: auto; padding-block: 6px; text-align: left; color: var(--cq-accent); }
     .tip { position: absolute; }
+
+    /* single-part layouts (dashboard widgets) */
+    .headline.solo-rrr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    @container w2 (max-width: 459px) { .headline.solo-rrr { grid-template-columns: 1fr; } }
+    @container w2 (max-width: 619px) { .solo-rrr .rcard { padding: var(--cq-s3); } .solo-rrr .rlegend { padding: 6px; } }
+    .bottom-line.solo { padding: 0; background: transparent; border: 0; }
+    .detail.solo { padding: 0; background: transparent; border: 0; }
+    .dh-solo { display: flex; align-items: baseline; gap: 6px 12px; flex-wrap: wrap; }
+    .dh-solo p { margin: 0; }
+    .dh-r { display: inline-flex; align-items: center; gap: 6px; font: var(--cq-text-label); letter-spacing: .08em; text-transform: uppercase; color: var(--cq-text); }
+    .dl.solo { grid-template-columns: 1fr; }
+    .dl.solo .pie { max-width: 360px; }
+    @media (prefers-reduced-motion: reduce) { .tc, .pie-in, .sh-fill, .rcard, .bottom-line, .drill { animation: none; } }
   `],
 })
 export class AThreeRCombinedComponent implements OnDestroy {
+  /** Dashboard widget split: 'bottom' (CyQ-3R-2-BL), 'rrr' (CyQ-3R-3-RRR), 'contrib' (CyQ-3R-4-TC). 'all' = the full composite. */
+  @Input() part: 'all' | 'bottom' | 'rrr' | 'contrib' = 'all';
   private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly links = inject(ThreeRLinks);
   private readonly data = endpoint<ExcelWidgetData>('3r-threat-posture');
   protected readonly rows: ThreeRTechnologyRow[] = this.data?.rows ?? [];
   protected readonly summaryCards: ThreeRSummaryCard[] = this.data?.summaryCards ?? [];
@@ -302,8 +336,9 @@ export class AThreeRCombinedComponent implements OnDestroy {
   protected readonly cy = CY;
   protected readonly shieldPath = 'M 50 4 C 75 4, 92 12, 92 35 C 92 78, 62 108, 50 116 C 38 108, 8 78, 8 35 C 8 12, 25 4, 50 4 Z';
 
-  protected readonly dim = signal<Dim>('resistance');
-  protected readonly selectedTech = signal('');
+  /** Shared with the other 3 R widgets (R picked on the waffle cards, technology picked on the pie). */
+  protected readonly dim = this.links.r;
+  protected readonly selectedTech = this.links.tech;
   protected readonly hoverCell = signal<{ key: string; state: CellState } | null>(null);
   protected readonly tip = signal<Tip | null>(null);
   protected readonly voiceCategory = signal<string | null>(null);
@@ -339,7 +374,16 @@ export class AThreeRCombinedComponent implements OnDestroy {
   protected readonly displayRow = computed(() => this.rows.find(r => r.technology === this.selectedTech()) ?? this.aggregateRow());
   protected readonly batteryColor = computed(() => DIM_COLOR[this.dim()]);
 
-  constructor() { this.slices.set(this.targetSlices()); }
+  constructor() {
+    this.slices.set(this.targetSlices());
+    // Re-flow the pie whenever the R or the technology changes (here or in a linked widget).
+    let first = true;
+    effect(() => {
+      this.dim(); this.selectedTech();
+      if (first) { first = false; return; }
+      untracked(() => this.animate());
+    });
+  }
   ngOnDestroy(): void { this.cancelAnim(); }
 
   protected dimColor(k: Dim): string { return DIM_COLOR[k]; }
@@ -351,16 +395,15 @@ export class AThreeRCombinedComponent implements OnDestroy {
     if (scope.tech && scope.tech !== 'All Technologies') {
       const t = scope.tech.toLowerCase();
       const match = this.rows.find(r => r.technology.toLowerCase().includes(t) || t.includes(r.technology.toLowerCase()));
-      if (match) { this.selectedTech.set(match.technology); this.animate(); }
+      if (match) this.selectedTech.set(match.technology);
     } else {
-      this.selectedTech.set(''); this.animate();
+      this.selectedTech.set('');
     }
   }
-  protected selectDimension(d: Dim): void { this.dim.set(d); this.selectedTech.set(''); this.animate(); }
+  protected selectDimension(d: Dim): void { this.dim.set(d); this.selectedTech.set(''); }
   protected selectTechnology(t: string): void {
     if (!t) return;
     this.selectedTech.set(this.selectedTech() === t ? '' : t);
-    this.animate();
   }
 
   /* ---- legacy metrics ---- */

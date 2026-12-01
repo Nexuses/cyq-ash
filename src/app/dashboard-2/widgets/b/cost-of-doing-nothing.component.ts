@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, Input, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
 import { CountUpDirective } from '../../../ui/interaction.directives';
 import { endpoint } from '../../dash2.model';
 import { BScope, BScopeSelectComponent } from './b-scope-select.component';
 import { B_TIP_CSS, BTip, panelTop, tipAt } from './b-util';
+import { CdnLinks } from '../../../widgets/links/cost-of-doing-nothing.links';
 
 /* Ported 1:1 from legacy src/components/widgets/cost-of-doing-nothing-widget.component.ts
    (data: the same /executive-dashboard/cost-of-doing-nothing payload CisaKevService fetched). */
@@ -24,6 +25,7 @@ const BAND_TOKEN: Record<Band, string> = { High: 'var(--cq-critical)', Medium: '
   imports: [NgTemplateOutlet, CyqIconComponent, CountUpDirective, BScopeSelectComponent],
   template: `
     <div class="cdn">
+      @if (part === 'all') {
       <div class="bar">
         <div class="bar-left">
           <span class="cq-chip eyebrow"><span class="cq-dot live"></span>Executive risk trajectory</span>
@@ -43,9 +45,11 @@ const BAND_TOKEN: Record<Band, string> = { High: 'var(--cq-critical)', Medium: '
           </div>
         </div>
       </div>
+      }
 
-      <div class="grid">
+      <div class="grid" [class.solo]="part !== 'all'">
         <!-- LEFT: simulation -->
+        @if (part === 'all') {
         <section class="panel left">
           @if (viewMode() === 'scenario') {
             <div class="controls">
@@ -204,11 +208,12 @@ const BAND_TOKEN: Record<Band, string> = { High: 'var(--cq-critical)', Medium: '
             }
           </footer>
         </section>
+        }
 
         <!-- RIGHT: why doing nothing compounds -->
         <aside class="panel right">
           <div class="p-head">
-            <span class="cq-label">Why doing nothing compounds</span>
+            @if (part === 'all') { <span class="cq-label">Why doing nothing compounds</span> }
             <h4>The longer these critical gaps stay open, the faster your risk compounds</h4>
           </div>
           <div class="mitre">
@@ -340,13 +345,16 @@ const BAND_TOKEN: Record<Band, string> = { High: 'var(--cq-critical)', Medium: '
     @container w2 (max-width: 560px) {
       .bar-right, .bar-right .cq-seg { width: 100%; }
       .bar-right .cq-seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: var(--cq-r-inner); }
-      .bar-right .cq-seg button { height: auto; min-height: 30px; padding: 4px 8px; border-radius: 9px; justify-content: center; text-align: center; }
+      .bar-right .cq-seg button { height: auto; min-height: 30px; padding: 4px 8px; border-radius: var(--cq-r-chip); justify-content: center; text-align: center; }
       .tick, .xl, .zero { font-size: 17px; } .plabel { font-size: 16px; }
     }
     .cq-seg button { display: inline-flex; align-items: center; gap: 6px; }
 
     .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cq-s4); }
     @container w2 (min-width: 900px) { .grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); } }
+    .grid.solo { grid-template-columns: minmax(0, 1fr); }
+    .grid.solo .panel { background: transparent; border: 0; padding: 0; }
+    .grid.solo .p-head h4 { margin-top: 0; }
     .panel { background: var(--cq-surface-2); border: 1px solid var(--cq-border); border-radius: var(--cq-r-inner); padding: var(--cq-s4); min-width: 0; display: flex; flex-direction: column; gap: var(--cq-s3); }
 
     .controls { display: flex; flex-wrap: wrap; gap: var(--cq-s3) var(--cq-s5); align-items: flex-end; }
@@ -405,15 +413,15 @@ const BAND_TOKEN: Record<Band, string> = { High: 'var(--cq-critical)', Medium: '
     .legend span { display: inline-flex; align-items: center; gap: 7px; }
     .ls { width: 18px; height: 3px; border-radius: 2px; display: inline-block; }
     .ls.dash { background: repeating-linear-gradient(90deg, var(--cq-text-3) 0 5px, transparent 5px 9px); }
-    .delta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border-radius: 10px; background: var(--cq-surface-2); border: 1px solid var(--cq-border); font: var(--cq-text-small); color: var(--cq-text-2); }
+    .delta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border-radius: var(--cq-r-chip); background: var(--cq-surface-2); border: 1px solid var(--cq-border); font: var(--cq-text-small); color: var(--cq-text-2); }
     .delta strong { color: var(--cq-text); font-variant-numeric: tabular-nums; }
     .pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: var(--cq-r-pill); font-weight: 700; font-variant-numeric: tabular-nums; animation: cq-rise 350ms var(--cq-ease-spring) both; }
     .pill.good { color: var(--cq-good); background: var(--cq-good-soft); }
     .pill.bad { color: var(--cq-critical); background: var(--cq-critical-soft); }
     .up { transform: rotate(180deg); }
-    .formula { padding: 12px 14px; border-radius: 10px; border: 1px dashed var(--cq-border-strong); display: flex; flex-direction: column; gap: 8px; }
+    .formula { padding: 12px 14px; border-radius: var(--cq-r-chip); border: 1px dashed var(--cq-border-strong); display: flex; flex-direction: column; gap: 8px; }
     .f-head { display: flex; align-items: center; gap: 6px; color: var(--cq-text-2); }
-    .f-main { align-self: flex-start; font: 600 13px var(--cq-font-mono); color: var(--cq-accent); background: var(--cq-accent-soft); padding: 4px 10px; border-radius: 8px; }
+    .f-main { align-self: flex-start; font: 600 13px var(--cq-font-mono); color: var(--cq-accent); background: var(--cq-accent-soft); padding: 4px 10px; border-radius: var(--cq-r-chip); }
     .f-list { margin: 0; display: flex; flex-direction: column; gap: 4px; }
     .f-list div { display: grid; grid-template-columns: 92px 1fr; gap: 8px; font: var(--cq-text-small); }
     .f-list dt { font: 600 12px var(--cq-font-mono); color: var(--cq-text); }
@@ -423,7 +431,7 @@ const BAND_TOKEN: Record<Band, string> = { High: 'var(--cq-critical)', Medium: '
     .model-note b { color: var(--cq-text-2); }
 
     .p-head h4 { margin: 6px 0 0; font: 600 16px/1.35 var(--cq-font-sans); color: var(--cq-text); }
-    .mitre { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--cq-accent-soft); color: var(--cq-text-2); font: var(--cq-text-small); line-height: 1.5; }
+    .mitre { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: var(--cq-r-chip); background: var(--cq-accent-soft); color: var(--cq-text-2); font: var(--cq-text-small); line-height: 1.5; }
     .mitre cq-icon { color: var(--cq-accent); margin-top: 1px; }
     .mitre b { color: var(--cq-text); }
     .mono { font-family: var(--cq-font-mono); }
@@ -466,7 +474,7 @@ const BAND_TOKEN: Record<Band, string> = { High: 'var(--cq-critical)', Medium: '
     .kev-head h4 { margin: 0; font: var(--cq-text-title); color: var(--cq-text); }
     .kev-head p { margin: 4px 0 0; font: var(--cq-text-small); color: var(--cq-text-3); }
     .kev-list { flex: 1; overflow: auto; padding: 6px var(--cq-s2); }
-    .kev-row { display: flex; justify-content: space-between; gap: var(--cq-s3); align-items: center; padding: 9px 10px; border-radius: 8px; content-visibility: auto; contain-intrinsic-size: auto 52px; }
+    .kev-row { display: flex; justify-content: space-between; gap: var(--cq-s3); align-items: center; padding: 9px 10px; border-radius: var(--cq-r-chip); content-visibility: auto; contain-intrinsic-size: auto 52px; }
     .kev-row:hover { background: var(--cq-surface-2); }
     .kev-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .cve { display: inline-flex; align-items: center; gap: 4px; font: 600 12px var(--cq-font-mono); color: var(--cq-accent); text-decoration: none; }
@@ -480,12 +488,17 @@ const BAND_TOKEN: Record<Band, string> = { High: 'var(--cq-critical)', Medium: '
 export class CostOfDoingNothingComponent {
   private readonly res = endpoint<any>('cost-of-doing-nothing');
 
-  protected readonly viewMode = signal<'scenario' | 'allBands'>('scenario');
-  protected readonly selectedDomain = signal('');
-  protected readonly selectedTech = signal('');
-  protected readonly selectedBand = signal<Band>('High');
-  protected readonly fixMonth = signal(9999);
-  protected readonly newVulns = signal(0);
+  /** 'all' = the whole widget; 'why' = only the "Why doing nothing compounds" panel (follows the Trajectory controls). */
+  @Input() part: 'all' | 'why' = 'all';
+
+  /* Model state lives in CdnLinks so the Trajectory widget and this panel stay in step. */
+  private readonly links = inject(CdnLinks);
+  protected readonly viewMode = this.links.mode;
+  protected readonly selectedDomain = this.links.domain;
+  protected readonly selectedTech = this.links.tech;
+  protected readonly selectedBand = this.links.band;
+  protected readonly fixMonth = this.links.fixMonth;
+  protected readonly newVulns = this.links.newVulns;
   protected readonly isKevOpen = signal(false);
   protected readonly hoverQ = signal<number | null>(null);
   protected readonly tip = signal<BTip | null>(null);

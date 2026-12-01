@@ -213,7 +213,8 @@ export class BuilderPageComponent implements AfterViewInit, OnDestroy {
 
   protected readonly items = signal<LayoutItem[]>(this.load());
   protected readonly editing = signal(true);
-  protected readonly libOpen = signal(true);
+  /** Library starts open on wide screens; on phones the dashboard comes first. */
+  protected readonly libOpen = signal(typeof window === 'undefined' || window.innerWidth >= 1100);
   protected readonly libQuery = signal('');
   protected readonly colW = signal(80);
   protected readonly drag = signal<Drag | null>(null);

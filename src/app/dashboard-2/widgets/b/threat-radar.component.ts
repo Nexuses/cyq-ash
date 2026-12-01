@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, Input, computed, inject, signal } from '@angular/core';
 import * as XLSX from 'xlsx';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
 import { CountUpDirective } from '../../../ui/interaction.directives';
@@ -7,6 +7,7 @@ import { DEFAULT_HITLIST_DATA } from '../../../../components/widgets/hitlist-dat
 import { BScope, BScopeSelectComponent } from './b-scope-select.component';
 import { B_TIP_CSS, BTip, panelTop, tipAt } from './b-util';
 import { ThreatHitlistComponent } from './threat-hitlist.component';
+import { LiveThreatLinks } from '../../../widgets/links/live-threats.links';
 
 /* Ported 1:1 from legacy src/components/widgets/threat-radar-widget.component.ts (Threat Board,
    dossier, all-vulnerabilities catalog and Excel exports). Hit List lives in threat-hitlist.component.ts. */
@@ -50,11 +51,14 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
   template: `
     <div class="tr">
       <!-- Top bar -->
-      <div class="top">
+      @if (part === 'all' || part === 'header') {
+      <div class="top" [class.solo]="part === 'header'">
+        @if (part === 'all') {
         <div class="top-l">
           <span class="cq-chip live-chip"><span class="ping"><i></i></span>LIVE THREAT RADAR</span>
           <h4 class="h">Threat exposure &amp; live gap match</h4>
         </div>
+        }
         <div class="top-r">
           <cq-b-scope [domain]="selectedDomain() === 'ALL' ? '' : selectedDomain()" [tech]="selectedTech() === 'ALL' ? '' : selectedTech()" (scopeChanged)="onScopeChanged($event)" />
           <div class="metrics">
@@ -64,7 +68,9 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
           </div>
         </div>
       </div>
+      }
 
+      @if (part === 'all') {
       <div class="cq-seg main-tabs" role="tablist" aria-label="View">
         <button type="button" role="tab" [class.is-active]="mainView() === 'board'" [attr.aria-selected]="mainView() === 'board'" (click)="mainView.set('board')">
           <cq-icon name="radar" [size]="14" />Threat board
@@ -73,11 +79,14 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
           <cq-icon name="target" [size]="14" />Hit list<span class="badge">{{ hitlistCount }}</span>
         </button>
       </div>
+      }
 
-      @if (mainView() === 'board') {
-        <div class="board">
+      @if (part === 'all' ? mainView() === 'board' : part !== 'header') {
+        <div class="board" [class.solo]="part !== 'all'">
           <!-- Row 1: funnel + matrix -->
+          @if (part === 'all' || part === 'matrix') {
           <div class="duo">
+            @if (part === 'all') {
             <section class="panel">
               <header class="ph"><span class="step">1</span><div><h5>Filtration funnel</h5><p>Counts only — how the global threat universe narrows to your actionable estate list</p></div></header>
               <div class="funnel">
@@ -91,9 +100,12 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
                 }
               </div>
             </section>
+            }
 
             <section class="panel">
+              @if (part === 'all') {
               <header class="ph"><span class="step">2</span><div><h5>Categorization — Match × Exposure</h5><p>Verdict &amp; count per cell · Estate breakdown</p></div></header>
+              }
               <svg viewBox="0 0 540 285" class="mx" role="img" aria-label="Match by exposure verdict grid" (pointerleave)="tip.set(null); hoverZone.set(null)">
                 <g class="zone" [class.dim]="hoverZone() && hoverZone() !== 'WATCH'" style="--z: var(--cq-accent-2)" (pointermove)="zoneTip($event, 'WATCH')">
                   <path d="M 100 20 L 233 20 L 233 185 L 100 185 Z" class="zf" style="--a: 20%" />
@@ -135,9 +147,12 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
               </svg>
             </section>
           </div>
+          }
 
           <!-- Row 2: radar + priority queue -->
+          @if (part === 'all' || part === 'top10') {
           <div class="split">
+            @if (part === 'all') {
             <section class="panel radar-panel">
               <div class="hud"><span class="hud-s"><span class="cq-dot sweep-dot"></span>SWEEP: ACTIVE · 360° DEFENSE SCOPE</span><span class="hud-t">{{ top10.length }} TARGETS TRACKED</span></div>
               <svg viewBox="0 0 280 280" class="radar" role="group" aria-label="Radar of the top 10 threats; centre is most immediate">
@@ -189,10 +204,11 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
               </svg>
               <div class="cap"><cq-icon name="target" [size]="13" /><strong>Centre = most immediate threat</strong></div>
             </section>
+            }
 
             <section class="panel queue">
               <div class="q-head">
-                <span class="cq-label">Top 10 highest vulnerabilities (priority queue)</span>
+                @if (part === 'all') { <span class="cq-label">Top 10 highest vulnerabilities (priority queue)</span> } @else { <span class="cq-label">Priority queue</span> }
                 <div class="rel">
                   <button type="button" class="cq-btn is-icon" (click)="exportOpen.set(!exportOpen()); $event.stopPropagation()" [attr.aria-expanded]="exportOpen()" title="Export vulnerabilities to Excel (.xlsx)" aria-label="Export vulnerabilities to Excel">${DL}</button>
                   @if (exportOpen()) {
@@ -224,8 +240,10 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
               </button>
             </section>
           </div>
+          }
 
           <!-- Legend + feeds -->
+          @if (part === 'all') {
           <div class="legend">
             <span class="cq-label">Legend</span>
             <div class="lg-items">
@@ -244,8 +262,9 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
               </div>
             </div>
           }
+          }
         </div>
-      } @else {
+      } @else if (part === 'all') {
         <cq-b-hitlist />
       }
 
@@ -415,7 +434,7 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
     .h { margin: 0; font: 600 16px/1.3 var(--cq-font-sans); color: var(--cq-text); }
     .top-r { display: flex; flex-wrap: wrap; gap: var(--cq-s2); align-items: center; }
     .metrics { display: flex; gap: 6px; flex-wrap: wrap; }
-    .m { display: flex; flex-direction: column; padding: 6px 12px; border-radius: 12px; background: var(--cq-surface-2); border: 1px solid var(--cq-border); min-width: 88px; }
+    .m { display: flex; flex-direction: column; padding: 6px 12px; border-radius: var(--cq-r-inner); background: var(--cq-surface-2); border: 1px solid var(--cq-border); min-width: 88px; }
     .m b { font: var(--cq-text-metric-sm); font-variant-numeric: tabular-nums; }
     .m span { font: var(--cq-text-label); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--cq-text-3); margin-top: 4px; }
 
@@ -432,9 +451,16 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
     .main-tabs { align-self: flex-start; }
     .main-tabs button { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 14px; font-weight: 600; }
     .main-tabs button:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 1px; }
-    .badge { font: var(--cq-text-data); font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--cq-critical-soft); color: var(--cq-critical); }
+    .badge { font: var(--cq-text-data); font-weight: 700; padding: 1px 6px; border-radius: var(--cq-r-pill); background: var(--cq-critical-soft); color: var(--cq-critical); }
 
     .board { display: flex; flex-direction: column; gap: var(--cq-s4); }
+    .top.solo, .top.solo .top-r { width: 100%; }
+    .top.solo .metrics { flex: 1 1 260px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .top.solo .m { min-width: 0; }
+    .board.solo .duo, .board.solo .split { grid-template-columns: minmax(0, 1fr); }
+    .board.solo .panel { background: transparent; border: 0; padding: 0; }
+    .board.solo .q-list { max-height: none; }
+    .board.solo .mx { max-width: 620px; margin: 0 auto; }
     .duo, .split { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cq-s4); }
     @container w2 (min-width: 900px) { .duo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .split { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); } }
     .panel { background: var(--cq-surface-2); border: 1px solid var(--cq-border); border-radius: var(--cq-r-inner); padding: var(--cq-s4); min-width: 0; display: flex; flex-direction: column; gap: var(--cq-s3); }
@@ -444,7 +470,7 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
     .step { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--cq-accent-soft); color: var(--cq-accent); font: 700 12px var(--cq-font-mono); }
 
     .funnel { display: flex; flex-direction: column; gap: 6px; }
-    .fs-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 12px; align-items: center; padding: 6px 8px; border-radius: 10px; transition: background-color var(--cq-d-fast) var(--cq-ease); }
+    .fs-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 12px; align-items: center; padding: 6px 8px; border-radius: var(--cq-r-chip); transition: background-color var(--cq-d-fast) var(--cq-ease); }
     .fs-row:hover { background: var(--cq-surface-2); }
     @container w2 (min-width: 520px) { .fs-row { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) 86px; } }
     .fs-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -454,7 +480,7 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
     .poly { position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 46%, transparent), color-mix(in srgb, var(--c) 26%, transparent)); transform-origin: center; animation: f-in 700ms var(--cq-ease) both; animation-delay: calc(var(--i) * 120ms); }
     @keyframes f-in { from { transform: scaleX(.15); opacity: 0; } }
     .fs-count { position: relative; font: 700 15px var(--cq-font-sans); color: var(--cq-text); font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px color-mix(in srgb, var(--cq-bg) 60%, transparent); }
-    .fs-pct { justify-self: start; font: var(--cq-text-data); font-weight: 700; padding: 3px 8px; border-radius: 999px; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); white-space: nowrap; }
+    .fs-pct { justify-self: start; font: var(--cq-text-data); font-weight: 700; padding: 3px 8px; border-radius: var(--cq-r-pill); color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); white-space: nowrap; }
     @container w2 (min-width: 520px) { .fs-pct { justify-self: end; } }
     .fs-pct.base { color: var(--cq-text-3); background: var(--cq-surface-3); }
 
@@ -503,8 +529,8 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
 
     .q-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .rel { position: relative; }
-    .pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 12; width: 300px; max-width: 80vw; padding: 6px; border-radius: 12px; background: var(--cq-surface-solid); border: 1px solid var(--cq-border-strong); box-shadow: 0 18px 40px -16px rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 2px; animation: cq-rise 200ms var(--cq-ease) both; }
-    .pop button { display: flex; gap: 10px; align-items: flex-start; text-align: left; border: 0; background: transparent; padding: 10px; border-radius: 8px; color: var(--cq-text); cursor: pointer; }
+    .pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 12; width: 300px; max-width: 80vw; padding: 6px; border-radius: var(--cq-r-inner); background: var(--cq-surface-solid); border: 1px solid var(--cq-border-strong); box-shadow: 0 18px 40px -16px rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 2px; animation: cq-rise 200ms var(--cq-ease) both; }
+    .pop button { display: flex; gap: 10px; align-items: flex-start; text-align: left; border: 0; background: transparent; padding: 10px; border-radius: var(--cq-r-chip); color: var(--cq-text); cursor: pointer; }
     .pop button:hover, .pop button:focus-visible { background: var(--cq-surface-3); outline: none; }
     .pop cq-icon { color: var(--cq-accent); margin-top: 1px; }
     .pop strong { display: block; font: var(--cq-text-small); font-weight: 700; }
@@ -512,7 +538,7 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
     .q-list { display: flex; flex-direction: column; gap: 6px; flex: 1; overflow: auto; max-height: 520px; }
     .q-item {
       display: grid; grid-template-columns: 22px minmax(0, 1fr) auto 14px; gap: 10px; align-items: center; text-align: left;
-      padding: 10px 12px; border-radius: 10px; border: 1px solid var(--cq-border); background: var(--cq-surface-2); color: var(--cq-text); cursor: pointer; font: inherit;
+      padding: 10px 12px; border-radius: var(--cq-r-chip); border: 1px solid var(--cq-border); background: var(--cq-surface-2); color: var(--cq-text); cursor: pointer; font: inherit;
       animation: cq-rise 420ms var(--cq-ease) both; animation-delay: calc(var(--i) * 40ms);
       transition: border-color var(--cq-d-fast) var(--cq-ease), background-color var(--cq-d-fast) var(--cq-ease), transform var(--cq-d-base) var(--cq-ease);
     }
@@ -528,10 +554,10 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
     .q-stat small { font: var(--cq-text-data); font-size: 9.5px; color: var(--cq-text-3); text-transform: uppercase; letter-spacing: .04em; }
     .q-chev { color: var(--cq-text-3); transition: transform var(--cq-d-fast) var(--cq-ease); }
     .q-item:hover .q-chev { transform: translateX(2px); color: var(--cq-text); }
-    .sev, .ver { font: var(--cq-text-data); font-size: 10px; font-weight: 700; letter-spacing: .04em; padding: 2px 7px; border-radius: 6px; }
+    .sev, .ver { font: var(--cq-text-data); font-size: 10px; font-weight: 700; letter-spacing: .04em; padding: 2px 7px; border-radius: var(--cq-r-chip); }
     .sev { color: var(--s); background: color-mix(in srgb, var(--s) 14%, transparent); }
     .ver { color: var(--v); border: 1px solid color-mix(in srgb, var(--v) 50%, transparent); }
-    .see-all { align-self: stretch; display: inline-flex; justify-content: center; align-items: center; gap: 6px; height: 36px; border-radius: 10px; border: 1px dashed var(--cq-border-strong); background: transparent; color: var(--cq-accent); font: var(--cq-text-small); font-weight: 700; cursor: pointer; transition: background-color var(--cq-d-fast) var(--cq-ease); }
+    .see-all { align-self: stretch; display: inline-flex; justify-content: center; align-items: center; gap: 6px; height: 36px; border-radius: var(--cq-r-chip); border: 1px dashed var(--cq-border-strong); background: transparent; color: var(--cq-accent); font: var(--cq-text-small); font-weight: 700; cursor: pointer; transition: background-color var(--cq-d-fast) var(--cq-ease); }
     .see-all:hover { background: var(--cq-accent-soft); }
     .see-all:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 2px; }
     .empty { font: var(--cq-text-small); color: var(--cq-text-3); text-align: center; padding: var(--cq-s4); }
@@ -544,7 +570,7 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
     .lg-d { font: var(--cq-text-small); color: var(--cq-text-2); }
     .feeds { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
     .feed-links { display: flex; flex-wrap: wrap; gap: 6px; }
-    .feed-links a { display: inline-flex; align-items: center; gap: 3px; font: var(--cq-text-data); color: var(--cq-text-2); text-decoration: none; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--cq-border); background: var(--cq-surface-2); transition: color var(--cq-d-fast) var(--cq-ease), border-color var(--cq-d-fast) var(--cq-ease); }
+    .feed-links a { display: inline-flex; align-items: center; gap: 3px; font: var(--cq-text-data); color: var(--cq-text-2); text-decoration: none; padding: 3px 8px; border-radius: var(--cq-r-pill); border: 1px solid var(--cq-border); background: var(--cq-surface-2); transition: color var(--cq-d-fast) var(--cq-ease), border-color var(--cq-d-fast) var(--cq-ease); }
     .feed-links a:hover { color: var(--cq-accent); border-color: var(--cq-accent); }
     .feed-links a:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 2px; }
 
@@ -553,7 +579,7 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
     .scrim.top { z-index: 10; }
     .ovl {
       position: absolute; z-index: 9; left: 50%; transform: translateX(-50%); width: min(980px, 100%); max-height: calc(100vh - 150px);
-      display: flex; flex-direction: column; border-radius: 16px; overflow: hidden;
+      display: flex; flex-direction: column; border-radius: var(--cq-r-inner); overflow: hidden;
       background: var(--cq-surface-solid); border: 1px solid var(--cq-border-strong); box-shadow: 0 30px 80px -24px rgba(0,0,0,.55);
       animation: ovl-in var(--cq-d-slow) var(--cq-ease) both;
     }
@@ -565,18 +591,18 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
     .o-title h4, .d-title { margin: 0; font: var(--cq-text-title); font-size: 15px; color: var(--cq-text); }
     .d-title { flex: 1; min-width: 200px; }
     .o-acts { display: flex; align-items: center; gap: 6px; }
-    .search { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--cq-border); background: var(--cq-surface-2); color: var(--cq-text-3); }
+    .search { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: var(--cq-r-pill); border: 1px solid var(--cq-border); background: var(--cq-surface-2); color: var(--cq-text-3); }
     .search:focus-within { outline: 2px solid var(--cq-accent); outline-offset: 2px; }
     .search input { border: 0; background: transparent; outline: none; color: var(--cq-text); font: var(--cq-text-small); width: min(260px, 46vw); }
     .clr { border: 0; background: transparent; color: var(--cq-text-3); cursor: pointer; display: inline-grid; place-items: center; }
     .vf { display: flex; gap: 6px; padding: 10px var(--cq-s4); border-bottom: 1px solid var(--cq-border); overflow-x: auto; }
-    .pill { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--cq-border); background: var(--cq-surface-2); color: var(--cq-text-2); font: var(--cq-text-label); letter-spacing: .05em; cursor: pointer; }
+    .pill { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: var(--cq-r-pill); border: 1px solid var(--cq-border); background: var(--cq-surface-2); color: var(--cq-text-2); font: var(--cq-text-label); letter-spacing: .05em; cursor: pointer; }
     .pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--v); }
-    .pill span { font-variant-numeric: tabular-nums; padding: 1px 6px; border-radius: 999px; background: var(--cq-surface-3); color: var(--cq-text); }
+    .pill span { font-variant-numeric: tabular-nums; padding: 1px 6px; border-radius: var(--cq-r-pill); background: var(--cq-surface-3); color: var(--cq-text); }
     .pill.on { border-color: var(--v); color: var(--cq-text); background: color-mix(in srgb, var(--v) 12%, transparent); }
     .pill:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 2px; }
     .o-body { flex: 1; overflow: auto; padding: var(--cq-s2) var(--cq-s4) var(--cq-s4); }
-    .trow { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px; border-radius: 10px; border: 1px solid var(--cq-border); background: var(--cq-surface-2); margin-top: 6px; text-align: left; color: var(--cq-text); font: inherit; cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 92px; transition: border-color var(--cq-d-fast) var(--cq-ease), background-color var(--cq-d-fast) var(--cq-ease); }
+    .trow { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px; border-radius: var(--cq-r-chip); border: 1px solid var(--cq-border); background: var(--cq-surface-2); margin-top: 6px; text-align: left; color: var(--cq-text); font: inherit; cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 92px; transition: border-color var(--cq-d-fast) var(--cq-ease), background-color var(--cq-d-fast) var(--cq-ease); }
     .trow:hover { border-color: var(--cq-border-strong); background: var(--cq-surface-3); }
     .trow:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 1px; }
     .trow.th { display: none; }
@@ -588,7 +614,7 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
     .tv { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
     .tv-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .cve { font: 700 12px var(--cq-font-mono); color: var(--cq-accent); }
-    .kev, .zd { font: var(--cq-text-data); font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: 5px; }
+    .kev, .zd { font: var(--cq-text-data); font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: var(--cq-r-chip); }
     .kev { color: var(--cq-critical); background: var(--cq-critical-soft); }
     .zd { color: var(--cq-text-inverse); background: var(--cq-critical); }
     .tv-title { font: var(--cq-text-small); font-weight: 600; }
@@ -603,60 +629,60 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
 
     .d-body { display: flex; flex-direction: column; gap: var(--cq-s3); padding-top: var(--cq-s3); }
     .d-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .chip-ae { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; font: var(--cq-text-data); font-weight: 700; letter-spacing: .04em; color: var(--cq-critical); background: var(--cq-critical-soft); }
+    .chip-ae { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: var(--cq-r-pill); font: var(--cq-text-data); font-weight: 700; letter-spacing: .04em; color: var(--cq-critical); background: var(--cq-critical-soft); }
     .chip-ae .cq-dot { background: var(--cq-critical); animation: cq-pulse 1.4s var(--cq-ease) infinite; }
-    .d-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: var(--cq-surface-2); border: 1px solid var(--cq-border); }
-    .d-tabs button { display: flex; align-items: center; gap: 8px; justify-content: center; text-align: left; min-height: 36px; padding: 6px 8px; border: 0; border-radius: 9px; background: transparent; color: var(--cq-text-3); font: var(--cq-text-label); font-size: 10.5px; letter-spacing: .05em; cursor: pointer; transition: all var(--cq-d-fast) var(--cq-ease); }
+    .d-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: var(--cq-r-inner); background: var(--cq-surface-2); border: 1px solid var(--cq-border); }
+    .d-tabs button { display: flex; align-items: center; gap: 8px; justify-content: center; text-align: left; min-height: 36px; padding: 6px 8px; border: 0; border-radius: var(--cq-r-chip); background: transparent; color: var(--cq-text-3); font: var(--cq-text-label); font-size: 10.5px; letter-spacing: .05em; cursor: pointer; transition: all var(--cq-d-fast) var(--cq-ease); }
     .d-tabs button:hover { color: var(--cq-text); }
     .d-tabs button.on { background: var(--cq-surface-solid); color: var(--cq-text); box-shadow: 0 1px 3px rgba(0,0,0,.18); }
     .d-tabs button:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 1px; }
-    .tk { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: var(--cq-accent-soft); color: var(--cq-accent); font-weight: 700; }
+    .tk { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: var(--cq-r-chip); background: var(--cq-accent-soft); color: var(--cq-accent); font-weight: 700; }
     .pane { display: flex; flex-direction: column; gap: var(--cq-s3); animation: cq-fade 300ms var(--cq-ease); }
     .row { display: flex; flex-direction: column; gap: 6px; }
     .desc { margin: 0; font: var(--cq-text-body); color: var(--cq-text); white-space: pre-line; }
     .desc.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .more { align-self: flex-start; border: 0; background: transparent; padding: 0; color: var(--cq-accent); font: var(--cq-text-small); font-weight: 700; cursor: pointer; }
     .more:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 2px; border-radius: 4px; }
-    .ai { margin: 0; display: flex; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--cq-accent-soft); font: var(--cq-text-body); color: var(--cq-text); }
+    .ai { margin: 0; display: flex; gap: 8px; padding: 10px 12px; border-radius: var(--cq-r-chip); background: var(--cq-accent-soft); font: var(--cq-text-body); color: var(--cq-text); }
     .ai cq-icon { color: var(--cq-accent); margin-top: 2px; }
     .meta { display: flex; flex-direction: column; gap: 8px; }
     .meta-row { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px; align-items: baseline; }
     .meta-l { font: var(--cq-text-label); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--cq-text-3); }
     .pills-c { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-    .mp { font: var(--cq-text-data); padding: 3px 8px; border-radius: 999px; border: 1px solid var(--cq-border); background: var(--cq-surface-2); color: var(--cq-text); }
+    .mp { font: var(--cq-text-data); padding: 3px 8px; border-radius: var(--cq-r-pill); border: 1px solid var(--cq-border); background: var(--cq-surface-2); color: var(--cq-text); }
     .mp.campaigns { border-color: color-mix(in srgb, var(--cq-accent) 40%, transparent); }
     .mp.actors { border-color: color-mix(in srgb, var(--cq-high) 45%, transparent); }
     .mp.malware { border-color: color-mix(in srgb, var(--cq-critical) 45%, transparent); }
     .none { font: var(--cq-text-small); color: var(--cq-text-3); }
     .mitre { display: flex; flex-direction: column; gap: 8px; }
     .mitre-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
-    .mc { display: flex; flex-direction: column; gap: 3px; padding: 10px; border-radius: 10px; border: 1px solid var(--cq-border); background: var(--cq-surface-2); }
+    .mc { display: flex; flex-direction: column; gap: 3px; padding: 10px; border-radius: var(--cq-r-chip); border: 1px solid var(--cq-border); background: var(--cq-surface-2); }
     .mc-t { font: var(--cq-text-data); font-size: 10px; color: var(--cq-text-3); }
     .mc-id { font: 700 13px var(--cq-font-mono); color: var(--cq-accent); }
     .mc-n { font: var(--cq-text-small); color: var(--cq-text); }
     .axes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cq-s3); }
     @container w2 (min-width: 720px) { .axes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    .axis { padding: var(--cq-s3); border-radius: 12px; border: 1px solid var(--cq-border); background: var(--cq-surface-2); display: flex; flex-direction: column; gap: 10px; }
+    .axis { padding: var(--cq-s3); border-radius: var(--cq-r-inner); border: 1px solid var(--cq-border); background: var(--cq-surface-2); display: flex; flex-direction: column; gap: 10px; }
     .ax-h { display: flex; justify-content: space-between; gap: 8px; font: var(--cq-text-small); font-weight: 600; color: var(--cq-text); }
     .ax-h b { font: 700 12px var(--cq-font-mono); text-transform: uppercase; letter-spacing: .05em; }
-    .meter { height: 8px; border-radius: 999px; background: var(--cq-surface-3); overflow: hidden; }
+    .meter { height: 8px; border-radius: var(--cq-r-pill); background: var(--cq-surface-3); overflow: hidden; }
     .fill { height: 100%; border-radius: inherit; animation: m-in var(--cq-d-draw) var(--cq-ease) both; transition: width var(--cq-d-slow) var(--cq-ease); }
     .fm { background: linear-gradient(90deg, var(--cq-good), var(--cq-critical)); }
     .fe { background: linear-gradient(90deg, var(--cq-good), var(--cq-high)); }
     @keyframes m-in { from { width: 0; } }
     .evs { display: flex; flex-wrap: wrap; gap: 6px; }
-    .ev { font: var(--cq-text-data); font-size: 10.5px; padding: 3px 8px; border-radius: 6px; border: 1px dashed var(--cq-border-strong); color: var(--cq-text-3); }
+    .ev { font: var(--cq-text-data); font-size: 10.5px; padding: 3px 8px; border-radius: var(--cq-r-chip); border: 1px dashed var(--cq-border-strong); color: var(--cq-text-3); }
     .ev.st-r { color: var(--cq-critical); background: var(--cq-critical-soft); border: 1px solid color-mix(in srgb, var(--cq-critical) 40%, transparent); }
     .ev.st-w { color: var(--cq-high); background: color-mix(in srgb, var(--cq-high) 12%, transparent); border: 1px solid color-mix(in srgb, var(--cq-high) 40%, transparent); }
     .ev.st-g { color: var(--cq-good); background: var(--cq-good-soft); border: 1px solid color-mix(in srgb, var(--cq-good) 40%, transparent); }
     .ev.st-on { color: var(--cq-accent-2); background: color-mix(in srgb, var(--cq-accent-2) 10%, transparent); border: 1px solid color-mix(in srgb, var(--cq-accent-2) 35%, transparent); }
     .rungs { gap: 8px; }
-    .rung { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 10px 12px; align-items: center; padding: 12px; border-radius: 12px; border: 1px solid var(--cq-border); background: var(--cq-surface-2); animation: cq-rise 400ms var(--cq-ease) both; animation-delay: calc(var(--i) * 70ms); }
+    .rung { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 10px 12px; align-items: center; padding: 12px; border-radius: var(--cq-r-inner); border: 1px solid var(--cq-border); background: var(--cq-surface-2); animation: cq-rise 400ms var(--cq-ease) both; animation-delay: calc(var(--i) * 70ms); }
     @container w2 (min-width: 600px) { .rung { grid-template-columns: 32px minmax(0, 1fr) auto; } }
     .rn { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--r) 45%, transparent); color: var(--r); font: 700 14px var(--cq-font-mono); }
     .rd h6 { margin: 0; font: var(--cq-text-title); color: var(--cq-text); }
     .rd p { margin: 3px 0 0; font: var(--cq-text-small); color: var(--cq-text-2); }
-    .rb { justify-self: start; grid-column: 2; font: var(--cq-text-data); font-weight: 700; padding: 5px 10px; border-radius: 8px; color: var(--r); background: color-mix(in srgb, var(--r) 12%, transparent); border: 1px solid color-mix(in srgb, var(--r) 40%, transparent); white-space: nowrap; }
+    .rb { justify-self: start; grid-column: 2; font: var(--cq-text-data); font-weight: 700; padding: 5px 10px; border-radius: var(--cq-r-chip); color: var(--r); background: color-mix(in srgb, var(--r) 12%, transparent); border: 1px solid color-mix(in srgb, var(--r) 40%, transparent); white-space: nowrap; }
     @container w2 (min-width: 600px) { .rb { grid-column: auto; justify-self: end; } }
     .d-foot { padding: 10px var(--cq-s4); border-top: 1px solid var(--cq-border); font: var(--cq-text-data); color: var(--cq-text-3); }
   `],
@@ -674,9 +700,17 @@ export class ThreatRadarComponent {
   ];
   protected readonly hitlistCount = DEFAULT_HITLIST_DATA.items.length || 7;
 
+  /**
+   * 'all' = whole widget; 'header' = scope + active targets / defence domains / critical audit gaps;
+   * 'matrix' = Categorisation · Match × Exposure; 'top10' = the top 10 priority queue (with dossier and catalogue).
+   */
+  @Input() part: 'all' | 'header' | 'matrix' | 'top10' = 'all';
+  /* Scope lives in LiveThreatLinks so the header's picker drives the matrix and catalogue widgets. */
+  private readonly links = inject(LiveThreatLinks);
+
   protected readonly mainView = signal<'board' | 'hitlist'>('board');
-  protected readonly selectedDomain = signal('ALL');
-  protected readonly selectedTech = signal('ALL');
+  protected readonly selectedDomain = computed(() => this.links.domain() || 'ALL');
+  protected readonly selectedTech = computed(() => this.links.tech() || 'ALL');
   protected readonly hovered = signal<ThreatItem | null>(null);
   protected readonly selected = signal<ThreatItem | null>(null);
   protected readonly modalTab = signal<'A' | 'B' | 'C'>('A');
@@ -783,8 +817,8 @@ export class ThreatRadarComponent {
 
   /* ---- scope ---- */
   protected onScopeChanged(scope: BScope): void {
-    this.selectedDomain.set(scope.domain || 'ALL');
-    this.selectedTech.set(scope.tech || 'ALL');
+    this.links.domain.set(scope.domain || '');
+    this.links.tech.set(scope.tech || '');
   }
   /** Legacy scopedCandidateThreats: client-side filter by tech, else by domain. */
   protected readonly scoped = computed(() => {

@@ -1,49 +1,40 @@
-# CyQ widget review
+# CyQ Dashboard
 
-A single page for reviewing the redesigned CyQ widgets with the client. For every widget in the client's widget sheet (`CyQ Dashboard WIDGETS.xlsx`, "Final Selection"), it shows:
+The CyQ widget dashboard: every widget the client selected, as its own placeable widget, in the
+portal's dark look. Users either browse the widget dashboard or build their own on a drag-and-drop
+canvas.
 
-- **Left:** the old (current, dark) widget.
-- **Right:** the design selected for it in the sheet.
-
-The sheet sets each widget's name, widget ID (e.g. `CyQ-3R-1-OS`) and final selection. The selection deck (`CYQ_WIdgets.pptx`) gives the picture of each design: **Deck slide N** opens it (`src/assets/deck/sNN.jpg`).
-
-Every widget is the real, interactive Angular component with the real data. They are copied unchanged from `cyq-widgets-redesign-main` (old widgets, Dashboard 1/2/3); none of them are screenshots. The sheet's D1 / D2 / D3 are the deck's labels: D1 = Dashboard 1 (`src/app/dashboard/`), D2 = Dashboard 2 (`dashboard-2/`), D3 = Dashboard 3 (`dashboard-3/`).
-
-## How the right-hand panel is chosen
-
-| Sheet selection | Right panel |
-| --- | --- |
-| One new design (D1, D2 or D3) | That design. |
-| Old design | Default tab: **Dark design · new style** (the D2 version of the same layout, light by default). Second tab: **Dark design · as selected**. A banner says the dark one was chosen. |
-| Two designs (e.g. "OLD D / D3") | A tab for each, new design first. When the pair is Old + D2, the D2 tab stands in for the new-style copy. |
-| No selection (only Risk × effort) | Tabs for the options on the slide (D2 first). |
-
-Decisions where the sheet needed interpreting (agreed 2026-11-25):
-- **Remediation Planner · Benchmark vs custom** says D1, but only the old and D2 versions exist: shown as **D2**.
-- **Live threats · Hit list** says D3: shown as D3's highest-priority CVE list.
-- **Cost of Doing Nothing · Trajectory** asks for D3's top band and graph with the old/D2 options: shown as **D3 and D2 tabs** with a note; no combined widget is built.
-
-Some widgets have no slide in the deck (the Hit List view and the Priority view switch); their sidebar number shows "–". When a slide shows only one panel or tab of a bigger widget, the panes open the whole widget, click that tab and scroll to that panel.
-
-The **Light / Dark** switch in the right pane's header shows the new designs in either theme; the choice is kept as you move between widgets. It is hidden on **Dark design · as selected**, which is always the current dark widget.
-
-Sidebar dots: green = selected, amber = dark design selected, purple = two selected, dashed = not selected yet. Click the legend to filter. Search also matches widget IDs. `j` / `k` move to the next / previous widget. Links are shareable (`?w=<id>`).
-
-## Where things live
-
-- `src/app/compare/compare.catalog.ts`: every widget from the sheet (name, ID, selection, deck slide) and which component renders each design. **Edit this to change a selection.**
-- `src/app/compare/compare.model.ts`: the rules in the table above.
-- `src/app/compare/widget-stage.component.ts`: renders one design in its theme, fits wide widgets to the pane, and jumps to the focused tab or panel.
-- `src/app/compare/compare-page.component.ts`: sidebar, split view and deck-slide viewer.
-- `src/components/widgets/`: old widgets. `src/app/dashboard*/`: options D1, D2 and D3 (these files are copied from the main repo and left unchanged).
+- **Widgets:** one per row of the client's widget sheet (`CyQ Dashboard WIDGETS.xlsx`, "Final Selection"),
+  named and coded as in the sheet (e.g. `CyQ-3R-1-OS`). Each renders the design the client selected
+  for that row. Per the client meeting, a selection fixes the data representation, not the colours or
+  fonts; the look follows the portal design (Figma "cyq ui design").
+- **Linked widgets:** where the sheet says a widget "changes based on" another (pick an R → the
+  sunburst updates → pick a technology → the battery updates), they share state, wherever they sit.
+- **Widget dashboard (`/`):** the old dashboard's flow: search, filter by lens, pick a widget group and
+  see it full width, or show all.
+- **My dashboard (`/builder`):** a 12-column graph-sheet canvas. Drag widgets in from the library (or
+  press Add), move them by the header, resize from the corner. The layout is kept in the browser.
 
 ## Run
 
 ```bash
 npm install --legacy-peer-deps
-npx ng serve --port 4210
+npx ng serve --port 4220
 ```
 
-## Deploy (Vercel)
+Build: `npm run build` (output `dist/cyq-portal/browser`).
 
-`vercel.json` is already set: build `npm run build`, output `dist/cyq-portal/browser`, SPA rewrites.
+## Where things live
+
+- `src/app/widgets/registry/`: every widget (id, sheet code, name, size, component). `index.ts` merges the groups.
+- `src/app/widgets/links/`: shared state for linked widgets.
+- `src/app/widgets/widget-card.component.ts`: the panel around each widget.
+- `src/app/pages/`: widget dashboard, builder (`builder-layout.ts` has the grid maths), single-widget preview.
+- `src/app/dashboard*/`, `src/components/widgets/`: the widget implementations (D1, D2, D3 and the original widgets).
+- `src/styles/cyq-design-system.css`: tokens. Dark is the default; light comes next.
+- `docs/WIDGET_BUILD.md`: how to add or change a widget.
+
+## Status
+
+- Dark mode first. Light mode (dashboard, audit portal, login) comes after.
+- Data is the bundled snapshot (`src/assets/mock-executive-data.json`); no backend.

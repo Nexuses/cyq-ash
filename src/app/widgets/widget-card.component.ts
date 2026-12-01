@@ -13,6 +13,7 @@ import { WidgetDef } from './widget.model';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgComponentOutlet, CyqIconComponent],
+  host: { '[class.is-fill]': 'fill' },
   template: `
     <article class="panel" [class.fill]="fill">
       <header class="head" [class.drag-handle]="draggable">
@@ -35,6 +36,7 @@ import { WidgetDef } from './widget.model';
   `,
   styles: [`
     :host { display: block; min-width: 0; container: wcard / inline-size; }
+    :host(.is-fill) { height: 100%; }
     .panel {
       position: relative; display: flex; flex-direction: column; min-width: 0;
       background: var(--cq-surface-solid); border: 1px solid var(--cq-border);

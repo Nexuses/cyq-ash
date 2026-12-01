@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
 import { CountUpDirective } from '../../../ui/interaction.directives';
 import { C_BASE, C_TBAR_STYLES, C_TIP, CTippable } from './c-shared';
@@ -29,6 +29,8 @@ const ENG_ICON: Record<string, string> = { Firewall: 'shield', 'Web-Filtering': 
 /** Shared "By engine" panel + resourcing helpers. */
 abstract class PlanCardBase extends CTippable {
   protected abstract readonly s: Tranche;
+  /** Which sheet row to show; 'all' = the whole card. Set per subclass. */
+  abstract part: string;
   protected openEngine: string | null = null;
   protected engines: Group[] = [];
   protected max = 1;
@@ -45,7 +47,7 @@ abstract class PlanCardBase extends CTippable {
 
 const RES_BLOCK = `
   <div class="pcres well">
-    <div class="eyebrow">{{ resTitle }}</div>
+    @if (part === 'all') { <div class="eyebrow">{{ resTitle }}</div> }
     <div class="tbar" (pointerleave)="hide()">
       <span class="seg-l1" [style.flex]="s.l1 || 0" (pointermove)="show($event, 'L1', s.l1 + ' man-days')"></span>
       <span class="seg-l2" [style.flex]="s.l2 || 0" (pointermove)="show($event, 'L2', s.l2 + ' man-days')"></span>
@@ -60,7 +62,7 @@ const RES_BLOCK = `
 
 const ENGINE_PANEL = `
   <section class="vpanel well">
-    <div class="vph eyebrow">By engine</div>
+    @if (part === 'all') { <div class="vph eyebrow">By engine</div> }
     <div class="vhdr"><span>capability</span><span>risk cut</span><span>gaps</span></div>
     @for (g of engines; track g.key) {
       <div class="vitem" [class.open]="openEngine === g.key">
@@ -112,7 +114,7 @@ const CARD_STYLES = C_BASE + C_TBAR_STYLES + `
   .vhdr, .vrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(56px, 34%) 40px 34px; align-items: center; gap: 8px; }
   .vhdr { font: var(--cq-text-label); font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--cq-text-3); padding: 0 6px 4px; }
   .vhdr span:nth-child(3), .vhdr span:nth-child(4) { text-align: right; }
-  .vrow { width: 100%; min-height: 34px; padding: 4px 6px; border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; text-align: left;
+  .vrow { width: 100%; min-height: 34px; padding: 4px 6px; border: 0; border-radius: var(--cq-r-chip); background: transparent; color: inherit; cursor: pointer; text-align: left;
     transition: background-color var(--cq-d-fast) var(--cq-ease); }
   .vrow:hover, .open > .vrow { background: var(--cq-surface-3); }
   .vk { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font: var(--cq-text-small); font-weight: 600; color: var(--cq-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -121,16 +123,16 @@ const CARD_STYLES = C_BASE + C_TBAR_STYLES + `
   .vbar > span { display: block; height: 100%; border-radius: 4px; background: var(--cq-good); transform-origin: left; animation: c-grow-x var(--cq-d-draw) var(--cq-ease) both; }
   .vv { text-align: right; font: var(--cq-text-data); font-weight: 700; color: var(--cq-text); }
   .vg { text-align: right; font: var(--cq-text-data); color: var(--cq-text-3); }
-  .sheet { margin: 6px 0 8px; padding: var(--cq-s3); border-radius: 10px; background: var(--cq-surface-solid); border: 1px solid var(--cq-border); animation: cq-rise 300ms var(--cq-ease) both; }
+  .sheet { margin: 6px 0 8px; padding: var(--cq-s3); border-radius: var(--cq-r-chip); background: var(--cq-surface-solid); border: 1px solid var(--cq-border); animation: cq-rise 300ms var(--cq-ease) both; }
   .sh-head { display: flex; align-items: center; gap: 6px; font: var(--cq-text-title); margin-bottom: 6px; }
   .sh-head cq-icon { color: var(--cq-good); }
   .gaps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; max-height: 320px; overflow: auto; overscroll-behavior: contain; }
-  .qgap { display: flex; gap: 8px; padding: 8px; border-radius: 8px; background: var(--cq-surface-2); }
-  .qeng { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 8px; background: var(--cq-accent-soft); color: var(--cq-accent); }
+  .qgap { display: flex; gap: 8px; padding: 8px; border-radius: var(--cq-r-chip); background: var(--cq-surface-2); }
+  .qeng { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: var(--cq-r-chip); background: var(--cq-accent-soft); color: var(--cq-accent); }
   .qt { min-width: 0; }
   .qtop { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: var(--cq-text-small); }
   .qtop b { font-weight: 700; }
-  .cut, .age { font: var(--cq-text-label); font-size: 9.5px; letter-spacing: .04em; padding: 2px 6px; border-radius: 5px; }
+  .cut, .age { font: var(--cq-text-label); font-size: 9.5px; letter-spacing: .04em; padding: 2px 6px; border-radius: var(--cq-r-chip); }
   .cut { color: var(--cq-low); background: color-mix(in oklab, var(--cq-low) 14%, transparent); }
   .age { --a: var(--cq-medium); color: var(--a); background: color-mix(in oklab, var(--a) 14%, transparent); }
   .age[data-age="Recurring"] { --a: var(--cq-high); }
@@ -148,14 +150,16 @@ const CARD_STYLES = C_BASE + C_TBAR_STYLES + `
   imports: [CyqIconComponent, CountUpDirective],
   template: `
     <div class="pcard">
+      @if (part === 'all' || part === 'md') {
       <div class="pcbig"><span class="cq-metric num" [cqCountUp]="s.md || 0"></span><span class="pcu">man-days · existing team</span></div>
       <div class="pctags">
         <span class="cq-chip chip-good">cuts {{ s.riskpct || 0 }}% of open risk</span>
         <span class="cq-chip chip-accent">{{ s.gaps || 0 }} gaps addressed</span>
       </div>
-      ${RES_BLOCK}
-      @if (top3.length) {
-        <div class="eyebrow sub">Top 3 by risk addressed</div>
+      }
+      @if (part === 'all' || part === 'res') { ${RES_BLOCK} }
+      @if (top3.length && (part === 'all' || part === 'top3')) {
+        @if (part === 'all') { <div class="eyebrow sub">Top 3 by risk addressed</div> }
         <ul class="items">
           @for (g of top3; track $index) {
             <li class="bitem">
@@ -165,13 +169,15 @@ const CARD_STYLES = C_BASE + C_TBAR_STYLES + `
           }
         </ul>
       }
-      ${ENGINE_PANEL}
+      @if (part === 'all' || part === 'engine') { ${ENGINE_PANEL} }
     </div>
     ${C_TIP}
   `,
   styles: [CARD_STYLES],
 })
 export class C2V60CanDoNowComponent extends PlanCardBase {
+  /** md = headline man-days · res = L1/L2/L3 resourcing · top3 = top 3 by risk addressed · engine = by engine. */
+  @Input() override part: 'all' | 'md' | 'res' | 'top3' | 'engine' = 'all';
   protected override readonly s = DATA.now;
   protected readonly resTitle = 'Resourcing (man-days)';
   protected readonly sheetHead = 'existing resources';
@@ -190,6 +196,7 @@ export class C2V60CanDoNowComponent extends PlanCardBase {
   imports: [CyqIconComponent, CountUpDirective],
   template: `
     <div class="pcard bud">
+      @if (part === 'all' || part === 'cor') {
       <div class="pcbig"><span class="cq-metric">cuts a further <span class="num" [cqCountUp]="s.riskpct || 0"></span>%</span><span class="pcu">of open risk</span></div>
       <div class="pctags">
         <span class="cq-chip chip-bad">{{ s.gaps || 0 }} gaps</span>
@@ -197,9 +204,10 @@ export class C2V60CanDoNowComponent extends PlanCardBase {
         <span class="cq-chip chip-bad">{{ k(s.opex) }} Opex</span>
         <span class="cq-chip chip-bad">{{ k(s.capex) }} Capex</span>
       </div>
-      ${RES_BLOCK}
-      @if (items.length) {
-        <div class="eyebrow sub">Why these need budget</div>
+      }
+      @if (part === 'all' || part === 'res') { ${RES_BLOCK} }
+      @if (items.length && (part === 'all' || part === 'why')) {
+        @if (part === 'all') { <div class="eyebrow sub">Why these need budget</div> }
         <ul class="items">
           @for (it of items; track it.name; let i = $index) {
             <li class="bitem btn" [class.open]="openItem === i">
@@ -228,7 +236,7 @@ export class C2V60CanDoNowComponent extends PlanCardBase {
           }
         </ul>
       }
-      ${ENGINE_PANEL}
+      @if (part === 'all' || part === 'engine') { ${ENGINE_PANEL} }
     </div>
     ${C_TIP}
   `,
@@ -250,6 +258,8 @@ export class C2V60CanDoNowComponent extends PlanCardBase {
   `],
 })
 export class C2V60NeedsBudgetComponent extends PlanCardBase {
+  /** cor = budget headline (cuts a further X%) · res = resource needed · why = why these need budget · engine = by engine. */
+  @Input() override part: 'all' | 'cor' | 'res' | 'why' | 'engine' = 'all';
   protected override readonly s = DATA.budget;
   protected readonly resTitle = 'Resourcing needed (man-days)';
   protected readonly sheetHead = 'needs budget';

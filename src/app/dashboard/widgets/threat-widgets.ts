@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, computed, inject, signal } from '@angular/core';
 import { CyqIconComponent } from '../../ui/cyq-icon.component';
 import { CountUpDirective, SpotlightDirective } from '../../ui/interaction.directives';
 import { DashboardDataService, Threat, Verdict } from '../../core/dashboard-data.service';
@@ -130,7 +130,8 @@ export class LiveThreatsComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CyqIconComponent, CountUpDirective, SpotlightDirective],
   template: `
-    <article class="cq-card cq-anim-host funnel-card" cqSpotlight>
+    <article class="cq-card cq-anim-host funnel-card" [class.bare]="bare" cqSpotlight>
+      @if (!bare) {
       <header class="cq-card-head">
         <span class="cq-icon-chip"><cq-icon name="funnel" [size]="16" [loop]="true" /></span>
         <div>
@@ -140,6 +141,7 @@ export class LiveThreatsComponent {
         <span class="cq-spacer"></span>
         <span class="cq-chip">Enterprise</span>
       </header>
+      }
 
       <div class="stats">
         @for (s of stages; track s.key; let i = $index) {
@@ -180,8 +182,12 @@ export class LiveThreatsComponent {
   styles: [`
     :host { display: block; height: 100%; }
     .funnel-card { height: 100%; display: flex; flex-direction: column; }
+    /* bare: no card chrome or title (the host already frames it) */
+    .funnel-card.bare { padding: 0; background: transparent; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .funnel-card.bare::before, .funnel-card.bare::after { display: none; }
+    @container w2 (max-width: 520px) { .bare .stats { grid-template-columns: repeat(2, 1fr); } .bare .name { display: none; } .bare .flow { min-height: 150px; } }
     .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--cq-s2); }
-    .stat { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 12px; border: 1px solid transparent; background: transparent; text-align: left; cursor: default; transition: background-color var(--cq-d-fast) var(--cq-ease), border-color var(--cq-d-fast) var(--cq-ease); }
+    .stat { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: var(--cq-r-inner); border: 1px solid transparent; background: transparent; text-align: left; cursor: default; transition: background-color var(--cq-d-fast) var(--cq-ease), border-color var(--cq-d-fast) var(--cq-ease); }
     .stat.is-active { background: var(--cq-surface-2); border-color: var(--cq-border); }
     .stat:focus-visible { outline: 2px solid var(--cq-accent); }
     .kept { font: var(--cq-text-data); color: var(--cq-good); }
@@ -195,7 +201,7 @@ export class LiveThreatsComponent {
     @keyframes sweep { 0% { transform: translateX(0); opacity: 0; } 15% { opacity: .35; } 60% { opacity: .15; } 100% { transform: translateX(1100px); opacity: 0; } }
     .marker { position: absolute; top: 0; bottom: 0; width: 0; display: flex; flex-direction: column; align-items: center; }
     .line { flex: 1; width: 1px; background: linear-gradient(var(--cq-border-strong), transparent 50%, var(--cq-border-strong)); transition: background var(--cq-d-fast) var(--cq-ease); }
-    .pill { position: relative; z-index: 1; padding: 5px 10px; border-radius: 999px; font: 600 11px/1 var(--cq-font-mono); background: var(--cq-surface-solid); color: var(--cq-text); border: 1px solid var(--cq-border-strong); white-space: nowrap; transition: transform var(--cq-d-base) var(--cq-ease-spring); }
+    .pill { position: relative; z-index: 1; padding: 5px 10px; border-radius: var(--cq-r-pill); font: 600 11px/1 var(--cq-font-mono); background: var(--cq-surface-solid); color: var(--cq-text); border: 1px solid var(--cq-border-strong); white-space: nowrap; transition: transform var(--cq-d-base) var(--cq-ease-spring); }
     .name { font: var(--cq-text-data); color: var(--cq-text-3); white-space: nowrap; padding-top: 6px; }
     .marker.is-active .pill { transform: scale(1.1); border-color: var(--cq-accent); box-shadow: 0 0 20px -4px var(--cq-accent); }
     .marker.is-active .line { background: var(--cq-accent); }
@@ -209,6 +215,8 @@ export class LiveThreatsComponent {
   `],
 })
 export class ThreatFunnelComponent {
+  /** Drop the card chrome and title (when placed inside another card). Default keeps today's look. */
+  @Input() bare = false;
   private readonly data = inject(DashboardDataService);
   protected readonly hover = signal(-1);
   protected readonly stages = this.data.funnel.map((s, i, arr) => ({

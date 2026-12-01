@@ -1,25 +1,32 @@
-import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, Input, OnDestroy, inject, signal } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
 import { BlockSourceItem, DEFAULT_HITLIST_DATA, HitListItem, HitListPayload } from '../../../../components/widgets/hitlist-data';
+import { LiveThreatLinks } from '../../../widgets/links/live-threats.links';
 
 /* Hit List view, ported 1:1 from legacy threat-radar-widget.component.ts (Hit List methods + template). */
 
-type HV = 'ACT' | 'ATTEND' | 'MONITOR' | 'WATCH' | 'TRACK';
+export type HV = 'ACT' | 'ATTEND' | 'MONITOR' | 'WATCH' | 'TRACK';
 type IocRow = { ioc: string; type: string; mal: string; src: string };
 
 /** Legacy hit-list verdict colours (#e0463f / #e8802f / #c99a2f / #2f9e8b / #6b7891) → tokens. */
-const HV_COLOR: Record<string, string> = {
+export const HV_COLOR: Record<string, string> = {
   ACT: 'var(--cq-critical)', ATTEND: 'var(--cq-high)', MONITOR: 'var(--cq-medium)', WATCH: 'var(--cq-accent-2)', TRACK: 'var(--cq-text-3)',
 };
-const HV_LABEL: Record<string, string> = { ACT: 'ACT NOW', ATTEND: 'ATTEND', MONITOR: 'MONITOR', WATCH: 'WATCH', TRACK: 'TRACK' };
-const HV_ACTION: Record<string, string> = {
+export const HV_LABEL: Record<string, string> = { ACT: 'ACT NOW', ATTEND: 'ATTEND', MONITOR: 'MONITOR', WATCH: 'WATCH', TRACK: 'TRACK' };
+export const HV_ACTION: Record<string, string> = {
   ACT: 'Act immediately — patch & block today',
   ATTEND: 'You are exposed — harden the gap & block',
   MONITOR: 'Possible exposure — verify, then act',
   WATCH: 'Relevant to your sector — keep watch',
   TRACK: 'Informational — track only',
 };
+
+/** Hit-list rung → action bucket (legacy verdictOf). Shared with the Hit list widget so counts match. */
+export function hitVerdict(rung: number): HV {
+  const r2v: Record<number, HV> = { 1: 'ACT', 2: 'ACT', 3: 'ATTEND', 4: 'ATTEND', 5: 'MONITOR', 6: 'WATCH', 7: 'TRACK' };
+  return r2v[rung] || 'TRACK';
+}
 
 @Component({
   selector: 'cq-b-hitlist',
@@ -29,7 +36,7 @@ const HV_ACTION: Record<string, string> = {
   template: `
     <div class="hl">
       <!-- Verdict tiles + global exporters -->
-      <div class="band">
+      <div class="band" [class.solo]="part === 'buckets'">
         <div class="tiles">
           @for (v of order; track v; let i = $index) {
             <button type="button" class="tile cq-anim-host" [class.off]="group(v).length === 0" [class.on]="filter() === v" [style.--rc]="color(v)" [style.--i]="i"
@@ -38,6 +45,7 @@ const HV_ACTION: Record<string, string> = {
             </button>
           }
         </div>
+        @if (part === 'all') {
         <div class="gact">
           <button type="button" class="cq-btn cq-anim-host" (click)="copyAllIocs()" title="Copy all IOCs">
             <svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="11.5" height="11.5" rx="2.2"/><path d="M15 9V5.5A2 2 0 0 0 13 3.5H5.5a2 2 0 0 0-2 2V13a2 2 0 0 0 2 2H9"/></svg>Copy
@@ -67,8 +75,17 @@ const HV_ACTION: Record<string, string> = {
             }
           </div>
         </div>
+        }
       </div>
 
+      @if (part === 'buckets') {
+        <p class="bhint">
+          @if (filter() === 'ALL') { Pick a bucket to filter the hit list. <b>{{ data.items.length }}</b> threats in all. }
+          @else { <span class="bv" [style.--rc]="color(filter())">{{ label(filter()) }}</span> {{ action(filter()) }} · <button type="button" class="clear" (click)="setFilter('ALL')">Show all</button> }
+        </p>
+      }
+
+      @if (part === 'all') {
       <!-- Verdict filter pills -->
       <div class="pills" role="tablist" aria-label="Verdict filter">
         <button type="button" role="tab" class="pill" [class.on]="filter() === 'ALL'" [attr.aria-selected]="filter() === 'ALL'" (click)="setFilter('ALL')" style="--rc: var(--cq-accent)">
@@ -237,6 +254,8 @@ const HV_ACTION: Record<string, string> = {
         </div>
       }
 
+      }
+
       <div class="toast-wrap" aria-live="polite"><div class="toast" [class.show]="toastOn()">{{ toastMsg() }}</div></div>
     </div>
   `,
@@ -257,6 +276,12 @@ const HV_ACTION: Record<string, string> = {
       animation: cq-rise 450ms var(--cq-ease) both; animation-delay: calc(var(--i) * 50ms);
       transition: transform var(--cq-d-base) var(--cq-ease), border-color var(--cq-d-base) var(--cq-ease), background-color var(--cq-d-base) var(--cq-ease);
     }
+    .band.solo .tiles { flex: 1 1 100%; }
+    .bhint { margin: 0; font: var(--cq-text-small); color: var(--cq-text-2); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .bhint b { color: var(--cq-text); font-variant-numeric: tabular-nums; }
+    .bv { font: var(--cq-text-label); letter-spacing: .08em; color: var(--rc); padding: 2px 8px; border: 1px solid color-mix(in srgb, var(--rc) 50%, transparent); border-radius: var(--cq-r-pill); }
+    .clear { border: 0; background: transparent; padding: 0; color: var(--cq-accent); font: var(--cq-text-small); font-weight: 700; cursor: pointer; }
+    .clear:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 2px; }
     .tile b { font: var(--cq-text-metric-sm); color: var(--rc); font-variant-numeric: tabular-nums; }
     .tile span { font: var(--cq-text-label); letter-spacing: .06em; color: var(--cq-text-2); }
     .tile:hover { transform: translateY(-1px); border-color: var(--rc); }
@@ -265,15 +290,15 @@ const HV_ACTION: Record<string, string> = {
     .tile:focus-visible { outline: 2px solid var(--rc); outline-offset: 2px; }
     .gact { display: flex; flex-wrap: wrap; gap: 6px; }
     .rel { position: relative; display: inline-flex; }
-    .pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 12; min-width: 220px; padding: 6px; border-radius: 12px; background: var(--cq-surface-solid); border: 1px solid var(--cq-border-strong); box-shadow: 0 18px 40px -16px rgba(0,0,0,.5); display: flex; flex-direction: column; animation: cq-rise 200ms var(--cq-ease) both; }
+    .pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 12; min-width: 220px; padding: 6px; border-radius: var(--cq-r-inner); background: var(--cq-surface-solid); border: 1px solid var(--cq-border-strong); box-shadow: 0 18px 40px -16px rgba(0,0,0,.5); display: flex; flex-direction: column; animation: cq-rise 200ms var(--cq-ease) both; }
     .pop-h { font: var(--cq-text-label); letter-spacing: .08em; text-transform: uppercase; color: var(--cq-text-3); padding: 6px 8px; }
-    .pop button { border: 0; background: transparent; text-align: left; padding: 8px; border-radius: 8px; font: var(--cq-text-small); color: var(--cq-text); cursor: pointer; }
+    .pop button { border: 0; background: transparent; text-align: left; padding: 8px; border-radius: var(--cq-r-chip); font: var(--cq-text-small); color: var(--cq-text); cursor: pointer; }
     .pop button:hover, .pop button:focus-visible { background: var(--cq-surface-3); outline: none; }
 
     .pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
     .pill { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: var(--cq-r-pill); border: 1px solid var(--cq-border); background: var(--cq-surface-2); color: var(--cq-text-2); font: var(--cq-text-label); letter-spacing: .05em; cursor: pointer; transition: all var(--cq-d-fast) var(--cq-ease); }
     .pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--rc); }
-    .pill .cnt { font-variant-numeric: tabular-nums; padding: 1px 6px; border-radius: 999px; background: var(--cq-surface-3); color: var(--cq-text); }
+    .pill .cnt { font-variant-numeric: tabular-nums; padding: 1px 6px; border-radius: var(--cq-r-pill); background: var(--cq-surface-3); color: var(--cq-text); }
     .pill:hover { color: var(--cq-text); border-color: var(--cq-border-strong); }
     .pill.on { color: var(--cq-text); border-color: var(--rc); background: color-mix(in srgb, var(--rc) 12%, transparent); }
     .pill:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 2px; }
@@ -291,7 +316,7 @@ const HV_ACTION: Record<string, string> = {
     .card.done { opacity: .55; }
     .card.done::before { background: var(--cq-text-3); }
     .strip { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px 10px 16px; background: color-mix(in srgb, var(--rc) 8%, transparent); border-bottom: 1px solid var(--cq-border); }
-    .vpill { font: var(--cq-text-label); letter-spacing: .08em; color: var(--rc); padding: 3px 9px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--rc) 50%, transparent); }
+    .vpill { font: var(--cq-text-label); letter-spacing: .08em; color: var(--rc); padding: 3px 9px; border-radius: var(--cq-r-pill); border: 1px solid color-mix(in srgb, var(--rc) 50%, transparent); }
     .act { font: var(--cq-text-small); color: var(--cq-text-2); }
     .bnd { padding: 12px 14px 12px 16px; border-bottom: 1px solid var(--cq-border); display: flex; flex-direction: column; gap: 8px; }
     .bnd:last-child { border-bottom: 0; }
@@ -301,8 +326,8 @@ const HV_ACTION: Record<string, string> = {
     .cq-btn.sm { height: 26px; padding: 0 10px; font-size: 11.5px; }
     .cq-btn.sm.is-icon { width: 26px; padding: 0; }
     .cq-btn:disabled { opacity: .4; cursor: default; }
-    .seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 999px; background: var(--cq-surface-3); }
-    .seg button { height: 22px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: var(--cq-text-3); font: 600 11px var(--cq-font-sans); cursor: pointer; transition: all var(--cq-d-fast) var(--cq-ease); }
+    .seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--cq-r-pill); background: var(--cq-surface-3); }
+    .seg button { height: 22px; padding: 0 10px; border: 0; border-radius: var(--cq-r-pill); background: transparent; color: var(--cq-text-3); font: 600 11px var(--cq-font-sans); cursor: pointer; transition: all var(--cq-d-fast) var(--cq-ease); }
     .seg button.sel { background: var(--cq-good-soft); color: var(--cq-good); }
     .seg button.na.sel { background: var(--cq-critical-soft); color: var(--cq-critical); }
     .seg button:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 1px; }
@@ -315,16 +340,16 @@ const HV_ACTION: Record<string, string> = {
     .b2 span { display: inline-flex; align-items: center; gap: 6px; }
     .b2 i { font-style: normal; color: var(--cq-text-3); }
     .b2 b { font-variant-numeric: tabular-nums; }
-    .tag { font-style: normal; font: var(--cq-text-data); font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .tag { font-style: normal; font: var(--cq-text-data); font-weight: 700; padding: 2px 8px; border-radius: var(--cq-r-pill); }
     .tag.exp { color: var(--cq-critical); background: var(--cq-critical-soft); }
     .tag.rw { color: var(--cq-high); background: color-mix(in srgb, var(--cq-high) 14%, transparent); }
-    .fix { display: flex; align-items: flex-start; gap: 6px; font: var(--cq-text-small); color: var(--cq-text-2); padding: 8px 10px; border-radius: 8px; background: var(--cq-good-soft); }
+    .fix { display: flex; align-items: flex-start; gap: 6px; font: var(--cq-text-small); color: var(--cq-text-2); padding: 8px 10px; border-radius: var(--cq-r-chip); background: var(--cq-good-soft); }
     .fix cq-icon { color: var(--cq-good); margin-top: 1px; }
     .fix i { font-style: normal; font-weight: 700; color: var(--cq-good); }
     .fix b { font-weight: 600; color: var(--cq-text); }
     .mcs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
     @container w2 (min-width: 760px) { .mcs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mpg, .nosrc { grid-column: 1 / -1; } }
-    .mc { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--cq-border); background: var(--cq-surface-2); display: flex; flex-direction: column; gap: 8px; transition: opacity var(--cq-d-base) var(--cq-ease); }
+    .mc { padding: 10px 12px; border-radius: var(--cq-r-chip); border: 1px solid var(--cq-border); background: var(--cq-surface-2); display: flex; flex-direction: column; gap: 8px; transition: opacity var(--cq-d-base) var(--cq-ease); }
     .mc.mdone { opacity: .5; }
     .mc-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; }
     .mc-name { display: inline-flex; align-items: center; gap: 7px; font: var(--cq-text-title); color: var(--cq-text); }
@@ -351,7 +376,7 @@ const HV_ACTION: Record<string, string> = {
     .empty b { font: var(--cq-text-title); color: var(--cq-text); }
 
     .toast-wrap { position: sticky; bottom: 12px; height: 0; display: flex; justify-content: center; z-index: 20; pointer-events: none; }
-    .toast { transform: translateY(calc(-100% + 8px)); opacity: 0; padding: 10px 16px; border-radius: 12px; background: var(--cq-surface-solid); color: var(--cq-text); border: 1px solid var(--cq-border-strong); box-shadow: 0 16px 40px -14px rgba(0,0,0,.5); font: var(--cq-text-small); max-width: min(520px, 92%); transition: opacity var(--cq-d-base) var(--cq-ease), transform var(--cq-d-base) var(--cq-ease); }
+    .toast { transform: translateY(calc(-100% + 8px)); opacity: 0; padding: 10px 16px; border-radius: var(--cq-r-inner); background: var(--cq-surface-solid); color: var(--cq-text); border: 1px solid var(--cq-border-strong); box-shadow: 0 16px 40px -14px rgba(0,0,0,.5); font: var(--cq-text-small); max-width: min(520px, 92%); transition: opacity var(--cq-d-base) var(--cq-ease), transform var(--cq-d-base) var(--cq-ease); }
     .toast.show { opacity: 1; transform: translateY(-100%); }
   `],
 })
@@ -363,7 +388,10 @@ export class ThreatHitlistComponent implements OnDestroy {
   protected readonly platforms = ['SOAR (XSOAR / Splunk SOAR)', 'Firewall / IPS', 'WAF', 'EDR / XDR', 'SIEM', 'DNS / Secure Web Gateway'];
   protected readonly malwarePageSize = 2;
 
-  protected readonly filter = signal<'ALL' | HV>('ALL');
+  /** 'all' = whole hit list; 'buckets' = only the five action buckets (link source for the Hit list widget). */
+  @Input() part: 'all' | 'buckets' = 'all';
+  /* The picked bucket lives in LiveThreatLinks so the Hit list widget follows it. */
+  protected readonly filter = inject(LiveThreatLinks).bucket;
   protected readonly pageSize = signal(5);
   private readonly globalPage = signal(1);
   protected readonly hideNotApplicable = signal(false);
@@ -388,10 +416,7 @@ export class ThreatHitlistComponent implements OnDestroy {
   protected color(v: string): string { return HV_COLOR[v] || HV_COLOR['TRACK']; }
   protected label(v: string): string { return HV_LABEL[v] || v; }
   protected action(v: string): string { return HV_ACTION[v] || ''; }
-  protected verdictOf(rung: number): HV {
-    const r2v: Record<number, HV> = { 1: 'ACT', 2: 'ACT', 3: 'ATTEND', 4: 'ATTEND', 5: 'MONITOR', 6: 'WATCH', 7: 'TRACK' };
-    return r2v[rung] || 'TRACK';
-  }
+  protected verdictOf(rung: number): HV { return hitVerdict(rung); }
   protected group(v: string): HitListItem[] { return this.data.items.filter(it => this.verdictOf(it.rung) === v); }
 
   protected isBlocked(id: string): boolean { return this.blocked().has(id); }

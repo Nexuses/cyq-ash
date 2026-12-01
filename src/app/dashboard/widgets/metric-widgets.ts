@@ -67,7 +67,7 @@ const BASE_STYLES = `
   `,
   styles: [BASE_STYLES + `
     .strip { display: flex; gap: 4px; height: clamp(64px, 9vw, 110px); align-items: stretch; }
-    .seg { border-radius: 10px; min-width: 6px; border: 0; padding: 0; transition: transform var(--cq-d-base) var(--cq-ease-spring), filter var(--cq-d-fast) var(--cq-ease); }
+    .seg { border-radius: var(--cq-r-inner); min-width: 6px; border: 0; padding: 0; transition: transform var(--cq-d-base) var(--cq-ease-spring), filter var(--cq-d-fast) var(--cq-ease); }
     .closed { border: 1px solid var(--cq-border); background-color: transparent; }
     .bar { background: var(--tone); cursor: pointer; transform-origin: bottom; animation: rise 900ms var(--cq-ease) both; box-shadow: 0 0 18px -4px var(--tone); }
     .bar:hover { transform: scaleY(1.06); filter: brightness(1.1); }
@@ -181,7 +181,7 @@ export class CriticalCardComponent {
   styles: [BASE_STYLES + `
     .unit { font: var(--cq-text-small); color: var(--cq-text-3); }
     .tiers { display: grid; gap: 6px; }
-    .tier { display: grid; grid-template-columns: 26px 1fr 34px; align-items: center; gap: 8px; padding: 4px 6px; margin: 0 -6px; border: 0; background: transparent; border-radius: 8px; cursor: pointer; }
+    .tier { display: grid; grid-template-columns: 26px 1fr 34px; align-items: center; gap: 8px; padding: 4px 6px; margin: 0 -6px; border: 0; background: transparent; border-radius: var(--cq-r-chip); cursor: pointer; }
     .tier:hover { background: var(--cq-surface-2); }
     .tier:focus-visible { outline: 2px solid var(--cq-accent); }
     .lvl { font: var(--cq-text-label); color: var(--cq-text-2); text-align: left; }
@@ -240,11 +240,11 @@ export class EffortCardComponent {
   `,
   styles: [BASE_STYLES + `
     .unit { font: var(--cq-text-small); color: var(--cq-text-3); }
-    .meter { position: relative; display: flex; height: 18px; border-radius: 999px; overflow: visible; }
+    .meter { position: relative; display: flex; height: 18px; border-radius: var(--cq-r-pill); overflow: visible; }
     .half { border: 0; padding: 0; cursor: pointer; transition: filter var(--cq-d-fast) var(--cq-ease); }
     .half:hover { filter: brightness(1.15) saturate(1.2); }
-    .free { border-radius: 999px 0 0 999px; background: linear-gradient(90deg, var(--cq-good), color-mix(in srgb, var(--cq-good) 60%, var(--cq-medium))); }
-    .paid { border-radius: 0 999px 999px 0; background: linear-gradient(90deg, var(--cq-medium), var(--cq-high) 60%, var(--cq-critical)); }
+    .free { border-radius: var(--cq-r-pill) 0 0 var(--cq-r-pill); background: linear-gradient(90deg, var(--cq-good), color-mix(in srgb, var(--cq-good) 60%, var(--cq-medium))); }
+    .paid { border-radius: 0 var(--cq-r-pill) var(--cq-r-pill) 0; background: linear-gradient(90deg, var(--cq-medium), var(--cq-high) 60%, var(--cq-critical)); }
     .marker { position: absolute; top: -4px; bottom: -4px; width: 6px; margin-left: -3px; border-radius: 4px; background: var(--cq-surface-solid); box-shadow: 0 0 0 2px var(--cq-text); pointer-events: none; }
     .legend { display: flex; justify-content: space-between; margin-top: 10px; font: var(--cq-text-data); color: var(--cq-text-2); }
     .legend span { display: inline-flex; align-items: center; gap: 6px; }
