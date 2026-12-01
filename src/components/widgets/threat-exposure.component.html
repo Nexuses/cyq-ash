@@ -1,0 +1,345 @@
+<section class="threat-module">
+  <div class="threat-scope-header" style="display: flex; justify-content: flex-end; margin-bottom: 12px;">
+    <app-cyq-scope-dropdown
+      [domain]="selectedDomain"
+      [tech]="selectedTech"
+      (scopeChanged)="onScopeChanged($event)"
+    ></app-cyq-scope-dropdown>
+  </div>
+  <div class="galaxy-box">
+    <article class="viz-column viz-column-sunburst">
+      <div class="viz-title">Exposure map</div>
+      <div class="mapbox">
+        <svg viewBox="0 0 360 360" class="sunburst-svg" aria-label="Exposure sunburst chart">
+          <defs>
+            <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+              <stop offset="52%" stop-color="#0f1115" stop-opacity="0"></stop>
+              <stop offset="100%" stop-color="#0f1115" stop-opacity="0.26"></stop>
+            </radialGradient>
+          </defs>
+
+          <circle cx="180" cy="180" r="145" class="halo-ring"></circle>
+
+          <g *ngFor="let segment of positionedKillChainSegments" class="segment-group"
+            [attr.transform]="segmentTransform(segment)" (click)="selectKillChain(segment.id)">
+            <path class="sun-segment" [class.active]="isKillChainActive(segment.id)" [attr.d]="killChainPath(segment)"
+              [attr.fill]="segmentFill(segment.coverage, segment.applicable)"></path>
+            <title>{{ segment.fullLabel }}: {{ segment.coverage }}% W-score covered</title>
+            <text *ngIf="shouldRenderSegmentLabel(segment)" class="sun-label inner" [attr.x]="labelX(segment, 74)"
+              [attr.y]="labelY(segment, 74)" [attr.font-size]="segmentLabelFontSize(segment)" text-anchor="middle"
+              dominant-baseline="middle"
+              [attr.transform]="'rotate(' + labelRotation(segment) + ' ' + labelX(segment, 74) + ' ' + labelY(segment, 74) + ')'">
+              <tspan *ngFor="let line of segmentLabelLines(segment); let idx = index" [attr.x]="labelX(segment, 74)"
+                [attr.y]="segmentLabelLineY(segment, idx)">
+                {{ line }}
+              </tspan>
+            </text>
+          </g>
+
+          <g *ngFor="let segment of positionedTacticSegments" class="segment-group"
+            [attr.transform]="segmentTransform(segment, true)" (click)="selectTactic(segment.id)">
+            <path class="sun-segment outer" [class.active]="isTacticActive(segment.id)" [attr.d]="tacticPath(segment)"
+              [attr.fill]="segmentFill(segment.coverage, segment.applicable)"></path>
+            <title>{{ segment.fullLabel }}: {{ segment.coverage }}% W-score covered</title>
+            <text *ngIf="shouldRenderSegmentLabel(segment, true)" class="sun-label outer"
+              [attr.x]="labelX(segment, 111)" [attr.y]="labelY(segment, 111)"
+              [attr.font-size]="segmentLabelFontSize(segment, true)" text-anchor="middle" dominant-baseline="middle"
+              [attr.transform]="'rotate(' + labelRotation(segment) + ' ' + labelX(segment, 111) + ' ' + labelY(segment, 111) + ')'">
+              <tspan *ngFor="let line of segmentLabelLines(segment, true); let idx = index"
+                [attr.x]="labelX(segment, 111)" [attr.y]="segmentLabelLineY(segment, idx, true)">
+                {{ line }}
+              </tspan>
+            </text>
+          </g>
+
+          <g class="core-group" (click)="clearRingSelection()" style="cursor: pointer;">
+            <circle cx="180" cy="180" r="57" class="core-node"></circle>
+            <circle cx="180" cy="180" r="48" class="core-inner-ring"></circle>
+            <text x="180" [attr.y]="coreCovY" text-anchor="middle" class="core-cov-text">Coverage {{ selectedCoverage }}%</text>
+            <text x="180" [attr.y]="coreSectorBaseY" text-anchor="middle" class="core-sector-name">
+              <tspan *ngFor="let line of coreSectorLines; let idx = index" x="180" [attr.dy]="idx === 0 ? 0 : '1.18em'">
+                {{ line }}
+              </tspan>
+            </text>
+            <line x1="154" [attr.y1]="coreDividerY" x2="206" [attr.y2]="coreDividerY" class="core-divider"></line>
+            <text x="180" [attr.y]="coreRiskY" text-anchor="middle" class="core-risk-text">Risk {{ selectedRisk }}%</text>
+          </g>
+        </svg>
+      </div>
+    </article>
+
+    <div class="right-stack">
+      <article class="contribution-box">
+        <div class="viz-title">Technology contribution</div>
+
+        <div class="contribution-layout">
+          <div class="pie-panel">
+            <svg viewBox="0 0 420 420" class="pie-svg" aria-label="Technology contribution pie chart">
+              <g *ngFor="let slice of pieSlices" class="pie-slice-group" [attr.transform]="pieSliceTransform(slice)"
+                (pointerdown)="selectTechnology(slice.id); $event.stopPropagation()">
+                <title>{{ slice.technology }}: {{ slice.percentage }}% contribution</title>
+                <path [attr.d]="slice.path" [attr.fill]="slice.color" class="pie-slice"
+                  [class.active]="isPieSliceActive(slice.id)"
+                  (pointerdown)="selectTechnology(slice.id); $event.stopPropagation()">
+                  <title>{{ slice.technology }}: {{ slice.percentage }}% contribution</title>
+                </path>
+
+                <g *ngIf="slice.showIcon && getSvgIconDataUri(slice.technology) as iconUri; else textLabel"
+                  [attr.transform]="'translate(' + slice.labelX + ' ' + slice.labelY + ')'"
+                  style="pointer-events: none;">
+                  <image [attr.href]="iconUri" [attr.x]="-slice.iconSize / 2" [attr.y]="-slice.iconSize / 2"
+                    [attr.width]="slice.iconSize" [attr.height]="slice.iconSize" preserveAspectRatio="xMidYMid meet" />
+                </g>
+                <ng-template #textLabel>
+                  <text *ngIf="slice.showText" [attr.x]="slice.labelX" [attr.y]="slice.labelY"
+                    [attr.font-size]="slice.fontSize || pieLabelFontSize(slice)" text-anchor="middle"
+                    dominant-baseline="middle" class="pie-slice-label"
+                    [attr.transform]="'rotate(' + pieLabelRotation(slice) + ' ' + slice.labelX + ' ' + slice.labelY + ')'">
+                    <tspan *ngFor="let line of pieLabelLines(slice.technology); let idx = index" [attr.x]="slice.labelX"
+                      [attr.y]="pieLabelLineY(slice, idx)">
+                      {{ line }}
+                    </tspan>
+                  </text>
+                </ng-template>
+              </g>
+              <circle cx="210" cy="210" r="56" class="pie-core"></circle>
+              <text x="210" [attr.y]="pieCoreLabelY" text-anchor="middle" class="pie-core-label">{{ selectedTechnologyId ? 'TECH' :
+                'Threat' }}</text>
+              <text x="210" [attr.y]="pieCoreValueBaseY" text-anchor="middle" class="pie-core-value">
+                <tspan *ngFor="let line of pieCoreValueLines; let idx = index" x="210" [attr.dy]="idx === 0 ? 0 : '1.18em'">
+                  {{ line }}
+                </tspan>
+              </text>
+            </svg>
+          </div>
+
+          <div class="legend-panel">
+            <div class="battery-card" *ngFor="let row of legendRows(); trackBy: trackByTech">
+              <div class="battery-wrapper">
+                <!-- Top Field Legend (Partially Mitigated with inverted arrow ▼) -->
+                <div class="battery-legend-top-bar">
+                  <div class="legend-spacer" [style.width.%]="getRiskRemoved(row)"></div>
+                  <div
+                    class="legend-col top-col"
+                    [style.width.%]="getPartialMitigated(row)"
+                    [title]="'Partially mitigated: ' + getPartialMitigated(row) + '%'"
+                  >
+                    <span class="legend-text" style="color: #cbd5e1;">Partially mitigated</span>
+                    <span class="legend-arrow" style="color: #cbd5e1;">&#9660;</span>
+                  </div>
+                  <div class="legend-spacer" [style.width.%]="getUnmitigated(row)"></div>
+                </div>
+
+                <div class="battery-shell" [style.border-color]="row.color">
+                  <div class="battery-interior">
+                    <!-- 1. Risk Removed: Battery Color Fill -->
+                    <div
+                      class="battery-region region-removed"
+                      [style.width.%]="getRiskRemoved(row)"
+                      [style.background]="row.color"
+                      [title]="'Risk removed: ' + getRiskRemoved(row) + '%'"
+                    >
+                      <span class="seg-text" *ngIf="getRiskRemoved(row) >= 8">{{ getRiskRemoved(row) }}%</span>
+                    </div>
+
+                    <!-- 2. Partially Mitigated: Dashed Diagonal Lines & No Fill Lines -->
+                    <div
+                      class="battery-region region-partial"
+                      [style.width.%]="getPartialMitigated(row)"
+                      [style.background]="getPartialDiagonalBg(row.color)"
+                      [title]="'Partially mitigated: ' + getPartialMitigated(row) + '%'"
+                    >
+                      <span class="seg-text" *ngIf="getPartialMitigated(row) >= 8">{{ getPartialMitigated(row) }}%</span>
+                    </div>
+
+                    <!-- 3. Unmitigated: No Fill (Transparent) -->
+                    <div
+                      class="battery-region region-unmitigated"
+                      [style.width.%]="getUnmitigated(row)"
+                      [title]="'Unmitigated: ' + getUnmitigated(row) + '%'"
+                    >
+                      <span class="seg-text region-label-muted" *ngIf="getUnmitigated(row) >= 8">{{ getUnmitigated(row) }}%</span>
+                    </div>
+                  </div>
+
+                  <div class="battery-cap" [style.background]="row.color"></div>
+                </div>
+
+                <!-- Bottom Field Legend (Risk Removed & Unmitigated with arrow ▲) -->
+                <div class="battery-legend-bar">
+                  <div
+                    class="legend-col"
+                    [style.width.%]="getRiskRemoved(row)"
+                    [title]="'Risk removed: ' + getRiskRemoved(row) + '%'"
+                  >
+                    <span class="legend-arrow" [style.color]="row.color">&#9650;</span>
+                    <span class="legend-text" [style.color]="row.color">Risk removed</span>
+                  </div>
+                  <div class="legend-spacer" [style.width.%]="getPartialMitigated(row)"></div>
+                  <div
+                    class="legend-col"
+                    [style.width.%]="getUnmitigated(row)"
+                    [title]="'Unmitigated: ' + getUnmitigated(row) + '%'"
+                  >
+                    <span class="legend-arrow" style="color: #94a3b8;">&#9650;</span>
+                    <span class="legend-text" style="color: #94a3b8;">Unmitigated</span>
+                  </div>
+                </div>
+              </div>
+              <div class="battery-name" [style.color]="row.color">{{ row.technology }}</div>
+
+              <!-- Redirect Button below Battery -->
+              <button type="button" class="battery-redirect-btn" (click)="openCisoVoiceModal(row.technology, $event)"
+                title="Open CISO Voice for {{ row.technology }} threats">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#58a6ff" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                  <polyline points="15 3 21 3 21 9" />
+                  <line x1="10" y1="14" x2="21" y2="3" />
+                </svg>
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </article>
+
+      <article class="viz-column viz-column-path">
+        <div class="mapbox pathbox">
+          <svg viewBox="0 0 980 360" class="path-svg" aria-label="Threat flow chart">
+            <circle cx="74" cy="180" r="20" class="adversary"></circle>
+            <circle cx="66" cy="172" r="4" fill="#250b1b"></circle>
+            <circle cx="82" cy="172" r="4" fill="#250b1b"></circle>
+            <path d="M65 190 Q74 196 83 190" stroke="#250b1b" stroke-width="3" fill="none"></path>
+            <text x="24" y="238" class="adversary-label">ADVERSARY</text>
+
+            <ng-container *ngFor="let link of attackCurveLinks">
+              <path [attr.d]="link.path" [style.stroke]="link.color" class="attack-curve active"></path>
+            </ng-container>
+
+            <g class="zone-board left">
+              <polygon points="206,24 392,24 392,320 206,320" class="zone-frame blue"></polygon>
+              <text x="299" y="12" class="zone-title" text-anchor="middle">
+                INTERNET EDGE <tspan class="zone-score-outside">{{ zoneCoverage('if') }}%</tspan>
+              </text>
+            </g>
+
+            <g class="zone-board middle">
+              <polygon points="442,24 628,24 628,320 442,320" class="zone-frame purple"></polygon>
+              <text x="535" y="12" class="zone-title active" text-anchor="middle">
+                LATERAL SPREAD <tspan class="zone-score-outside">{{ zoneCoverage('ls') }}%</tspan>
+              </text>
+            </g>
+
+            <g class="zone-board right">
+              <polygon points="678,24 864,24 864,320 678,320" class="zone-frame violet"></polygon>
+              <text x="771" y="12" class="zone-title" text-anchor="middle">
+                IMPACT ZONE <tspan class="zone-score-outside">{{ zoneCoverage('iz') }}%</tspan>
+              </text>
+            </g>
+
+            <g *ngFor="let step of steps">
+              <circle [attr.cx]="step.x" [attr.cy]="step.y" r="8" class="step-dot"
+                [class.active]="isStepActive(step.id)" [style.fill]="scoreColor(scoreFor(step))"
+                (click)="selectStep(step.id)"></circle>
+              <text [attr.x]="stepLabelX(step)" [attr.y]="step.y + 4" class="step-text"
+                [class.active]="isStepActive(step.id)" (click)="selectStep(step.id)">
+                {{ step.label }}
+              </text>
+            </g>
+
+            <g transform="translate(930 150)">
+              <circle r="46" class="jewel-glow"></circle>
+              <polygon points="0,-28 22,-8 10,22 0,34 -10,22 -22,-8" class="jewel"></polygon>
+              <line x1="-22" y1="-8" x2="22" y2="-8" class="jewel-line"></line>
+              <line x1="0" y1="-28" x2="0" y2="34" class="jewel-line"></line>
+              <line x1="-22" y1="-8" x2="0" y2="34" class="jewel-line"></line>
+              <line x1="22" y1="-8" x2="0" y2="34" class="jewel-line"></line>
+            </g>
+          </svg>
+
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- CISO Voice Fixed Screen Overlay Modal -->
+<div class="ev-modal-backdrop" *ngIf="activeCisoVoiceModalCategory" (click)="closeCisoVoiceModal($event)">
+  <div class="ev-modal-window" (click)="$event.stopPropagation()">
+    <div class="ev-modal-header">
+      <div class="ev-modal-title-box">
+        <span class="ev-modal-badge" style="color:#ffa74e">CISO Voice Master Database</span>
+        <h3 class="ev-modal-cat-name">{{ activeCisoVoiceModalCategory }} Controls</h3>
+        <span class="ev-modal-count">{{ getCisoModalControls().length }} open gaps</span>
+      </div>
+
+      <div class="ev-modal-actions">
+        <button type="button" class="ev-copy-btn" [class.copied]="copiedFeedback" (click)="copyModalGapsToClipboard()"
+          title="Copy all gaps text to clipboard">
+          <svg *ngIf="!copiedFeedback" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+          <svg *ngIf="copiedFeedback" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#72d888"
+            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+          
+        </button>
+
+        <input type="text" class="ev-search-input" placeholder="Search Control ID or threat..."
+          [value]="cisoVoiceSearchQuery" (input)="onCisoSearchInput($event)" />
+        <button type="button" class="ev-modal-close-btn" (click)="closeCisoVoiceModal($event)">✕</button>
+      </div>
+
+    </div>
+
+    <div class="ev-modal-body">
+      <div class="ev-modal-card" *ngFor="let ctrl of getPaginatedCisoModalControls()">
+        <div class="ev-card-meta">
+          <span class="ev-ctrl-code">{{ ctrl.controlId }}</span>
+          <span class="ev-tech-tag">{{ ctrl.tech }}</span>
+          <span class="cutchip">cuts 1.3% risk</span>
+          <span class="agechip Fresh">Fresh</span>
+          <button type="button" class="row-copy-btn" [class.copied]="copiedRowId === ctrl.controlId" (click)="copyRowControlToClipboard(ctrl)" title="Copy this control text">
+            <svg *ngIf="copiedRowId !== ctrl.controlId" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            <svg *ngIf="copiedRowId === ctrl.controlId" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#72d888" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            
+          </button>
+          <span class="skill-tag" title="Skill / Persona Requirement">👤 {{ getSkillPersona(ctrl) }}</span>
+          <span class="effort-tag" [class]="getEffortClass(ctrl)" title="Effort Band">⚡ {{ getEffortBand(ctrl) }}</span>
+        </div>
+        <div class="ev-card-text">
+          {{ ctrl.cisoVoice || ctrl.sentence }}
+        </div>
+      </div>
+
+      <div class="ev-modal-empty" *ngIf="getCisoModalControls().length === 0">
+        No matching CISO voice controls found in Excel master database.
+      </div>
+    </div>
+
+    <div class="ev-modal-footer" *ngIf="getCisoModalControls().length > 0">
+      <span class="ev-page-info">
+        Showing {{ cisoPageStartItem }} - {{ cisoPageEndItem }} of {{ getCisoModalControls().length }} open gaps
+      </span>
+      <div class="ev-pagination-controls">
+        <button type="button" class="ev-page-arrow" [disabled]="cisoModalPage <= 1" (click)="prevCisoPage()" title="Previous Page">‹</button>
+        <ng-container *ngFor="let p of cisoPageNumbers">
+          <button *ngIf="p !== '...'" type="button" class="ev-page-num" [class.active]="cisoModalPage === p" (click)="goToCisoPage(p)">
+            {{ p }}
+          </button>
+          <span *ngIf="p === '...'" class="ev-page-ellipsis">...</span>
+        </ng-container>
+        <button type="button" class="ev-page-arrow" [disabled]="cisoModalPage >= totalCisoPages" (click)="nextCisoPage()" title="Next Page">›</button>
+      </div>
+    </div>
+  </div>
+</div>

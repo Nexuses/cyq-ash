@@ -1,0 +1,78 @@
+@use "../abstracts/variables" as *;
+
+/* Base typography */
+html, body {
+  font-family: $font-family-base;
+  line-height: $line-height-base;
+}
+
+/* Force a minimum body font-size of 14px across the app */
+body { font-size: $font-size-base; }
+
+p { font-size: $font-size-base; line-height: $line-height-base; }
+small { font-size: $small-font-size; }
+.lead { font-size: $lead-font-size; line-height: $line-height-base; }
+
+/* Headings */
+h1, h2, h3, h4, h5, h6 {
+  font-family: $font-family-base;
+  line-height: $headings-line-height;
+  margin: 0 0 0.5rem 0;
+  font-weight: $font-weight-semibold;
+}
+
+h1 { font-size: $h1-font-size; }
+h2 { font-size: $h2-font-size; }
+h3 { font-size: $h3-font-size; }
+h4 { font-size: $h4-font-size; }
+h5 { font-size: $h5-font-size; }
+h6 { font-size: $h6-font-size; }
+
+/* Display utilities */
+.display-1 { font-size: $display-1; line-height: $headings-line-height; }
+.display-2 { font-size: $display-2; line-height: $headings-line-height; }
+.display-3 { font-size: $display-3; line-height: $headings-line-height; }
+.display-4 { font-size: $display-4; line-height: $headings-line-height; }
+.display-5 { font-size: $display-5; line-height: $headings-line-height; }
+.display-6 { font-size: $display-6; line-height: $headings-line-height; }
+
+/* Pixel-based size utilities */
+@each $size in $font-size-utilities {
+  .fs-#{$size} { font-size: #{$size}px !important; }
+}
+
+/* Weight utilities */
+.fw-light { font-weight: 300 !important; }
+.fw-normal { font-weight: 400 !important; }
+.fw-medium { font-weight: 500 !important; }
+.fw-semibold { font-weight: 600 !important; }
+.fw-bold { font-weight: 700 !important; }
+
+/* Spacing utilities for stacked lists */
+.stack-compact { display: flex; flex-direction: column; gap: 6px; }
+.stack-tight { display: flex; flex-direction: column; gap: 4px; }
+.stack-normal { display: flex; flex-direction: column; gap: 8px; }
+
+/* Badge/Chip utilities */
+.chip-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 5px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.chip-md {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+

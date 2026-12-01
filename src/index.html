@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-bs-theme="dark" data-menu-color="dark" data-topbar-color="dark" data-menu-size="default">
+  <head>
+    <title>CyQ · Dashboard</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <base href="/">
+    <link rel="icon" type="image/png" href="assets/logo.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css">
+    <script src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@200;300;400;500;600;700;800&family=Public+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Flag Icons as a robust fallback for flags in Chrome/Windows -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/css/flag-icons.min.css">
+    <script>
+      (function() {
+        function emojiToCountryCode(emoji) {
+          if (!emoji) return null;
+          var chars = Array.from(emoji);
+          var cps = [];
+          for (var i = 0; i < chars.length; i++) {
+            var cp = chars[i].codePointAt(0);
+            // regional indicator range
+            if (cp >= 127462 && cp <= 127487) cps.push(cp);
+          }
+          if (cps.length === 2) {
+            var a = String.fromCharCode(cps[0] - 127397);
+            var b = String.fromCharCode(cps[1] - 127397);
+            return (a + b).toLowerCase();
+          }
+          return null;
+        }
+        function replaceWithFlagIcon(el) {
+          var text = (el.textContent || '').trim();
+          var cc = emojiToCountryCode(text);
+          if (cc) {
+            if (!el.getAttribute('data-flag-cc')) {
+              el.setAttribute('data-flag-cc', cc);
+              el.innerHTML = '<span class="fi fi-' + cc + '" aria-hidden="true"></span>';
+            }
+            return true;
+          }
+          return false;
+        }
+        function parseFlags(root) {
+          if (!root) return;
+          var targets = root.querySelectorAll('.flag, .flag-emoji, .flag-icon');
+          for (var i = 0; i < targets.length; i++) {
+            var el = targets[i];
+            replaceWithFlagIcon(el);
+          }
+        }
+        document.addEventListener('DOMContentLoaded', function() { parseFlags(document); });
+        var observer = new MutationObserver(function(mutations) {
+          for (var m = 0; m < mutations.length; m++) {
+            var added = mutations[m].addedNodes || [];
+            for (var n = 0; n < added.length; n++) {
+              var node = added[n];
+              if (node.nodeType === 1) { parseFlags(node); }
+            }
+          }
+        });
+        window.addEventListener('load', function() {
+          if (document.body) {
+            observer.observe(document.body, { childList: true, subtree: true });
+          }
+        });
+      })();
+    </script>
+  </head>
+  <body>
+    <app-root>Loading...</app-root>
+  </body>
+</html>

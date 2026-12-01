@@ -1,0 +1,116 @@
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { CyqIconComponent } from '../ui/cyq-icon.component';
+import { DetailDrawerComponent } from '../dashboard/widgets/detail-drawer.component';
+import { CATEGORIES } from '../widgets/widget.model';
+
+/** Portal shell: navy sidebar, top bar, black graph-sheet canvas. */
+@Component({
+  selector: 'cq-shell',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, CyqIconComponent, DetailDrawerComponent],
+  template: `
+    <div class="cq-app shell" [class.nav-open]="navOpen()">
+      <aside class="side" aria-label="Main">
+        <div class="brand">
+          <span class="logo" role="img" aria-label="CyQ"></span>
+          <button class="cq-btn is-icon close" (click)="navOpen.set(false)" aria-label="Close menu"><cq-icon name="close" [size]="16" /></button>
+        </div>
+        <p class="nav-head">Dashboard</p>
+        <nav class="nav">
+          <a routerLink="/builder" routerLinkActive="is-on" (click)="navOpen.set(false)"><cq-icon name="grid" [size]="14" /> My dashboard</a>
+          <a routerLink="/" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="is-on" (click)="navOpen.set(false)"><cq-icon name="dashboard" [size]="14" /> Widget dashboard</a>
+        </nav>
+        <p class="nav-head">Widgets by lens</p>
+        <nav class="nav">
+          @for (c of categories; track c) {
+            <a routerLink="/" [queryParams]="{ lens: c }" (click)="navOpen.set(false)"><cq-icon [name]="lensIcon[c]" [size]="14" /> {{ c }}</a>
+          }
+        </nav>
+      </aside>
+      <div class="scrim" (click)="navOpen.set(false)"></div>
+
+      <div class="main">
+        <header class="top">
+          <button class="cq-btn is-icon menu" (click)="navOpen.set(true)" aria-label="Open menu"><cq-icon name="menu" [size]="16" /></button>
+          <span class="spacer"></span>
+          <span class="tag">Administrator</span>
+        </header>
+        <main class="content">
+          <router-outlet />
+        </main>
+      </div>
+      <cq-detail-drawer />
+    </div>
+  `,
+  styles: [`
+    :host { display: block; }
+    .shell {
+      min-height: 100dvh; display: grid; grid-template-columns: var(--cq-sidebar-w) minmax(0, 1fr);
+      background-color: var(--cq-bg); color: var(--cq-text); font: var(--cq-text-body);
+      background-image:
+        linear-gradient(var(--cq-grid-line-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--cq-grid-line-major) 1px, transparent 1px),
+        linear-gradient(var(--cq-grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--cq-grid-line) 1px, transparent 1px);
+      background-size: 160px 160px, 160px 160px, 32px 32px, 32px 32px;
+      background-attachment: fixed;
+    }
+    .side {
+      position: sticky; top: 0; height: 100dvh; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 6px; padding: 28px 20px;
+      background: var(--cq-sidebar); border-right: 1px solid var(--cq-border);
+    }
+    .brand { display: flex; align-items: center; justify-content: space-between; margin-bottom: 36px; }
+    .logo {
+      width: 92px; height: 48px; background: var(--cq-text);
+      -webkit-mask: url('/assets/logo.png') left center / contain no-repeat; mask: url('/assets/logo.png') left center / contain no-repeat;
+    }
+    .close { display: none; }
+    .nav-head { margin: 18px 0 8px; font: var(--cq-text-label); letter-spacing: .1em; text-transform: uppercase; color: var(--cq-text); }
+    .nav { display: flex; flex-direction: column; gap: 2px; }
+    .nav a {
+      display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--cq-r-chip);
+      font: var(--cq-text-data); letter-spacing: .08em; text-transform: uppercase; color: var(--cq-text-2); text-decoration: none;
+      border: 1px solid transparent;
+    }
+    .nav a:hover { color: var(--cq-text); background: var(--cq-surface-2); }
+    .nav a.is-on { color: var(--cq-accent-2); border-color: var(--cq-border); background: var(--cq-surface-2); }
+    .nav a:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 1px; }
+
+    .main { min-width: 0; display: flex; flex-direction: column; }
+    .top { display: flex; align-items: center; gap: 10px; height: var(--cq-topbar-h); padding: 0 28px; }
+    .spacer { flex: 1; }
+    .menu { display: none; }
+    .tag {
+      font: var(--cq-text-data); letter-spacing: .1em; text-transform: uppercase; color: var(--cq-text);
+      padding: 6px 10px; border: 1px solid var(--cq-border-strong); border-radius: var(--cq-r-chip);
+    }
+    .content { min-width: 0; padding: 0 28px 40px; }
+    .scrim { display: none; }
+
+    @media (max-width: 899px) {
+      .shell { grid-template-columns: minmax(0, 1fr); }
+      .side {
+        position: fixed; z-index: 70; inset: 0 auto 0 0; width: min(280px, 86vw);
+        transform: translateX(-102%); transition: transform var(--cq-d-base) var(--cq-ease);
+      }
+      .nav-open .side { transform: none; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .7); }
+      .nav-open .scrim { display: block; position: fixed; inset: 0; z-index: 65; background: rgba(0, 0, 0, .55); }
+      .close, .menu { display: inline-flex; }
+      .top { padding: 0 16px; }
+      .content { padding: 0 16px 32px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .side { transition: none; } }
+  `],
+})
+export class ShellComponent implements OnInit, OnDestroy {
+  protected readonly navOpen = signal(false);
+  protected readonly categories = CATEGORIES;
+  protected readonly lensIcon: Record<string, string> = { Executive: 'gauge', Threat: 'radar', Posture: 'shield', Remediation: 'wrench' };
+
+  // body.cq-body turns off the old widgets' global font/button locks (global_styles.css).
+  ngOnInit(): void { document.body.classList.add('cq-body'); }
+  ngOnDestroy(): void { document.body.classList.remove('cq-body'); }
+}

@@ -1,0 +1,295 @@
+/* ==========================================================================
+   CyQ Design System — tokens + primitives
+   Source of truth: /DESIGN.md. Do not add raw colours in components;
+   add or reuse a token here instead.
+   ========================================================================== */
+
+/* ---------- Tokens: shared ---------- */
+:root {
+  --cq-font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --cq-font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Type scale (size / line-height) */
+  --cq-text-display: 600 clamp(26px, 3.2vw, 36px)/1.15 var(--cq-font-sans);
+  --cq-text-h1: 600 22px/1.25 var(--cq-font-sans);
+  --cq-text-title: 600 14px/1.3 var(--cq-font-sans);
+  --cq-text-body: 500 13px/1.5 var(--cq-font-sans);
+  --cq-text-small: 500 12px/1.4 var(--cq-font-sans);
+  --cq-text-label: 600 11px/1.2 var(--cq-font-mono);
+  --cq-text-metric: 600 clamp(28px, 2.6vw, 38px)/1 var(--cq-font-sans);
+  --cq-text-metric-sm: 600 22px/1 var(--cq-font-sans);
+  --cq-text-data: 500 11px/1.2 var(--cq-font-mono);
+
+  /* Spacing (4pt) */
+  --cq-s1: 4px; --cq-s2: 8px; --cq-s3: 12px; --cq-s4: 16px;
+  --cq-s5: 20px; --cq-s6: 24px; --cq-s8: 32px; --cq-s10: 40px;
+
+  /* Radii */
+  --cq-r-card: 20px; --cq-r-inner: 12px; --cq-r-chip: 10px; --cq-r-pill: 999px;
+
+  /* Motion */
+  --cq-ease: cubic-bezier(.2, .8, .2, 1);
+  --cq-ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --cq-d-fast: 150ms; --cq-d-base: 250ms; --cq-d-slow: 450ms; --cq-d-draw: 1100ms;
+
+  /* Layout */
+  --cq-sidebar-w: 236px;
+  --cq-topbar-h: 64px;
+  --cq-gap: 16px;
+}
+
+/* ---------- Tokens: dark (default) ----------
+   Follows the CyQ portal design (Figma "cyq ui design"): black canvas with a faint blue grid,
+   deep-navy square panels with thin blue borders, monospace caps labels, light-blue figures. */
+:root,
+:root[data-theme="dark"], [data-theme="dark"] {
+  color-scheme: dark;
+  --cq-bg: #02060b;
+  --cq-bg-elev: #07111d;
+  --cq-glow-1: rgba(59, 130, 246, .22);
+  --cq-glow-2: rgba(45, 212, 191, .10);
+  --cq-glow-3: rgba(96, 165, 250, .10);
+  --cq-grid-line: rgba(96, 165, 250, .07);
+  --cq-grid-line-major: rgba(96, 165, 250, .13);
+
+  --cq-surface: rgba(9, 27, 46, .88);
+  --cq-surface-2: rgba(96, 165, 250, .06);
+  --cq-surface-3: rgba(96, 165, 250, .11);
+  --cq-surface-solid: #0a1b2e;
+  --cq-sidebar: #0a1a2c;
+  --cq-border: rgba(96, 165, 250, .16);
+  --cq-border-strong: rgba(96, 165, 250, .34);
+  --cq-highlight: rgba(147, 197, 253, .06);
+  --cq-shadow: 0 0 0 1px rgba(2, 6, 11, .6), 0 18px 36px -24px rgba(0, 0, 0, .9);
+
+  --cq-text: #e6eefa;
+  --cq-text-2: #9db1c8;
+  --cq-text-3: #627a94;
+  --cq-text-inverse: #02060b;
+  --cq-figure: #9ccbff;
+
+  --cq-accent: #4f8ff7;
+  --cq-accent-strong: #2f74ee;
+  --cq-accent-soft: rgba(79, 143, 247, .16);
+  --cq-accent-2: #5eead4;
+  --cq-accent-3: #93c5fd;
+
+  /* Semantic risk scale (low → critical) + good */
+  --cq-good: #34d399;
+  --cq-low: #60a5fa;
+  --cq-medium: #fbbf24;
+  --cq-high: #fb923c;
+  --cq-critical: #f87171;
+  --cq-good-soft: rgba(52, 211, 153, .14);
+  --cq-critical-soft: rgba(248, 113, 113, .14);
+
+  /* Heat scale (0 → 4) for heatmaps */
+  --cq-heat-0: rgba(96, 165, 250, .05);
+  --cq-heat-1: rgba(79, 143, 247, .22);
+  --cq-heat-2: rgba(79, 143, 247, .42);
+  --cq-heat-3: rgba(79, 143, 247, .68);
+  --cq-heat-4: #9ccbff;
+
+  --cq-hero-bg: radial-gradient(120% 90% at 50% 0%, #10345c 0%, #0a1b2e 55%, #050d17 100%);
+  --cq-hero-ring: rgba(147, 197, 253, .65);
+
+  /* Square, panel-like shapes */
+  --cq-r-card: 4px; --cq-r-inner: 3px; --cq-r-chip: 3px; --cq-r-pill: 3px;
+}
+
+/* ---------- Tokens: light ---------- */
+:root[data-theme="light"], [data-theme="light"] {
+  color-scheme: light;
+  --cq-bg: #f3f2f8;
+  --cq-bg-elev: #ffffff;
+  --cq-glow-1: rgba(124, 92, 255, .20);
+  --cq-glow-2: rgba(14, 165, 233, .14);
+  --cq-glow-3: rgba(236, 72, 153, .10);
+  --cq-grid-line: rgba(24, 20, 60, .045);
+
+  --cq-surface: rgba(255, 255, 255, .72);
+  --cq-surface-2: rgba(24, 20, 60, .04);
+  --cq-surface-3: rgba(24, 20, 60, .07);
+  --cq-surface-solid: #ffffff;
+  --cq-border: rgba(24, 20, 60, .08);
+  --cq-border-strong: rgba(24, 20, 60, .16);
+  --cq-highlight: rgba(255, 255, 255, .9);
+  --cq-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 18px 40px -26px rgba(40, 30, 90, .35);
+
+  --cq-text: #15131f;
+  --cq-text-2: #55526a;
+  --cq-text-3: #8a879e;
+  --cq-text-inverse: #ffffff;
+
+  --cq-accent: #7c3aed;
+  --cq-accent-strong: #6d28d9;
+  --cq-accent-soft: rgba(124, 58, 237, .10);
+  --cq-accent-2: #0891b2;
+  --cq-accent-3: #db2777;
+
+  --cq-good: #059669;
+  --cq-low: #2563eb;
+  --cq-medium: #d97706;
+  --cq-high: #ea580c;
+  --cq-critical: #dc2626;
+  --cq-good-soft: rgba(5, 150, 105, .10);
+  --cq-critical-soft: rgba(220, 38, 38, .09);
+
+  --cq-heat-0: rgba(24, 20, 60, .05);
+  --cq-heat-1: rgba(124, 58, 237, .16);
+  --cq-heat-2: rgba(124, 58, 237, .34);
+  --cq-heat-3: rgba(124, 58, 237, .58);
+  --cq-heat-4: #7c3aed;
+
+  --cq-hero-bg: radial-gradient(120% 90% at 50% 0%, #3b2a86 0%, #1c1640 60%, #120e28 100%);
+  --cq-hero-ring: rgba(196, 181, 253, .7);
+}
+
+/* ---------- Base (only inside the redesigned app) ---------- */
+body.cq-body {
+  margin: 0;
+  background: var(--cq-bg);
+  color: var(--cq-text);
+  font: var(--cq-text-body);
+  -webkit-font-smoothing: antialiased;
+  scrollbar-color: var(--cq-border-strong) transparent;
+  transition: background-color var(--cq-d-slow) var(--cq-ease), color var(--cq-d-slow) var(--cq-ease);
+}
+body.cq-body * { scrollbar-color: var(--cq-border-strong) transparent; }
+.cq-app h1, .cq-app h2, .cq-app h3, .cq-app p { margin: 0; }
+/* Neutralise the legacy heading colour (global_styles.css); headings follow the theme. */
+:where(body.cq-body) h1, :where(body.cq-body) h2, :where(body.cq-body) h3,
+:where(body.cq-body) h4, :where(body.cq-body) h5, :where(body.cq-body) h6 { color: var(--cq-text); } /* same specificity as legacy h1 + later in cascade: beats it, loses to any component style */
+.cq-app button { font: inherit; color: inherit; }
+
+/* ---------- Primitives ---------- */
+.cq-card {
+  position: relative;
+  isolation: isolate;
+  background: var(--cq-surface);
+  border: 1px solid var(--cq-border);
+  border-radius: var(--cq-r-card);
+  box-shadow: var(--cq-shadow);
+  padding: var(--cq-s5);
+  overflow: hidden;
+  transition: border-color var(--cq-d-base) var(--cq-ease), transform var(--cq-d-base) var(--cq-ease), background-color var(--cq-d-slow) var(--cq-ease);
+}
+/* Glass blur lives on a pseudo-layer, not the card itself: backdrop-filter on the card would
+   become the containing block for position:fixed children (tooltips, panels) and misplace them. */
+.cq-card::after {
+  content: "";
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  pointer-events: none;
+  z-index: -2;
+}
+/* Cursor spotlight: --mx/--my are set by the cqSpotlight directive */
+.cq-card::before {
+  content: "";
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, -40%), var(--cq-accent-soft), transparent 60%);
+  opacity: 0;
+  transition: opacity var(--cq-d-slow) var(--cq-ease);
+  pointer-events: none;
+  z-index: -1;
+}
+.cq-card:hover { border-color: var(--cq-border-strong); }
+.cq-card:hover::before { opacity: 1; }
+.cq-card.is-interactive { cursor: pointer; }
+.cq-card.is-interactive:active { transform: scale(.995); }
+.cq-card:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 2px; }
+
+.cq-card-head {
+  display: flex; align-items: center; gap: var(--cq-s2);
+  margin-bottom: var(--cq-s4);
+}
+.cq-card-title { font: var(--cq-text-title); color: var(--cq-text); }
+.cq-card-sub { font: var(--cq-text-small); color: var(--cq-text-3); }
+.cq-card-head .cq-spacer { flex: 1; }
+
+.cq-icon-chip {
+  display: inline-grid; place-items: center;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--cq-surface-3); color: var(--cq-text);
+  flex: none;
+}
+
+.cq-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 28px; padding: 0 12px;
+  border-radius: var(--cq-r-pill);
+  border: 1px solid var(--cq-border);
+  background: var(--cq-surface-2);
+  color: var(--cq-text-2);
+  font: var(--cq-text-small);
+  cursor: pointer;
+  transition: background-color var(--cq-d-fast) var(--cq-ease), color var(--cq-d-fast) var(--cq-ease), border-color var(--cq-d-fast) var(--cq-ease);
+}
+.cq-btn:hover { background: var(--cq-surface-3); color: var(--cq-text); }
+.cq-btn.is-icon { width: 28px; padding: 0; justify-content: center; }
+.cq-btn.is-primary { background: var(--cq-accent); color: var(--cq-text-inverse); border-color: transparent; }
+.cq-btn.is-primary:hover { background: var(--cq-accent-strong); color: #fff; }
+.cq-btn:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 2px; }
+
+.cq-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--cq-r-pill); background: var(--cq-surface-2); border: 1px solid var(--cq-border); }
+.cq-seg button {
+  height: 24px; padding: 0 10px; border: 0; border-radius: var(--cq-r-pill);
+  background: transparent; color: var(--cq-text-3); font: var(--cq-text-small); cursor: pointer;
+  transition: background-color var(--cq-d-fast) var(--cq-ease), color var(--cq-d-fast) var(--cq-ease);
+}
+.cq-seg button:hover { color: var(--cq-text); }
+.cq-seg button.is-active { background: var(--cq-surface-solid); color: var(--cq-text); box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+
+.cq-metric { font: var(--cq-text-metric); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--cq-text); }
+.cq-metric-sm { font: var(--cq-text-metric-sm); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.cq-label { font: var(--cq-text-label); letter-spacing: .08em; text-transform: uppercase; color: var(--cq-text-3); }
+.cq-data { font: var(--cq-text-data); font-variant-numeric: tabular-nums; color: var(--cq-text-2); }
+.cq-muted { color: var(--cq-text-3); }
+
+.cq-delta { font: var(--cq-text-small); font-weight: 700; }
+.cq-delta.is-good { color: var(--cq-good); }
+.cq-delta.is-bad { color: var(--cq-critical); }
+
+.cq-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 22px; padding: 0 9px; border-radius: var(--cq-r-pill);
+  font: var(--cq-text-data); font-weight: 600;
+  background: var(--cq-surface-2); color: var(--cq-text-2); border: 1px solid var(--cq-border);
+}
+.cq-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; }
+
+.cq-tooltip {
+  position: fixed; z-index: 1000; pointer-events: none;
+  padding: 7px 10px; border-radius: 10px;
+  background: var(--cq-surface-solid); color: var(--cq-text);
+  border: 1px solid var(--cq-border-strong);
+  box-shadow: 0 12px 30px -10px rgba(0,0,0,.45);
+  font: var(--cq-text-data);
+  transform: translate(-50%, calc(-100% - 12px));
+  white-space: nowrap;
+}
+.cq-tooltip strong { font: var(--cq-text-small); font-weight: 700; display: block; margin-bottom: 2px; }
+
+/* Hatched fill used for "remaining / not yet" segments (ref: Sapphire students bar) */
+.cq-hatch {
+  background-image: repeating-linear-gradient(-55deg, var(--cq-border-strong) 0 2px, transparent 2px 7px);
+}
+
+/* Entrance animation (staggered by --i) */
+@keyframes cq-rise { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+.cq-enter { animation: cq-rise 650ms var(--cq-ease) backwards; animation-delay: calc(var(--i, 0) * 60ms); }
+
+@keyframes cq-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cq-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@keyframes cq-ping { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(2.4); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cq-app *, .cq-app *::before, .cq-app *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

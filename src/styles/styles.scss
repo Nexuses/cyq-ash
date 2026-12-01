@@ -1,0 +1,53 @@
+@use "./abstracts/variables" as *;
+
+/* Base resets could go in base/_reset.scss in the future */
+
+@use "./base/typography";
+
+/* Component sizing hooks (examples; can be extended) */
+button,
+.btn { font-size: $btn-font-size; }
+
+input,
+select,
+textarea { font-size: $input-font-size; }
+
+label,
+.form-label { font-size: $form-label-font-size; }
+
+.nav-link { font-size: $nav-link-font-size; }
+
+.sidebar-nav { font-size: $sidebar-menu-font-size; }
+
+.dropdown-menu { font-size: $dropdown-font-size; }
+
+.badge { font-size: $badge-font-size; }
+
+.tooltip { font-size: $tooltip-font-size; }
+
+.popover { font-size: $popover-font-size; }
+
+.toast { font-size: $toast-font-size; }
+
+.alert { font-size: $alert-font-size; }
+
+table { font-size: $table-cell-font-size; }
+
+.card .card-title { font-size: $card-title-font-size; }
+.card .card-subtitle { font-size: $card-subtitle-font-size; }
+
+/* Common combinations */
+.page-title { font-size: 1.25rem; font-weight: 600; }
+.table th { font-size: 0.75rem; font-weight: 600; }
+.btn { font-weight: 400; }
+.form-label { font-weight: 500; }
+.breadcrumb { font-size: 0.75rem; }
+
+/* Enforce minimum 12px for global chips/badges regardless of legacy CSS */
+.badge,
+.status-badge,
+.audit-badge,
+.task-priority,
+.tag { font-size: 11px !important; }
+
+

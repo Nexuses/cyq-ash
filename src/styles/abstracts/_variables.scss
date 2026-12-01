@@ -1,0 +1,77 @@
+// Base Font Configuration
+$font-family-primary: "Manrope", monospace;
+$font-family-base: $font-family-primary;
+
+// Base Font Sizes (REM-based for scalability)
+$font-size-base: 0.875rem;     // 14px - Primary body text
+$font-size-sm: 0.787rem;       // ~12.6px - Small text (87.5% of base)
+$font-size-lg: 1rem;           // 16px - Large text
+
+// Heading Sizes (Following consistent scale)
+$h1-font-size: 2.25rem;        // 36px
+$h2-font-size: 1.875rem;       // 30px
+$h3-font-size: 1.5rem;         // 24px
+$h4-font-size: 1.125rem;       // 18px
+$h5-font-size: 0.9375rem;      // 15px
+$h6-font-size: 0.75rem;        // 12px
+
+// Display Sizes (For hero sections, large titles)
+$display-1: 5rem;              // 80px
+$display-2: 4.5rem;            // 72px
+$display-3: 4rem;              // 64px
+$display-4: 3.5rem;            // 56px
+$display-5: 3rem;              // 48px
+$display-6: 2.5rem;            // 40px
+
+// Special Text Sizes
+$small-font-size: 0.75rem;     // 12px
+$lead-font-size: 1.09375rem;   // 17.5px (125% of base)
+
+// Font Weights
+$font-weight-light: 300;
+$font-weight-normal: 400;
+$font-weight-medium: 500;
+$font-weight-semibold: 600;
+$font-weight-bold: 700;
+
+// Line Heights
+$line-height-base: 1.5;
+$line-height-sm: 1.25;
+$line-height-lg: 2;
+$headings-line-height: 1.1;
+
+// Utility Font Size Classes (px-based)
+$font-size-utilities: 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 48, 60;
+
+// Component-Specific Sizing Standards
+// Buttons & Forms
+$input-font-size: 0.875rem;           // 14px
+$btn-font-size: 0.875rem;             // 14px
+$form-label-font-size: 0.875rem;      // 14px
+
+// Navigation
+$nav-link-font-size: 0.875rem;        // 14px
+$sidebar-menu-font-size: 15px;        // Slightly larger for readability
+
+// Dropdowns & Menus
+$dropdown-font-size: 0.875rem;        // 14px
+
+// Badges & Pills
+$badge-font-size: 0.75em;             // 75% of parent
+
+// Tooltips & Popovers
+$tooltip-font-size: 0.787rem;         // ~12.6px
+$popover-font-size: 0.787rem;         // ~12.6px
+
+// Toasts & Alerts
+$toast-font-size: 0.875rem;           // 14px
+$alert-font-size: 0.875rem;           // 14px
+
+// Tables
+$table-cell-font-size: 0.875rem;      // 14px
+
+// Cards
+$card-title-font-size: 0.9375rem;     // 15px
+$card-subtitle-font-size: 0.75rem;    // 12px
+
+
