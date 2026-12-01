@@ -22,7 +22,7 @@ import { DashboardUiService } from '../../core/dashboard-ui.service';
         <div class="ss-art" aria-hidden="true">
           <div class="ss-orb"><span></span><span></span><span></span></div>
           <div class="ss-shield-wrap">
-            <img class="ss-shield" src="assets/art/cyq-hero.jpg" alt="" width="900" height="900" decoding="async" />
+            <img class="ss-shield" src="assets/art/cyq-hero.jpg" alt="" width="900" height="900" fetchpriority="high" loading="eager" />
           </div>
         </div>
         <svg class="ss-ring" viewBox="0 0 200 200" aria-hidden="true">
