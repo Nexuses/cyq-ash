@@ -49,7 +49,7 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CyqIconComponent, CountUpDirective, BScopeSelectComponent, ThreatHitlistComponent],
   template: `
-    <div class="tr">
+    <div class="tr" [class.solo]="part !== 'all'">
       <!-- Top bar -->
       @if (part === 'all' || part === 'header') {
       <div class="top" [class.solo]="part === 'header'">
@@ -220,11 +220,11 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
                 </div>
               </div>
               <div class="q-list">
-                @for (t of top10; track t.id; let i = $index) {
+                @for (t of queue(); track t.id; let i = $index) {
                   <button type="button" class="q-item" [class.on]="selected()?.id === t.id || hovered()?.id === t.id" [style.--i]="i"
                           (click)="openModal(t)" (pointerenter)="hovered.set(t)" (pointerleave)="hovered.set(null)" (focus)="hovered.set(t)" (blur)="hovered.set(null)">
-                    <span class="q-rank">{{ i + 1 }}</span>
-                    <span class="q-main">
+                    <span class="q-rank">{{ qStart() + i + 1 }}</span>
+                    <span class="q-main" [attr.title]="formatThreatTitle(t)">
                       <span class="q-tags"><span class="sev" [style.--s]="sevColor(t.sev)">{{ t.sev }}</span><span class="ver" [style.--v]="vColor(t.verdict)">{{ t.verdict }}</span></span>
                       <span class="q-title">{{ formatThreatTitle(t) }}</span>
                     </span>
@@ -235,9 +235,18 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
                   <p class="empty">No vulnerabilities available in the catalog.</p>
                 }
               </div>
-              <button type="button" class="see-all cq-anim-host" (click)="openAll()" [title]="'View and filter all ' + scoped().length + ' vulnerabilities'">
-                See all {{ scoped().length }} vulnerabilities <cq-icon name="chevron-right" [size]="13" />
-              </button>
+              <div class="q-foot">
+                @if (qPages() > 1) {
+                  <span class="pgr" role="group" aria-label="Priority queue pages">
+                    <button type="button" class="cq-btn is-icon" [disabled]="qPage() === 0" (click)="qPage.set(qPage() - 1)" aria-label="Previous page"><cq-icon name="chevron-right" [size]="13" class="flip" /></button>
+                    <span class="pg-t">{{ qStart() + 1 }}–{{ qStart() + queue().length }} of {{ top10.length }}</span>
+                    <button type="button" class="cq-btn is-icon" [disabled]="qPage() >= qPages() - 1" (click)="qPage.set(qPage() + 1)" aria-label="Next page"><cq-icon name="chevron-right" [size]="13" /></button>
+                  </span>
+                }
+                <button type="button" class="see-all cq-anim-host" (click)="openAll()" [title]="'View and filter all ' + scoped().length + ' vulnerabilities'">
+                  See all {{ scoped().length }} vulnerabilities <cq-icon name="chevron-right" [size]="13" />
+                </button>
+              </div>
             </section>
           </div>
           }
@@ -276,7 +285,7 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
             <div class="o-title"><cq-icon name="shield" [size]="18" /><h4>All monitored vulnerabilities</h4><span class="cq-chip">{{ filteredModal().length }} of {{ allThreats.length }}</span></div>
             <div class="o-acts">
               <label class="search"><cq-icon name="search" [size]="14" />
-                <input type="text" placeholder="Search CVE, title, technology, exploit…" [value]="modalQuery()" (input)="modalQuery.set($any($event.target).value)" aria-label="Search vulnerabilities" />
+                <input type="text" placeholder="Search CVE, title, technology, exploit…" [value]="modalQuery()" (input)="modalQuery.set($any($event.target).value); allPage.set(0)" aria-label="Search vulnerabilities" />
                 @if (modalQuery()) { <button type="button" class="clr" (click)="modalQuery.set('')" aria-label="Clear search"><cq-icon name="close" [size]="12" /></button> }
               </label>
               <button type="button" class="cq-btn is-icon" (click)="exportThreats('all')" title="Download full catalog as Excel (.xlsx)" aria-label="Download full catalog as Excel">${DL}</button>
@@ -284,14 +293,14 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
             </div>
           </header>
           <div class="vf" role="tablist" aria-label="Verdict filter">
-            <button type="button" role="tab" class="pill" [class.on]="modalFilter() === 'ALL'" style="--v: var(--cq-accent)" (click)="modalFilter.set('ALL')"><i></i>ALL<span>{{ allThreats.length }}</span></button>
+            <button type="button" role="tab" class="pill" [class.on]="modalFilter() === 'ALL'" style="--v: var(--cq-accent)" (click)="modalFilter.set('ALL'); allPage.set(0)"><i></i>ALL<span>{{ allThreats.length }}</span></button>
             @for (v of modalVerdicts; track v) {
-              <button type="button" role="tab" class="pill" [class.on]="modalFilter() === v" [style.--v]="vColor(v)" (click)="modalFilter.set(v)"><i></i>{{ v }}<span>{{ verdictCountInAll(v) }}</span></button>
+              <button type="button" role="tab" class="pill" [class.on]="modalFilter() === v" [style.--v]="vColor(v)" (click)="modalFilter.set(v); allPage.set(0)"><i></i>{{ v }}<span>{{ verdictCountInAll(v) }}</span></button>
             }
           </div>
           <div class="o-body">
             <div class="trow th"><span>Vulnerabilities</span><span>Verdict and risk band</span><span>Scores</span><span class="r">Gaps</span></div>
-            @for (t of filteredModal(); track t.id) {
+            @for (t of modalRows(); track t.id) {
               <button type="button" class="trow" (click)="openModal(t)">
                 <span class="tv">
                   <span class="tv-top"><span class="cve">{{ t.cve_id || t.tech }}</span>
@@ -316,6 +325,13 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
               </div>
             }
           </div>
+          @if (mPages() > 1) {
+            <footer class="o-foot">
+              <button type="button" class="cq-btn is-icon" [disabled]="mPage() === 0" (click)="allPage.set(mPage() - 1)" aria-label="Previous page"><cq-icon name="chevron-right" [size]="13" class="flip" /></button>
+              <span class="pg-t">{{ mPage() * M_PAGE + 1 }}–{{ mPage() * M_PAGE + modalRows().length }} of {{ filteredModal().length }}</span>
+              <button type="button" class="cq-btn is-icon" [disabled]="mPage() >= mPages() - 1" (click)="allPage.set(mPage() + 1)" aria-label="Next page"><cq-icon name="chevron-right" [size]="13" /></button>
+            </footer>
+          }
         </section>
       }
 
@@ -459,8 +475,22 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
     .top.solo .m { min-width: 0; }
     .board.solo .duo, .board.solo .split { grid-template-columns: minmax(0, 1fr); }
     .board.solo .panel { background: transparent; border: 0; padding: 0; }
-    .board.solo .q-list { max-height: none; }
+    .board.solo .q-list { max-height: none; overflow: visible; }
     .board.solo .mx { max-width: 620px; margin: 0 auto; }
+    /* single-part cards: compact queue rows, paging instead of inner scroll, overlays cover the card and grow with it */
+    .tr.solo .q-item { padding: 6px 10px; gap: 8px; }
+    .tr.solo .q-title { -webkit-line-clamp: 1; }
+    .tr.solo .q-list { gap: 4px; }
+    .tr.solo .ovl { top: 0 !important; left: 0; transform: none; width: 100%; height: auto; max-height: none; min-height: 100%; animation: cq-fade var(--cq-d-base) var(--cq-ease) both; }
+    .tr.solo .o-body { overflow: visible; }
+    .tr.solo .vf { flex-wrap: wrap; overflow: visible; }
+    .q-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .q-foot .see-all { flex: 1 1 200px; }
+    .pgr, .o-foot { display: inline-flex; align-items: center; gap: 6px; }
+    .o-foot { justify-content: center; padding: 10px var(--cq-s4); border-top: 1px solid var(--cq-border); }
+    .pg-t { font: var(--cq-text-data); color: var(--cq-text-2); font-variant-numeric: tabular-nums; min-width: 92px; text-align: center; }
+    .cq-btn:disabled { opacity: .4; cursor: default; }
+    .flip { transform: rotate(180deg); }
     .duo, .split { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cq-s4); }
     @container w2 (min-width: 900px) { .duo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .split { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); } }
     .panel { background: var(--cq-surface-2); border: 1px solid var(--cq-border); border-radius: var(--cq-r-inner); padding: var(--cq-s4); min-width: 0; display: flex; flex-direction: column; gap: var(--cq-s3); }
@@ -709,6 +739,11 @@ export class ThreatRadarComponent {
   private readonly links = inject(LiveThreatLinks);
 
   protected readonly mainView = signal<'board' | 'hitlist'>('board');
+  /* Paging (single-part cards only; part 'all' keeps the full lists). */
+  protected readonly Q_PAGE = 5;
+  protected readonly M_PAGE = 8;
+  protected readonly qPage = signal(0);
+  protected readonly allPage = signal(0);
   protected readonly selectedDomain = computed(() => this.links.domain() || 'ALL');
   protected readonly selectedTech = computed(() => this.links.tech() || 'ALL');
   protected readonly hovered = signal<ThreatItem | null>(null);
@@ -864,7 +899,7 @@ export class ThreatRadarComponent {
     this.expanded.set({});
   }
   protected closeModal(): void { this.selected.set(null); this.modalTab.set('A'); this.descExpanded.set(false); this.expanded.set({}); }
-  protected openAll(): void { this.allTop.set(panelTop(this.host, 760)); this.allOpen.set(true); this.modalFilter.set('ALL'); this.modalQuery.set(''); }
+  protected openAll(): void { this.allTop.set(panelTop(this.host, 760)); this.allOpen.set(true); this.modalFilter.set('ALL'); this.modalQuery.set(''); this.allPage.set(0); }
   protected closeAll(): void { this.allOpen.set(false); this.modalQuery.set(''); }
 
   @HostListener('document:keydown.escape')
@@ -892,6 +927,14 @@ export class ThreatRadarComponent {
     }
     return list;
   });
+
+  /* ---- paging (part !== 'all') ---- */
+  protected readonly qPages = computed(() => (this.part === 'all' ? 1 : Math.max(1, Math.ceil(this.top10.length / this.Q_PAGE))));
+  protected readonly qStart = computed(() => (this.part === 'all' ? 0 : Math.min(this.qPage(), this.qPages() - 1) * this.Q_PAGE));
+  protected readonly queue = computed(() => (this.part === 'all' ? this.top10 : this.top10.slice(this.qStart(), this.qStart() + this.Q_PAGE)));
+  protected readonly mPages = computed(() => (this.part === 'all' ? 1 : Math.max(1, Math.ceil(this.filteredModal().length / this.M_PAGE))));
+  protected readonly mPage = computed(() => Math.min(this.allPage(), this.mPages() - 1));
+  protected readonly modalRows = computed(() => (this.part === 'all' ? this.filteredModal() : this.filteredModal().slice(this.mPage() * this.M_PAGE, (this.mPage() + 1) * this.M_PAGE)));
 
   /* ---- legacy getters ---- */
   protected formatThreatTitle(t: ThreatItem | null): string {

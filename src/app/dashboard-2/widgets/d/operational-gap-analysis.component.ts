@@ -71,7 +71,7 @@ function loadPriority(res: any) {
     <div class="oga" [class.solo]="part !== 'all'">
       @if (part === 'all' || part === 'dt') {
       <aside class="tree well" [class.solo]="part === 'dt'">
-        <cq-d-tree [showTitle]="part === 'all'" [nodes]="nodes" [expanded]="expanded()" [selDomain]="selDomain()" [selTech]="selTech()"
+        <cq-d-tree [showTitle]="part === 'all'" [compact]="part === 'dt'" [nodes]="nodes" [expanded]="expanded()" [selDomain]="selDomain()" [selTech]="selTech()"
                    [domainCounts]="domainCounts" [techCounts]="techCounts" [techMatch]="techMatch"
                    allLabel="All" [allActive]="!selDomain()"
                    (domain)="selectDomain($event)" (tech)="selectTech($event.d, $event.t)" (toggle)="toggleExpanded($event)" (all)="clearScope()" />
@@ -186,7 +186,7 @@ function loadPriority(res: any) {
     .main { display: flex; flex-direction: column; gap: var(--cq-s4); min-width: 0; }
     /* single sheet row (part mode) */
     .oga.solo { grid-template-columns: minmax(0, 1fr); }
-    .tree.solo { max-height: none; position: static; }
+    .tree.solo { max-height: none; position: static; padding: 0; background: none; border: 0; }
     .top { display: flex; align-items: center; justify-content: space-between; gap: var(--cq-s2); flex-wrap: wrap; }
     .scope { font: var(--cq-text-body); }
     .scope strong { color: var(--cq-accent); font-weight: 700; }

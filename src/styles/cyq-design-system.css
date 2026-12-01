@@ -51,6 +51,9 @@
   --cq-glow-3: rgba(96, 165, 250, .10);
   --cq-grid-line: rgba(96, 165, 250, .07);
   --cq-grid-line-major: rgba(96, 165, 250, .13);
+  /* Cursor light on the grid (cq-grid-glow) */
+  --cq-grid-glow: rgba(147, 197, 253, .30);
+  --cq-grid-glow-wash: rgba(79, 143, 247, .07);
 
   --cq-surface: rgba(9, 27, 46, .88);
   --cq-surface-2: rgba(96, 165, 250, .06);
@@ -106,6 +109,9 @@
   --cq-glow-2: rgba(14, 165, 233, .14);
   --cq-glow-3: rgba(236, 72, 153, .10);
   --cq-grid-line: rgba(24, 20, 60, .045);
+  --cq-grid-line-major: rgba(24, 20, 60, .08);
+  --cq-grid-glow: rgba(124, 58, 237, .22);
+  --cq-grid-glow-wash: rgba(124, 58, 237, .05);
 
   --cq-surface: rgba(255, 255, 255, .72);
   --cq-surface-2: rgba(24, 20, 60, .04);

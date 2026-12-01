@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, EventEmitter, Input, OnInit, Output, Signal, afterNextRender, computed, inject, signal } from '@angular/core';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
 import { endpoint } from '../../dash2.model';
 
@@ -82,6 +82,44 @@ export function moneyShort(val: number, localeSmall = false): string {
 export function moneyFull(val: number): string {
   if (!val || val === 0) return '$0';
   return '$' + Math.round(val).toLocaleString('en-US');
+}
+
+/**
+ * Box (px) left for a list element inside a fixed-height builder card (the card body does not grow):
+ * height = body height minus everything else in the widget; width = the list's own width.
+ * null when the card grows with its content (dashboard page, phone). Used to page lists so they fill the card
+ * exactly, with no inner scroll. Call in an injection context; `host` is the widget's element.
+ */
+export function fitBox(host: ElementRef<HTMLElement>, listSel: string): Signal<{ h: number; w: number } | null> {
+  const box = signal<{ h: number; w: number } | null>(null);
+  const destroyRef = inject(DestroyRef);
+  afterNextRender(() => {
+    const el = host.nativeElement;
+    const body = el.closest('.panel.fill .body') as HTMLElement | null;
+    if (!body) return;
+    let raf = 0;
+    const calc = () => {
+      raf = 0;
+      const list = el.querySelector(listSel) as HTMLElement | null;
+      if (!list) return;
+      const cs = getComputedStyle(body);
+      const avail = body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const h = Math.max(0, Math.floor(avail - (el.offsetHeight - list.offsetHeight)));
+      const w = list.clientWidth;
+      const cur = box();
+      if (!cur || cur.h !== h || cur.w !== w) box.set({ h, w });
+    };
+    const ro = new ResizeObserver(() => { if (!raf) raf = requestAnimationFrame(calc); });
+    ro.observe(body); ro.observe(el);
+    destroyRef.onDestroy(() => { ro.disconnect(); cancelAnimationFrame(raf); });
+  });
+  return box;
+}
+
+/** Height-only form of fitBox. */
+export function fitSpace(host: ElementRef<HTMLElement>, listSel: string): Signal<number | null> {
+  const box = fitBox(host, listSel);
+  return computed(() => box()?.h ?? null);
 }
 
 /** Clipboard write that never throws (insecure contexts, denied permission). */
@@ -229,6 +267,34 @@ export class DSplitComponent {
         }
       </div>
     }
+    @if (compact) {
+      <!-- Compact picker: one domain open at a time, its technologies as wrapping chips (no inner scroll). -->
+      <ul class="c-list" role="tree" aria-label="Domains and technologies">
+        @for (d of nodes; track d.name) {
+          @let open = openName() === d.name;
+          <li role="treeitem" [attr.aria-expanded]="open">
+            <div class="d-row c" [class.on]="selDomain === d.name && (!selTech || selTech === 'All')">
+              <button type="button" class="chev" (click)="openName.set(open ? null : d.name)" [attr.aria-label]="(open ? 'Hide technologies in ' : 'Show technologies in ') + d.name">
+                <cq-icon name="chevron-right" [size]="12" [class.open]="open" />
+              </button>
+              <button type="button" class="d-btn" (click)="pickDomain(d)">
+                <span class="d-name">{{ d.name }}</span>
+                <span class="cnt num">{{ domainCounts[d.name] || 0 }}</span>
+              </button>
+            </div>
+            @if (open) {
+              <div class="chips" role="group" [attr.aria-label]="'Technologies in ' + d.name">
+                @for (t of d.technologies; track t.code) {
+                  <button type="button" class="t-chip" [class.on]="techActive(d, t)" (click)="tech.emit({ d, t })" [title]="t.label">
+                    <span class="t-name">{{ t.label }}</span><span class="cnt num">{{ techCounts[d.name + '|' + t.code] || 0 }}</span>
+                  </button>
+                }
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
     <ul class="t-list" role="tree" aria-label="Domains and technologies">
       @for (d of nodes; track d.name) {
         @let open = expanded.has(d.name);
@@ -258,9 +324,24 @@ export class DSplitComponent {
         </li>
       }
     </ul>
+    }
   `,
   styles: [`
     :host { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+    .c-list { display: flex; flex-direction: column; gap: 2px; }
+    .d-row.c .chev, .d-row.c .d-btn { height: 30px; }
+    .d-row.c .d-btn { font: var(--cq-text-small); font-weight: 600; }
+    .chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 6px 28px; animation: cq-fade var(--cq-d-base) var(--cq-ease); }
+    .t-chip {
+      display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 24px; padding: 0 3px 0 8px;
+      border-radius: var(--cq-r-chip); border: 1px solid var(--cq-border); background: var(--cq-surface-2);
+      color: var(--cq-text-2); font: var(--cq-text-data); cursor: pointer;
+      transition: background-color var(--cq-d-fast) var(--cq-ease), color var(--cq-d-fast) var(--cq-ease), border-color var(--cq-d-fast) var(--cq-ease);
+    }
+    .t-chip:hover { color: var(--cq-text); border-color: var(--cq-border-strong); }
+    .t-chip.on { background: var(--cq-accent-soft); color: var(--cq-accent); border-color: color-mix(in srgb, var(--cq-accent) 40%, transparent); }
+    .t-chip .t-name { flex: 0 1 auto; }
+    .t-chip .cnt { min-width: 22px; height: 16px; padding: 0 4px; }
     .t-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; padding: 0 2px; }
     .t-title { display: inline-flex; align-items: center; gap: 6px; font: var(--cq-text-label); letter-spacing: .08em; text-transform: uppercase; color: var(--cq-text-2); }
     .t-all { height: 24px; padding: 0 10px; border-radius: var(--cq-r-pill); border: 1px solid var(--cq-border); background: var(--cq-surface-2); color: var(--cq-text-2); font: var(--cq-text-small); cursor: pointer; }
@@ -291,7 +372,7 @@ export class DSplitComponent {
     button:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 1px; }
   `],
 })
-export class DTreeComponent {
+export class DTreeComponent implements OnInit {
   @Input() nodes: DomainNode[] = [];
   @Input() expanded: ReadonlySet<string> = new Set();
   @Input() selDomain = '';
@@ -304,12 +385,25 @@ export class DTreeComponent {
   @Input() allActive = false;
   /** Hide the "Domains & tech" heading when the card around it already says so. */
   @Input() showTitle = true;
+  /** Compact two-level picker (builder widgets): one domain open at a time, technologies as chips. */
+  @Input() compact = false;
+  /** Compact mode: the domain whose technologies are shown. */
+  protected readonly openName = signal<string | null>(null);
   /** Custom tech-active matcher (roadmap also matches by label). */
   @Input() techMatch?: (d: DomainNode, t: { code: string; label: string }) => boolean;
   @Output() domain = new EventEmitter<DomainNode>();
   @Output() tech = new EventEmitter<{ d: DomainNode; t: { code: string; label: string } }>();
   @Output() toggle = new EventEmitter<string>();
   @Output() all = new EventEmitter<void>();
+
+  ngOnInit(): void { this.openName.set(this.selDomain || null); }
+
+  /** Compact mode: picking a domain opens it; picking the selected domain again toggles it. */
+  protected pickDomain(d: DomainNode): void {
+    const wasSel = this.selDomain === d.name;
+    this.openName.set(wasSel && this.openName() === d.name ? null : d.name);
+    this.domain.emit(d);
+  }
 
   protected techActive(d: DomainNode, t: { code: string; label: string }): boolean {
     return this.techMatch ? this.techMatch(d, t) : this.selTech === t.code;

@@ -75,7 +75,7 @@ import { WidgetDef } from './widget.model';
     }
     /* "w2" is the container name the reused widget styles query. */
     .body { padding: 14px; min-width: 0; container: w2 / inline-size; }
-    .fill .body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+    .fill .body { flex: 1; min-height: 0; overflow: auto; } /* no overscroll containment: at the end the wheel goes on to the page */
     @container wcard (max-width: 420px) {
       .code, .sub { display: none; }
     }

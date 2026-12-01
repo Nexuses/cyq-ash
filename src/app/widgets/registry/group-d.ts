@@ -1,5 +1,5 @@
 import { WidgetDef } from '../widget.model';
-import { D1OpenGapsSummaryComponent } from '../d1-composites';
+import { OgOrgSummaryComponent } from '../group-d/og-org-summary.component';
 import { OgScopedQuadrantsComponent } from '../group-d/og-scoped-quadrants.component';
 import { DOpenGapsComponent } from '../../dashboard-2/widgets/d/open-gaps.component';
 import { DExecGapAnalysisComponent } from '../../dashboard-2/widgets/d/exec-gap-analysis.component';
@@ -17,7 +17,7 @@ export const GROUP_D: WidgetDef[] = [
     id: 'cyq-og-1-org', code: 'CyQ-OG-1-ORG', name: 'Organisation', family: 'Open Gaps',
     summary: 'Total open gaps, priority, effort, opex and capex for the organisation', icon: 'alert',
     size: { w: 12, h: 11 }, minSize: { w: 4, h: 6 },
-    component: D1OpenGapsSummaryComponent, source: 'D1',
+    component: OgOrgSummaryComponent, source: 'D1',
   },
   {
     id: 'cyq-og-2-dt', code: 'CyQ-OG-2-DT', name: 'Domains and technology', family: 'Open Gaps',
@@ -131,6 +131,6 @@ export const GROUP_D: WidgetDef[] = [
     family: 'CyQ Coverage & Score Matrix',
     summary: 'Coverage matrix by framework, with detail for each technique', icon: 'grid',
     size: { w: 12, h: 18 }, minSize: { w: 4, h: 8 },
-    component: W2CoverageMatrixComponent, inputs: { part: 'ind' }, source: 'old',
+    component: W2CoverageMatrixComponent, inputs: { part: 'ind' }, source: 'D2',
   },
 ];

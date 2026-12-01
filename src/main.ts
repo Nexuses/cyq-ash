@@ -7,18 +7,23 @@ import { ShellComponent } from './app/shell/shell.component';
 import { DashboardPageComponent } from './app/pages/dashboard-page.component';
 import { BuilderPageComponent } from './app/pages/builder-page.component';
 import { WidgetPreviewPageComponent } from './app/pages/widget-preview-page.component';
+import { LoginPageComponent } from './app/pages/login-page.component';
+import { WelcomePageComponent } from './app/pages/welcome-page.component';
 
 const routes: Routes = [
+  { path: '', pathMatch: 'full', redirectTo: 'login' },
+  { path: 'login', component: LoginPageComponent, title: 'Sign in · CyQ' },
   {
     path: '',
     component: ShellComponent,
     children: [
-      { path: '', pathMatch: 'full', component: DashboardPageComponent, title: 'Widget dashboard · CyQ' },
+      { path: 'welcome', component: WelcomePageComponent, title: 'Welcome · CyQ' },
+      { path: 'widgets', component: DashboardPageComponent, title: 'Widget dashboard · CyQ' },
       { path: 'builder', component: BuilderPageComponent, title: 'My dashboard · CyQ' },
       { path: 'widget/:id', component: WidgetPreviewPageComponent, title: 'Widget · CyQ' },
     ],
   },
-  { path: '**', redirectTo: '' },
+  { path: '**', redirectTo: 'welcome' },
 ];
 
 @Component({
@@ -32,6 +37,8 @@ export class App {}
 
 // Dark first (light mode comes later); tokens follow data-theme.
 document.documentElement.setAttribute('data-theme', 'dark');
+// body.cq-body turns off the original widgets' global font/button locks (global_styles.css).
+document.body.classList.add('cq-body');
 
 bootstrapApplication(App, {
   providers: [

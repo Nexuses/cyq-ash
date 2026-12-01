@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, Input, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Input, computed, inject, signal, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RoadmapLinks } from '../../../widgets/links/remediation-roadmap.links';
 import * as XLSX from 'xlsx';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
-import { D_CSS, DGlyphComponent, DTreeComponent, DomainNode, EFFORT, OPEN_GAPS_PAYLOAD, clip, sevColor } from './d-shared';
+import { D_CSS, DGlyphComponent, DTreeComponent, DomainNode, EFFORT, OPEN_GAPS_PAYLOAD, clip, fitSpace, sevColor } from './d-shared';
 
 interface VendorFix { vendor: string; recommends?: string; gui?: string; guiRef?: string; cli?: string; cliRef?: string; summary?: string; video?: string; videoTitle?: string; videoUrl?: string; videoLabel?: string }
 type EffortKey = 'light' | 'moderate' | 'project';
@@ -96,7 +97,7 @@ function sortByRiskBand(list: RoadmapCardItem[]): RoadmapCardItem[] {
   selector: 'cq-d-remediation-roadmap',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CyqIconComponent, DGlyphComponent, DTreeComponent],
+  imports: [NgTemplateOutlet, CyqIconComponent, DGlyphComponent, DTreeComponent],
   template: `
     <div class="rm">
       @if (part === 'all') {
@@ -113,7 +114,7 @@ function sortByRiskBand(list: RoadmapCardItem[]): RoadmapCardItem[] {
       <div class="ws" [class.solo]="part !== 'all'">
         @if (part === 'all' || part === 'dt') {
         <aside class="tree well" [class.solo]="part === 'dt'">
-          <cq-d-tree [showTitle]="part === 'all'" [nodes]="nodes" [expanded]="expanded()" [selDomain]="selDomain()" [selTech]="selTech()"
+          <cq-d-tree [showTitle]="part === 'all'" [compact]="part === 'dt'" [nodes]="nodes" [expanded]="expanded()" [selDomain]="selDomain()" [selTech]="selTech()"
                      [domainCounts]="domainCounts" [techCounts]="techCounts" [techMatch]="techMatch"
                      [allLabel]="selDomain() || selTech() ? 'Reset' : ''"
                      (domain)="selectDomain($event)" (tech)="selectTech($event.d, $event.t)" (toggle)="toggleExpanded($event)" (all)="clearScope()" />
@@ -149,111 +150,32 @@ function sortByRiskBand(list: RoadmapCardItem[]): RoadmapCardItem[] {
             </div>
           </div>
 
+          @if (part === 'all') {
           <div class="glist">
             @for (item of paged(); track item.id; let i = $index) {
-              @let open = isOpen(item.id);
-              @let sc = sev(item.severity);
-              <article class="g2 rise" [style.--i]="i" [style.--sc]="sc" [class.open]="open">
-                <div class="g-top">
-                  <div class="tags">
-                    @if (item.techLabel) { <span class="eng"><cq-icon [name]="techIcon(item.tech)" [size]="13" />{{ item.techLabel }}</span> }
-                    @if (item.configCategory || item.sub) { <span class="eng sub">{{ item.configCategory || item.sub }}</span> }
-                  </div>
-                  <span class="sev"><span class="q-dot" [style.background]="sc"></span>{{ item.severity }}</span>
-                </div>
-                <h4 class="g-head">{{ item.action || item.gap }}</h4>
-                <div class="chips">
-                  <span class="pbadge" [style.--ec]="EFFORT[item.effortKey].color"><cq-icon [name]="EFFORT[item.effortKey].icon" [size]="12" /> {{ item.effort }}</span>
-                  <span class="pill sevp num" title="Risk cut %">Risk Cut: {{ item.riskCut != null ? item.riskCut : item.shareOpen }}%</span>
-                  <span class="pill gain num" title="Score gained %">Score Gain: +{{ item.scoreGain != null ? item.scoreGain : item.gainPct }}%</span>
-                  @if (item.scoreLost != null && item.scoreLost > 0) { <span class="pill lost num" title="Score lost">Lost: {{ item.scoreLost }}</span> }
-                  <span class="pill sevp skill">{{ item.skill }}</span>
-                  <span class="pill work">{{ item.workPackage }}</span>
-                </div>
-                <button type="button" class="fixbtn cq-anim-host" [class.open]="open" (click)="toggleOpen(item.id)" [attr.aria-expanded]="open">
-                  <cq-icon name="wrench" [size]="14" /> How to fix <cq-icon name="chevron-down" [size]="13" class="arr" />
-                </button>
-
-                @if (open) {
-                  <div class="fix fade-in">
-                    @if (item.vendors.length > 0) {
-                      <div class="vnav">
-                        <span class="eyebrow">Select vendor guidance</span>
-                        <div class="vtabs seg-scroll" role="tablist">
-                          @for (v of item.vendors; track $index; let vi = $index) {
-                            <button type="button" role="tab" class="vtab" [class.on]="vIdx(item) === vi" [attr.aria-selected]="vIdx(item) === vi" (click)="setVendor(item, vi)">{{ v.vendor }}</button>
-                          }
-                        </div>
-                      </div>
-                    }
-
-                    <div class="fx"><span class="eyebrow">What to do</span><p class="main-txt">{{ curSummary(item) }}</p></div>
-
-                    <div class="code-block">
-                      <div class="cb-head"><span class="cb-title"><cq-icon name="monitor" [size]="13" /> GUI path</span>
-                        <button type="button" class="cb-copy" (click)="copySection(curGui(item), 'gui-' + item.id)" [title]="copiedId() === 'gui-' + item.id ? 'Copied GUI path!' : 'Copy GUI path'" aria-label="Copy GUI path">
-                          @if (copiedId() === 'gui-' + item.id) { <cq-icon name="check" [size]="13" /> } @else { <cq-d-glyph name="copy" [size]="13" /> }
-                        </button>
-                      </div>
-                      <div class="gui"><cq-icon name="route" [size]="14" class="gl" />{{ curGui(item) }}</div>
-                      @if (curGuiRef(item); as ref) { <div class="src"><span class="cq-muted">Source:</span> {{ ref }}</div> }
-                    </div>
-
-                    <div class="code-block">
-                      <div class="cb-head"><span class="cb-title"><cq-d-glyph name="terminal" [size]="13" /> CLI command</span>
-                        <button type="button" class="cb-copy wide" (click)="copySection(curCli(item), 'cli-' + item.id)" [title]="copiedId() === 'cli-' + item.id ? 'Copied command!' : 'Copy command'" aria-label="Copy CLI command">
-                          @if (copiedId() === 'cli-' + item.id) { <cq-icon name="check" [size]="13" /> Copied } @else { <cq-d-glyph name="copy" [size]="13" /> }
-                        </button>
-                      </div>
-                      <pre class="cli"><code>{{ curCli(item) }}</code></pre>
-                      @if (curCliRef(item); as ref) { <div class="src"><span class="cq-muted">Source:</span> {{ ref }}</div> }
-                    </div>
-
-                    <div class="fx"><span class="eyebrow">Why it matters</span>
-                      <p>Closing this clears <strong class="num">{{ item.shareOpen }}%</strong> of your open risk and adds
-                        <strong class="g num">+{{ item.gainPct }}%</strong> to your audit score ·
-                        <strong [style.color]="sc">{{ item.severity }}</strong> on {{ item.techLabel }}.</p>
-                    </div>
-
-                    @if (item.compliances && item.compliances.length > 0) {
-                      <div class="comp"><span class="eyebrow">Maps to</span>
-                        <div class="comp-chips">
-                          @for (c of (compOpen(item.id) ? item.compliances : item.compliances.slice(0, 3)); track c) { <span class="cq-chip" [title]="c">{{ c }}</span> }
-                          @if (item.compliances.length > 3) {
-                            <button type="button" class="cq-btn more" (click)="toggleComp(item.id)" [title]="compOpen(item.id) ? 'Show fewer compliances' : 'Show all ' + item.compliances.length + ' compliance mappings'">
-                              {{ compOpen(item.id) ? '‹ Show less' : '...' }}
-                            </button>
-                          }
-                        </div>
-                      </div>
-                    }
-
-                    @if (curVideos(item).length > 0 || (item.archRef && item.archRef !== '—')) {
-                      <div class="fx"><span class="eyebrow">Further references</span>
-                        <div class="refs">
-                          @for (vid of curVideos(item); track vid.url) {
-                            <a class="cq-chip ref" [href]="vid.url" target="_blank" rel="noopener noreferrer" title="Open video tutorial">{{ vid.label }} <cq-icon name="arrow-up-right" [size]="11" /></a>
-                          }
-                          @if (item.archRef && item.archRef !== '—') { <span class="cq-chip ref"><cq-icon name="book" [size]="11" /> {{ item.archRef }}</span> }
-                        </div>
-                      </div>
-                    }
-
-                    <div class="fx"><span class="eyebrow">Raise a ticket</span>
-                      <div class="acts">
-                        <button type="button" class="cq-btn act cq-anim-host" (click)="trigger('TAC', item)"><cq-icon name="wrench" [size]="13" /> Vendor TAC <cq-icon name="arrow-up-right" [size]="11" /></button>
-                        <button type="button" class="cq-btn act cq-anim-host" (click)="trigger('CYQ_TAC', item)"><cq-d-glyph name="ticket" [size]="13" /> CyQ TAC · content issue</button>
-                        <button type="button" class="cq-btn act cq-anim-host" (click)="trigger('ITSM', item)"><cq-icon name="check" [size]="13" /> Change request · your ITSM</button>
-                      </div>
-                      @if (feedbackId() === item.id) { <div class="toast fade-in" role="status">{{ feedbackMsg() }}</div> }
-                    </div>
-                  </div>
-                }
+              <article class="g2 rise" [style.--i]="i" [style.--sc]="sev(item.severity)" [class.open]="isOpen(item.id)">
+                <ng-container *ngTemplateOutlet="cardTpl; context: { $implicit: item, dlg: false }" />
               </article>
             } @empty {
               <div class="empty"><cq-icon name="search" [size]="28" /><span>No remediation gaps matching current filters.</span></div>
             }
           </div>
+          } @else {
+          <!-- Compact rows sized to the card; the full card and how-to-fix guidance open in a dialog. -->
+          <div class="clist" role="list">
+            @for (item of paged(); track item.id) {
+              <button type="button" class="crow" role="listitem" [style.--sc]="sev(item.severity)" (click)="openDetail(item)" [title]="item.action || item.gap">
+                <span class="sv" [attr.aria-label]="item.severity"></span>
+                <span class="cg">{{ item.action || item.gap }}</span>
+                <span class="pb m" [style.--ec]="EFFORT[item.effortKey].color">{{ item.effort }}</span>
+                <span class="rc m num">{{ item.riskCut != null ? item.riskCut : item.shareOpen }}%</span>
+                <cq-icon name="chevron-right" [size]="14" class="ca" />
+              </button>
+            } @empty {
+              <div class="empty sm"><span>No remediation gaps matching current filters.</span></div>
+            }
+          </div>
+          }
 
           @if (filtered().length > 0) {
             <div class="pager">
@@ -273,6 +195,121 @@ function sortByRiskBand(list: RoadmapCardItem[]): RoadmapCardItem[] {
         }
       </div>
     </div>
+
+    @if (part !== 'all') {
+      <dialog #dlg class="dlg" aria-label="Remediation detail" (close)="activeId.set(null)" (click)="$event.target === dlg && dlg.close()">
+        @if (activeItem(); as item) {
+          <div class="dlg-head"><span class="cq-spacer"></span>
+            <button type="button" class="cq-btn ico-btn" (click)="dlg.close()" aria-label="Close detail"><cq-icon name="close" [size]="13" /></button>
+          </div>
+          <div class="g2 in-dlg" [style.--sc]="sev(item.severity)">
+            <ng-container *ngTemplateOutlet="cardTpl; context: { $implicit: item, dlg: true }" />
+          </div>
+        }
+      </dialog>
+    }
+
+    <ng-template #cardTpl let-item let-dlg="dlg">
+      @let open = dlg || isOpen(item.id);
+      @let sc = sev(item.severity);
+  <div class="g-top">
+    <div class="tags">
+      @if (item.techLabel) { <span class="eng"><cq-icon [name]="techIcon(item.tech)" [size]="13" />{{ item.techLabel }}</span> }
+      @if (item.configCategory || item.sub) { <span class="eng sub">{{ item.configCategory || item.sub }}</span> }
+    </div>
+    <span class="sev"><span class="q-dot" [style.background]="sc"></span>{{ item.severity }}</span>
+  </div>
+  <h4 class="g-head">{{ item.action || item.gap }}</h4>
+  <div class="chips">
+    <span class="pbadge" [style.--ec]="EFFORT[item.effortKey].color"><cq-icon [name]="EFFORT[item.effortKey].icon" [size]="12" /> {{ item.effort }}</span>
+    <span class="pill sevp num" title="Risk cut %">Risk Cut: {{ item.riskCut != null ? item.riskCut : item.shareOpen }}%</span>
+    <span class="pill gain num" title="Score gained %">Score Gain: +{{ item.scoreGain != null ? item.scoreGain : item.gainPct }}%</span>
+    @if (item.scoreLost != null && item.scoreLost > 0) { <span class="pill lost num" title="Score lost">Lost: {{ item.scoreLost }}</span> }
+    <span class="pill sevp skill">{{ item.skill }}</span>
+    <span class="pill work">{{ item.workPackage }}</span>
+  </div>
+  @if (!dlg) {
+  <button type="button" class="fixbtn cq-anim-host" [class.open]="open" (click)="toggleOpen(item.id)" [attr.aria-expanded]="open">
+    <cq-icon name="wrench" [size]="14" /> How to fix <cq-icon name="chevron-down" [size]="13" class="arr" />
+  </button>
+  }
+
+  @if (open) {
+    <div class="fix fade-in">
+      @if (item.vendors.length > 0) {
+        <div class="vnav">
+          <span class="eyebrow">Select vendor guidance</span>
+          <div class="vtabs seg-scroll" role="tablist">
+            @for (v of item.vendors; track $index; let vi = $index) {
+              <button type="button" role="tab" class="vtab" [class.on]="vIdx(item) === vi" [attr.aria-selected]="vIdx(item) === vi" (click)="setVendor(item, vi)">{{ v.vendor }}</button>
+            }
+          </div>
+        </div>
+      }
+
+      <div class="fx"><span class="eyebrow">What to do</span><p class="main-txt">{{ curSummary(item) }}</p></div>
+
+      <div class="code-block">
+        <div class="cb-head"><span class="cb-title"><cq-icon name="monitor" [size]="13" /> GUI path</span>
+          <button type="button" class="cb-copy" (click)="copySection(curGui(item), 'gui-' + item.id)" [title]="copiedId() === 'gui-' + item.id ? 'Copied GUI path!' : 'Copy GUI path'" aria-label="Copy GUI path">
+            @if (copiedId() === 'gui-' + item.id) { <cq-icon name="check" [size]="13" /> } @else { <cq-d-glyph name="copy" [size]="13" /> }
+          </button>
+        </div>
+        <div class="gui"><cq-icon name="route" [size]="14" class="gl" />{{ curGui(item) }}</div>
+        @if (curGuiRef(item); as ref) { <div class="src"><span class="cq-muted">Source:</span> {{ ref }}</div> }
+      </div>
+
+      <div class="code-block">
+        <div class="cb-head"><span class="cb-title"><cq-d-glyph name="terminal" [size]="13" /> CLI command</span>
+          <button type="button" class="cb-copy wide" (click)="copySection(curCli(item), 'cli-' + item.id)" [title]="copiedId() === 'cli-' + item.id ? 'Copied command!' : 'Copy command'" aria-label="Copy CLI command">
+            @if (copiedId() === 'cli-' + item.id) { <cq-icon name="check" [size]="13" /> Copied } @else { <cq-d-glyph name="copy" [size]="13" /> }
+          </button>
+        </div>
+        <pre class="cli"><code>{{ curCli(item) }}</code></pre>
+        @if (curCliRef(item); as ref) { <div class="src"><span class="cq-muted">Source:</span> {{ ref }}</div> }
+      </div>
+
+      <div class="fx"><span class="eyebrow">Why it matters</span>
+        <p>Closing this clears <strong class="num">{{ item.shareOpen }}%</strong> of your open risk and adds
+          <strong class="g num">+{{ item.gainPct }}%</strong> to your audit score ·
+          <strong [style.color]="sc">{{ item.severity }}</strong> on {{ item.techLabel }}.</p>
+      </div>
+
+      @if (item.compliances && item.compliances.length > 0) {
+        <div class="comp"><span class="eyebrow">Maps to</span>
+          <div class="comp-chips">
+            @for (c of (compOpen(item.id) ? item.compliances : item.compliances.slice(0, 3)); track c) { <span class="cq-chip" [title]="c">{{ c }}</span> }
+            @if (item.compliances.length > 3) {
+              <button type="button" class="cq-btn more" (click)="toggleComp(item.id)" [title]="compOpen(item.id) ? 'Show fewer compliances' : 'Show all ' + item.compliances.length + ' compliance mappings'">
+                {{ compOpen(item.id) ? '‹ Show less' : '...' }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      @if (curVideos(item).length > 0 || (item.archRef && item.archRef !== '—')) {
+        <div class="fx"><span class="eyebrow">Further references</span>
+          <div class="refs">
+            @for (vid of curVideos(item); track vid.url) {
+              <a class="cq-chip ref" [href]="vid.url" target="_blank" rel="noopener noreferrer" title="Open video tutorial">{{ vid.label }} <cq-icon name="arrow-up-right" [size]="11" /></a>
+            }
+            @if (item.archRef && item.archRef !== '—') { <span class="cq-chip ref"><cq-icon name="book" [size]="11" /> {{ item.archRef }}</span> }
+          </div>
+        </div>
+      }
+
+      <div class="fx"><span class="eyebrow">Raise a ticket</span>
+        <div class="acts">
+          <button type="button" class="cq-btn act cq-anim-host" (click)="trigger('TAC', item)"><cq-icon name="wrench" [size]="13" /> Vendor TAC <cq-icon name="arrow-up-right" [size]="11" /></button>
+          <button type="button" class="cq-btn act cq-anim-host" (click)="trigger('CYQ_TAC', item)"><cq-d-glyph name="ticket" [size]="13" /> CyQ TAC · content issue</button>
+          <button type="button" class="cq-btn act cq-anim-host" (click)="trigger('ITSM', item)"><cq-icon name="check" [size]="13" /> Change request · your ITSM</button>
+        </div>
+        @if (feedbackId() === item.id) { <div class="toast fade-in" role="status">{{ feedbackMsg() }}</div> }
+      </div>
+    </div>
+  }
+    </ng-template>
   `,
   styles: [D_CSS + `
     .rm { display: flex; flex-direction: column; gap: var(--cq-s4); }
@@ -286,7 +323,7 @@ function sortByRiskBand(list: RoadmapCardItem[]): RoadmapCardItem[] {
     @container w2 (min-width: 860px) { .ws { grid-template-columns: 250px minmax(0, 1fr); } .tree { max-height: 760px; position: sticky; top: 0; } }
     /* single sheet row (part mode) */
     .ws.solo { grid-template-columns: minmax(0, 1fr); }
-    .tree.solo { max-height: none; position: static; }
+    .tree.solo { max-height: none; position: static; padding: 0; background: none; border: 0; }
 
     .card { padding: var(--cq-s3); display: flex; flex-direction: column; gap: var(--cq-s3); min-width: 0; }
     .toolbar { display: flex; align-items: center; gap: var(--cq-s2) var(--cq-s3); flex-wrap: wrap; }
@@ -363,6 +400,33 @@ function sortByRiskBand(list: RoadmapCardItem[]): RoadmapCardItem[] {
     .pnum { min-width: 32px; height: 32px; padding: 0 6px; border-radius: var(--cq-r-inner); border: 0; background: transparent; color: var(--cq-text-2); font: var(--cq-text-small); font-weight: 600; cursor: pointer; }
     .pnum:hover { background: var(--cq-surface-3); color: var(--cq-text); }
     .pnum.on { background: var(--cq-accent); color: var(--cq-text-inverse); }
+
+    /* ---- part mode (single sheet row on the builder): compact rows + dialog ---- */
+    .clist { display: flex; flex-direction: column; gap: 2px; }
+    .crow {
+      display: grid; grid-template-columns: 8px minmax(0, 1fr) 18px; gap: 10px; align-items: center;
+      height: 34px; padding: 0 10px; border: 1px solid transparent; border-radius: var(--cq-r-chip); background: transparent;
+      color: var(--cq-text); text-align: left; cursor: pointer; font: var(--cq-text-small);
+      transition: background-color var(--cq-d-fast) var(--cq-ease), border-color var(--cq-d-fast) var(--cq-ease);
+    }
+    .crow .m { display: none; }
+    @container w2 (min-width: 520px) { .crow { grid-template-columns: 8px minmax(0, 1fr) 84px 52px 18px; } .crow .m { display: inline-flex; } }
+    .crow:hover { background: var(--cq-surface-2); border-color: var(--cq-border); }
+    .crow .sv { width: 8px; height: 8px; border-radius: 50%; background: var(--sc); }
+    .crow .cg { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .crow .pb { justify-content: center; height: 20px; align-items: center; border-radius: var(--cq-r-pill); font: var(--cq-text-data); font-weight: 600; color: var(--ec); background: color-mix(in srgb, var(--ec) 14%, transparent); }
+    .crow .rc { justify-content: flex-end; font: var(--cq-text-data); color: var(--cq-text-2); }
+    .crow .ca { color: var(--cq-text-3); }
+    .empty.sm { padding: var(--cq-s4); }
+    .dlg {
+      width: min(760px, calc(100vw - 24px)); max-height: 86vh; padding: var(--cq-s4); overflow: auto;
+      border: 1px solid var(--cq-border-strong); border-radius: var(--cq-r-card); background: var(--cq-surface-solid); color: var(--cq-text);
+      box-shadow: var(--cq-shadow);
+    }
+    .dlg::backdrop { background: color-mix(in srgb, var(--cq-bg) 70%, transparent); backdrop-filter: blur(4px); }
+    .dlg-head { display: flex; margin-bottom: 8px; }
+    .dlg-head .cq-spacer { flex: 1; }
+    .g2.in-dlg { overflow: visible; }
   `],
 })
 export class DRemediationRoadmapComponent {
@@ -441,9 +505,9 @@ export class DRemediationRoadmapComponent {
     return sortByRiskBand(matched);
   });
 
-  protected readonly totalPages = computed(() => Math.max(1, Math.ceil(this.filtered().length / PAGE_SIZE)));
-  protected readonly pageStart = computed(() => (Math.min(this.page(), this.totalPages()) - 1) * PAGE_SIZE);
-  protected readonly pageEnd = computed(() => Math.min(this.pageStart() + PAGE_SIZE, this.filtered().length));
+  protected readonly totalPages = computed(() => Math.max(1, Math.ceil(this.filtered().length / this.pageSize())));
+  protected readonly pageStart = computed(() => (Math.min(this.page(), this.totalPages()) - 1) * this.pageSize());
+  protected readonly pageEnd = computed(() => Math.min(this.pageStart() + this.pageSize(), this.filtered().length));
   protected readonly paged = computed(() => this.filtered().slice(this.pageStart(), this.pageEnd()));
   protected readonly pageNums = computed(() => {
     const total = this.totalPages(), cur = Math.min(this.page(), total), max = 5;
@@ -470,6 +534,18 @@ export class DRemediationRoadmapComponent {
   protected setEffort(e: 'all' | EffortKey): void { this.effort.set(e); this.page.set(1); }
   protected setSearch(v: string): void { this.search.set(v); this.page.set(1); }
   protected goTo(p: number): void { if (p >= 1 && p <= this.totalPages()) this.page.set(p); }
+
+  /* ---------- part mode: rows that fit the card, detail dialog ---------- */
+  private readonly space = fitSpace(inject(ElementRef), '.clist');
+  protected readonly pageSize = computed(() => {
+    if (this.part === 'all') return PAGE_SIZE;
+    const sp = this.space();
+    return sp === null ? 10 : Math.max(1, Math.floor((sp + 2) / 36));
+  });
+  private readonly dlg = viewChild<ElementRef<HTMLDialogElement>>('dlg');
+  protected readonly activeId = signal<string | null>(null);
+  protected readonly activeItem = computed(() => this.items.find(i => i.id === this.activeId()) ?? null);
+  protected openDetail(item: RoadmapCardItem): void { this.activeId.set(item.id); this.dlg()?.nativeElement.showModal(); }
 
   /* ---------- per-card state ---------- */
   protected isOpen(id: string): boolean { return this.openIds().has(id); }

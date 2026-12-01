@@ -7,6 +7,7 @@ import {
   REMEDIATION_DOMAIN_TECHS, REMEDIATION_DOMAIN_SUMMARIES, REMEDIATION_TECH_SUMMARIES, REMEDIATION_TECH_CATALOG,
 } from '../../../../components/widgets/remediation-planner-data';
 import { C_BASE, CScopeSelectComponent, CScope } from './c-shared';
+import { CPagerComponent, pageSlice } from '../../../widgets/group-c/c-pager.component';
 import { CapexBomRow, PlannerBand, PlannerCurrency, RemediationPlannerLinks } from '../../../widgets/links/remediation-planner.links';
 
 type Band = PlannerBand;
@@ -19,13 +20,16 @@ export type RemediationPlannerPart = 'all' | 'bw' | 'bm' | 'tct' | 'summary' | '
  * Worksheet (editable Bill of Work, day-rates, currency, Benchmark/Custom, Capex BOM, team capacity) + Dashboard.
  * All calculations and constants are ported verbatim; state persists in the same localStorage key.
  */
+/** Shown under the bill of work (composite) or in its info pop-over (single part). */
+const EXPLAIN = `<b>How man-days &amp; cost are derived:</b> Benchmark man-days = gaps × band effort (Light 1.5 / Moderate 6 / Project 15) — bucket estimation, Project band anchored to vendor professional-services scoping. <b>Benchmark cost</b> = man-days × benchmark day-rate by skill band (India rate card (₹); rate = annual salary ÷ 220 billable days × 1.4 overhead × 1.8 market margin). In <b>Custom</b> mode the customer enters his own day-rates once and cost = man-days × his rate, shown against the Benchmark. Sources: OwnYourCareer 2026 &amp; PayScale India 2026 (India); Robert Half US Salary Guide 2026 (international).`;
+
 @Component({
   selector: 'cq-c-remediation-planner',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, NgTemplateOutlet, FormsModule, CyqIconComponent, CScopeSelectComponent],
+  imports: [DecimalPipe, NgTemplateOutlet, FormsModule, CyqIconComponent, CScopeSelectComponent, CPagerComponent],
   template: `
-    <div class="rp" [attr.data-rev]="st.rev()" [class.bare]="bare">
+    <div class="rp" [attr.data-rev]="st.rev()" [class.bare]="bare" [class.all]="part === 'all'">
       @if (part === 'all') {
       <header class="rp-head">
         <p class="rp-sub">Worksheet to calculate · Dashboard to read the numbers. <b>Benchmark</b> = our recommended rates (locked); switch to <b>Custom</b> to enter the customer's own rates and compare.</p>
@@ -62,9 +66,14 @@ export type RemediationPlannerPart = 'all' | 'bw' | 'bm' | 'tct' | 'summary' | '
           }
         </section>
 
-        <article class="panel">
+        <article class="panel bowp">
           <header class="ph">
-            @if (part === 'all') { <h4 class="cq-card-title">Bill of Work</h4> }
+            @if (part === 'all') { <h4 class="cq-card-title">Bill of Work</h4> } @else {
+              <div class="ctl">
+                <cq-c-pager label="Bill of work rows" [page]="bowPage" [size]="BOW_PAGE" [total]="bowVisibleAll.length" (pageChange)="bowPage = $event" />
+                <button type="button" class="cq-btn info-btn" (click)="showExplain = !showExplain" [attr.aria-expanded]="showExplain"><cq-icon name="info" [size]="14" /> How it’s derived</button>
+              </div>
+            }
             <div class="ctl">
               <label class="mini"><span class="eyebrow">Currency</span>
                 <select [(ngModel)]="currency" (ngModelChange)="onStateMutated()">
@@ -88,7 +97,7 @@ export type RemediationPlannerPart = 'all' | 'bw' | 'bm' | 'tct' | 'summary' | '
                 </tr>
               </thead>
               <tbody>
-                @for (row of billOfWorkRows; track $index) {
+                @for (row of bowRowsView; track $index) {
                   @if (row.sectionHeader) {
                     <tr class="sec" (click)="toggleSectionCollapse(row.sectionCode)">
                       <td class="c" (click)="$event.stopPropagation()">
@@ -143,12 +152,21 @@ export type RemediationPlannerPart = 'all' | 'bw' | 'bm' | 'tct' | 'summary' | '
               </tfoot>
             </table>
           </div>
+          @if (part !== 'all' && showExplain) {
+            <div class="explain well pop" role="note">
+              <cq-icon name="book" [size]="16" />
+              <p>${EXPLAIN}</p>
+              <button type="button" class="act pop-x" (click)="showExplain = false" aria-label="Close"><cq-icon name="close" [size]="12" /></button>
+            </div>
+          }
         </article>
 
+        @if (part === 'all') {
         <div class="explain well">
           <cq-icon name="book" [size]="16" />
-          <p><b>How man-days &amp; cost are derived:</b> Benchmark man-days = gaps × band effort (Light 1.5 / Moderate 6 / Project 15) — bucket estimation, Project band anchored to vendor professional-services scoping. <b>Benchmark cost</b> = man-days × benchmark day-rate by skill band (India rate card (₹); rate = annual salary ÷ 220 billable days × 1.4 overhead × 1.8 market margin). In <b>Custom</b> mode the customer enters his own day-rates once and cost = man-days × his rate, shown against the Benchmark. Sources: OwnYourCareer 2026 &amp; PayScale India 2026 (India); Robert Half US Salary Guide 2026 (international).</p>
+          <p>${EXPLAIN}</p>
         </div>
+        }
         }
 
         <!-- Capex BOM -->
@@ -261,6 +279,14 @@ export type RemediationPlannerPart = 'all' | 'bw' | 'bm' | 'tct' | 'summary' | '
         }
 
         @if (has('benchmark')) {
+        @if (part === 'benchmark') {
+          <div class="cq-seg bview" role="tablist" aria-label="Benchmark view">
+            <button type="button" role="tab" [class.is-active]="bview === 'bench'" [attr.aria-selected]="bview === 'bench'" (click)="bview = 'bench'">Benchmark vs custom</button>
+            <button type="button" role="tab" [class.is-active]="bview === 'domain'" [attr.aria-selected]="bview === 'domain'" (click)="bview = 'domain'">By domain</button>
+            <button type="button" role="tab" [class.is-active]="bview === 'tech'" [attr.aria-selected]="bview === 'tech'" (click)="bview = 'tech'">By technology</button>
+          </div>
+        }
+        @if (part === 'all' || bview === 'bench') {
         <article class="panel">
           <header class="ph"><div>@if (part === 'all') { <h4 class="cq-card-title">Benchmark vs Custom</h4> }<span class="ph-sub">our recommended rates vs the customer's own</span></div></header>
           <div class="tw">
@@ -293,10 +319,12 @@ export type RemediationPlannerPart = 'all' | 'bw' | 'bm' | 'tct' | 'summary' | '
           </div>
           <p class="foot">Benchmark = our recommended day-rates &amp; standard man-days. Custom = the customer's own day-rates (and any edited man-days). Δ shows how far the customer is from the benchmark.</p>
         </article>
+        }
 
-        <div class="two">
+        <div class="two" [class.solo]="part !== 'all'">
+          @if (part === 'all' || bview === 'domain') {
           <article class="panel">
-            <header class="ph"><h4 class="cq-card-title">By domain</h4></header>
+            @if (part === 'all') { <header class="ph"><h4 class="cq-card-title">By domain</h4></header> }
             <div class="tw">
               <table class="t">
                 <thead><tr><th>Domain</th><th class="c">Techs</th><th class="c">Gaps</th><th class="c">Effort</th><th class="r">Opex</th><th class="r">Capex</th><th class="r">Total</th></tr></thead>
@@ -316,14 +344,16 @@ export type RemediationPlannerPart = 'all' | 'bw' | 'bm' | 'tct' | 'summary' | '
               </table>
             </div>
           </article>
+          }
 
+          @if (part === 'all' || bview === 'tech') {
           <article class="panel">
-            <header class="ph"><h4 class="cq-card-title">By technology</h4></header>
+            @if (part === 'all') { <header class="ph"><h4 class="cq-card-title">By technology</h4></header> }
             <div class="tw">
               <table class="t">
                 <thead><tr><th>Technology</th><th>Domain</th><th class="c">Gaps</th><th class="c">Effort</th><th class="r">Opex</th><th class="r">Capex</th><th class="r">Total</th></tr></thead>
                 <tbody>
-                  @for (t of techSummaryRows; track t.technology) {
+                  @for (t of techRowsView; track t.technology) {
                     <tr>
                       <td class="name"><b>{{ t.technology }}</b></td><td class="muted small">{{ t.domain }}</td>
                       <td class="c num">{{ t.gaps }}</td><td class="c num">{{ t.effort | number }} md</td>
@@ -333,7 +363,11 @@ export type RemediationPlannerPart = 'all' | 'bw' | 'bm' | 'tct' | 'summary' | '
                 </tbody>
               </table>
             </div>
+            @if (part !== 'all') {
+              <div class="pg-row"><cq-c-pager label="Technologies" [page]="techPage" [size]="TECH_PAGE" [total]="techSummaryRows.length" (pageChange)="techPage = $event" /></div>
+            }
           </article>
+          }
         </div>
         }
 
@@ -399,6 +433,19 @@ export type RemediationPlannerPart = 'all' | 'bw' | 'bm' | 'tct' | 'summary' | '
     /* One part on its own: the card is the panel, so drop the inner panel chrome. */
     .rp.bare .panel { border: 0; background: transparent; padding: 0; }
     .rp.bare .tw { margin: 0; padding: 0; }
+    /* Single-part compact mode: tighter rows so a page fits the builder card. */
+    .rp:not(.all) .t td { padding-top: 4px; padding-bottom: 4px; }
+    .rp:not(.all) .t th { padding-top: 6px; padding-bottom: 6px; }
+    .rp:not(.all) .panel { position: relative; }
+    .bowp > .ph { justify-content: space-between; }
+    .info-btn { height: 28px; }
+    .explain.pop { position: absolute; z-index: 5; left: 0; right: 0; top: 40px; padding-right: 44px; background: var(--cq-surface-solid);
+      border-color: var(--cq-border-strong); box-shadow: var(--cq-shadow); animation: cq-rise 250ms var(--cq-ease) both; }
+    .pop-x { position: absolute; top: 8px; right: 8px; }
+    .bview { align-self: flex-start; max-width: 100%; overflow-x: auto; }
+    .bview button { white-space: nowrap; }
+    .two.solo { grid-template-columns: 1fr !important; }
+    .pg-row { display: flex; justify-content: flex-end; margin-top: var(--cq-s3); }
 
     .filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cq-s3) var(--cq-s5); }
     .rates { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -519,6 +566,26 @@ export class C2RemediationPlannerComponent implements OnInit {
     return this.part === 'all' ? this.activeTab === 'worksheet' : this.part === 'bw' || this.part === 'bm' || this.part === 'tct';
   }
   protected has(p: RemediationPlannerPart): boolean { return this.part === 'all' || this.part === p; }
+  /** Compact single-part mode: rows per page for the bill of work and the technology table. */
+  protected readonly BOW_PAGE = 7;
+  protected readonly TECH_PAGE = 8;
+  protected bowPage = 0;
+  protected techPage = 0;
+  protected showExplain = false;
+  protected bview: 'bench' | 'domain' | 'tech' = 'bench';
+
+  /** Bill-of-work rows that are visible (collapsed sections hide their items). */
+  protected get bowVisibleAll(): BillOfWorkRow[] {
+    return this.billOfWorkRows.filter(r => r.sectionHeader || !this.isSectionCollapsed(r.sectionCode));
+  }
+  /** Whole list in the composite; one page in the single-part widget. */
+  protected get bowRowsView(): BillOfWorkRow[] {
+    return this.part === 'all' ? this.billOfWorkRows : pageSlice(this.bowVisibleAll, this.bowPage, this.BOW_PAGE);
+  }
+  protected get techRowsView(): TechSummary[] {
+    return this.part === 'all' ? this.techSummaryRows : pageSlice(this.techSummaryRows, this.techPage, this.TECH_PAGE);
+  }
+
   protected get bare(): boolean { return this.part === 'bw' || this.part === 'bm' || this.part === 'tct' || this.part === 'capacity'; }
 
   protected readonly bands: Band[] = ['L1', 'L2', 'L3'];

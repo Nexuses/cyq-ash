@@ -48,7 +48,7 @@ export const GROUP_C: WidgetDef[] = [
     id: 'cyq-remed-dash-benchmark', name: 'Dashboard · Benchmark vs custom, by domain', family: 'Remediation Planner',
     summary: 'Recommended rates against the customer’s own, then cost by domain and technology', icon: 'bars',
     size: { w: 12, h: 29 }, minSize: { w: 6, h: 8 },
-    component: C2RemediationPlannerComponent, inputs: { part: 'benchmark' }, source: 'D2', linkedTo: PLANNER_LINK,
+    component: C2RemediationPlannerComponent, inputs: { part: 'benchmark' }, source: 'old', linkedTo: PLANNER_LINK,
   },
   {
     id: 'cyq-remed-dash-capacity', name: 'Dashboard · Team capacity and timeline', family: 'Remediation Planner',

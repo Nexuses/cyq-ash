@@ -145,6 +145,13 @@ const PALETTE = [
     .mp-bar i { display: block; height: 100%; border-radius: inherit; background: var(--c); transform-origin: left; animation: grow var(--cq-d-draw) var(--cq-ease) both; animation-delay: calc(200ms + var(--i) * 60ms); }
     @keyframes grow { from { transform: scaleX(0); } }
 
+    /* Side by side: tighter quotient rows so the list stays within the radar's height. */
+    @container w2 (min-width: 560px) {
+      .panel { gap: 6px; }
+      .mp { padding: 7px 10px; gap: 4px; }
+      .mp-score { font-size: 20px; }
+      .radar-shell { padding: var(--cq-s2); min-height: 0; }
+    }
     .empty { color: var(--cq-text-3); font: var(--cq-text-small); text-align: center; padding: var(--cq-s6); }
     @media (prefers-reduced-motion: reduce) { .shape-g, .dot, .mp, .mp-bar i { animation: none; } }
   `],

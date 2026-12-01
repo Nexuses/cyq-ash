@@ -1,17 +1,19 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { CyqIconComponent } from '../ui/cyq-icon.component';
 import { DetailDrawerComponent } from '../dashboard/widgets/detail-drawer.component';
 import { CATEGORIES } from '../widgets/widget.model';
+import { GridGlowComponent } from './grid-glow.component';
 
 /** Portal shell: navy sidebar, top bar, black graph-sheet canvas. */
 @Component({
   selector: 'cq-shell',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, CyqIconComponent, DetailDrawerComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, CyqIconComponent, DetailDrawerComponent, GridGlowComponent],
   template: `
     <div class="cq-app shell" [class.nav-open]="navOpen()">
+      <cq-grid-glow />
       <aside class="side" aria-label="Main">
         <div class="brand">
           <span class="logo" role="img" aria-label="CyQ"></span>
@@ -19,14 +21,19 @@ import { CATEGORIES } from '../widgets/widget.model';
         </div>
         <p class="nav-head">Dashboard</p>
         <nav class="nav">
+          <a routerLink="/welcome" routerLinkActive="is-on" (click)="navOpen.set(false)"><cq-icon name="sparkle" [size]="14" /> Welcome</a>
           <a routerLink="/builder" routerLinkActive="is-on" (click)="navOpen.set(false)"><cq-icon name="grid" [size]="14" /> My dashboard</a>
-          <a routerLink="/" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="is-on" (click)="navOpen.set(false)"><cq-icon name="dashboard" [size]="14" /> Widget dashboard</a>
+          <a routerLink="/widgets" [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }" routerLinkActive="is-on" (click)="navOpen.set(false)"><cq-icon name="dashboard" [size]="14" /> Widget dashboard</a>
         </nav>
         <p class="nav-head">Widgets by lens</p>
         <nav class="nav">
           @for (c of categories; track c) {
-            <a routerLink="/" [queryParams]="{ lens: c }" (click)="navOpen.set(false)"><cq-icon [name]="lensIcon[c]" [size]="14" /> {{ c }}</a>
+            <a routerLink="/widgets" [queryParams]="{ lens: c }" (click)="navOpen.set(false)"><cq-icon [name]="lensIcon[c]" [size]="14" /> {{ c }}</a>
           }
+        </nav>
+        <span class="side-spacer"></span>
+        <nav class="nav">
+          <a routerLink="/login"><cq-icon name="logout" [size]="14" /> Log out</a>
         </nav>
       </aside>
       <div class="scrim" (click)="navOpen.set(false)"></div>
@@ -58,6 +65,7 @@ import { CATEGORIES } from '../widgets/widget.model';
       background-attachment: fixed;
     }
     .side {
+      z-index: 2;
       position: sticky; top: 0; height: 100dvh; overflow-y: auto;
       display: flex; flex-direction: column; gap: 6px; padding: 28px 20px;
       background: var(--cq-sidebar); border-right: 1px solid var(--cq-border);
@@ -68,6 +76,7 @@ import { CATEGORIES } from '../widgets/widget.model';
       -webkit-mask: url('/assets/logo.png') left center / contain no-repeat; mask: url('/assets/logo.png') left center / contain no-repeat;
     }
     .close { display: none; }
+    .side-spacer { flex: 1; min-height: 24px; }
     .nav-head { margin: 18px 0 8px; font: var(--cq-text-label); letter-spacing: .1em; text-transform: uppercase; color: var(--cq-text); }
     .nav { display: flex; flex-direction: column; gap: 2px; }
     .nav a {
@@ -79,7 +88,7 @@ import { CATEGORIES } from '../widgets/widget.model';
     .nav a.is-on { color: var(--cq-accent-2); border-color: var(--cq-border); background: var(--cq-surface-2); }
     .nav a:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 1px; }
 
-    .main { min-width: 0; display: flex; flex-direction: column; }
+    .main { position: relative; z-index: 1; min-width: 0; display: flex; flex-direction: column; }
     .top { display: flex; align-items: center; gap: 10px; height: var(--cq-topbar-h); padding: 0 28px; }
     .spacer { flex: 1; }
     .menu { display: none; }
@@ -105,12 +114,10 @@ import { CATEGORIES } from '../widgets/widget.model';
     @media (prefers-reduced-motion: reduce) { .side { transition: none; } }
   `],
 })
-export class ShellComponent implements OnInit, OnDestroy {
+export class ShellComponent {
   protected readonly navOpen = signal(false);
   protected readonly categories = CATEGORIES;
   protected readonly lensIcon: Record<string, string> = { Executive: 'gauge', Threat: 'radar', Posture: 'shield', Remediation: 'wrench' };
 
-  // body.cq-body turns off the old widgets' global font/button locks (global_styles.css).
-  ngOnInit(): void { document.body.classList.add('cq-body'); }
-  ngOnDestroy(): void { document.body.classList.remove('cq-body'); }
+
 }

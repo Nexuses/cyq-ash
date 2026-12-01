@@ -126,7 +126,7 @@ const CARD_STYLES = C_BASE + C_TBAR_STYLES + `
   .sheet { margin: 6px 0 8px; padding: var(--cq-s3); border-radius: var(--cq-r-chip); background: var(--cq-surface-solid); border: 1px solid var(--cq-border); animation: cq-rise 300ms var(--cq-ease) both; }
   .sh-head { display: flex; align-items: center; gap: 6px; font: var(--cq-text-title); margin-bottom: 6px; }
   .sh-head cq-icon { color: var(--cq-good); }
-  .gaps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; max-height: 320px; overflow: auto; overscroll-behavior: contain; }
+  .gaps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; max-height: 320px; overflow: auto; }
   .qgap { display: flex; gap: 8px; padding: 8px; border-radius: var(--cq-r-chip); background: var(--cq-surface-2); }
   .qeng { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: var(--cq-r-chip); background: var(--cq-accent-soft); color: var(--cq-accent); }
   .qt { min-width: 0; }

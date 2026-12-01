@@ -17,7 +17,7 @@ import { DashboardUiService } from '../../core/dashboard-ui.service';
   template: `
     @if (part === 'score') {
     <!-- Dashboard widget CyQ-3R-1-OS: the score ring with the shield and the reachable line, tokens only -->
-    <section class="ss" data-theme="dark" role="group" [attr.aria-label]="'CyQ score ' + data.cyq.score + ' of 100, reachable ' + data.cyq.target + ', Leading'">
+    <section class="ss" [class.compact]="compact" data-theme="dark" role="group" [attr.aria-label]="'CyQ score ' + data.cyq.score + ' of 100, reachable ' + data.cyq.target + ', Leading'">
       <div class="ss-gauge">
         <div class="ss-art" aria-hidden="true">
           <div class="ss-orb"><span></span><span></span><span></span></div>
@@ -199,6 +199,13 @@ import { DashboardUiService } from '../../core/dashboard-ui.service';
                  background: var(--cq-surface-2); font: var(--cq-text-small); color: var(--cq-text-2); white-space: nowrap; }
     .ss-target strong { color: var(--cq-text); font-variant-numeric: tabular-nums; }
     .ss-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--cq-text); box-shadow: 0 0 8px var(--cq-hero-ring); }
+    /* Compact: the same visual at a smaller size (used beside the bottom-line text). */
+    .ss.compact { padding: var(--cq-s3); gap: var(--cq-s3); }
+    .ss.compact .ss-gauge { width: min(100%, 200px); }
+    .ss.compact .ss-orb span:nth-child(2) { inset: 20px; }
+    .ss.compact .ss-orb span:nth-child(3) { inset: 46px; }
+    .ss.compact .ss-score { font-size: 42px; }
+    .ss.compact .ss-status { margin-top: 6px; padding: 3px 8px; font-size: 10px; }
     @media (prefers-reduced-motion: reduce) { .ss-shield, .ss-orb span, .ss-value { animation: none; } }
     @media (max-width: 639px) {
       .hero { grid-template-columns: 1fr; padding: var(--cq-s5); }
@@ -212,6 +219,8 @@ import { DashboardUiService } from '../../core/dashboard-ui.service';
 export class ScoreHeroComponent {
   /** 'score' = just the score ring + shield + reachable line (dashboard widget CyQ-3R-1-OS). 'all' = the full hero. */
   @Input() part: 'all' | 'score' = 'all';
+  /** Smaller score visual (part 'score' only). */
+  @Input() compact = false;
   protected readonly data = inject(DashboardDataService);
   private readonly ui = inject(DashboardUiService);
   protected readonly arcLen = 2 * Math.PI * 80 * 0.75;

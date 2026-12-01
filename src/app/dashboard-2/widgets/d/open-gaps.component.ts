@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, Input, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Input, computed, inject, signal, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import * as XLSX from 'xlsx';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
 import { CountUpDirective } from '../../../ui/interaction.directives';
 import { OpenGapsLinks } from '../../../widgets/links/open-gaps.links';
-import { D_CSS, DGlyphComponent, DTreeComponent, DomainNode, OPEN_GAPS_PAYLOAD, QUAD, QUAD_ORDER, QuadKey, clip, moneyFull } from './d-shared';
+import { D_CSS, DGlyphComponent, DTreeComponent, DomainNode, OPEN_GAPS_PAYLOAD, QUAD, QUAD_ORDER, QuadKey, clip, fitSpace, moneyFull } from './d-shared';
 
 interface VendorRemediation { vendor: string; recommends: string; gui?: string; cli?: string; summary?: string }
 interface OpenGapControl {
@@ -26,7 +27,7 @@ function roundDays(days: number): number { return Math.round((Number(days) || 0)
   selector: 'cq-d-open-gaps',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CyqIconComponent, CountUpDirective, DGlyphComponent, DTreeComponent],
+  imports: [NgTemplateOutlet, CyqIconComponent, CountUpDirective, DGlyphComponent, DTreeComponent],
   template: `
     <div class="og">
       <!-- ORGANISATION: 5 boxes -->
@@ -69,7 +70,7 @@ function roundDays(days: number): number { return Math.round((Number(days) || 0)
       <div class="ws" [class.solo]="part !== 'all'">
         @if (part === 'all' || part === 'dt') {
         <aside class="tree well" [class.solo]="part === 'dt'">
-          <cq-d-tree [showTitle]="part === 'all'" [nodes]="nodes" [expanded]="expanded()" [selDomain]="selDomain()" [selTech]="selTech()"
+          <cq-d-tree [showTitle]="part === 'all'" [compact]="part === 'dt'" [nodes]="nodes" [expanded]="expanded()" [selDomain]="selDomain()" [selTech]="selTech()"
                      [domainCounts]="domainCounts" [techCounts]="techCounts"
                      (domain)="selectDomain($event)" (tech)="selectTech($event.d, $event.t)" (toggle)="toggleExpanded($event)" />
         </aside>
@@ -89,13 +90,13 @@ function roundDays(days: number): number { return Math.round((Number(days) || 0)
             <span class="cq-chip num">{{ rows().length }} Gaps</span>
           </div>
 
-          <div class="quads" role="group" aria-label="Filter by priority quadrant">
+          <div class="quads" [class.compact]="part !== 'all'" role="group" aria-label="Filter by priority quadrant">
             @for (q of quadOrder; track q; let i = $index) {
               <button type="button" class="quad cq-anim-host rise" [style.--i]="i" [style.--qc]="QUAD[q].color" [style.--qs]="QUAD[q].soft"
                       [class.on]="quad() === q" [attr.aria-pressed]="quad() === q" (click)="toggleQuad(q)"
-                      [title]="quad() === q ? 'Click to unselect ' + QUAD[q].name : 'Click to filter by ' + QUAD[q].name">
+                      [title]="(quad() === q ? 'Click to unselect ' : 'Click to filter by ') + QUAD[q].name + ' (' + QUAD[q].sub + ')'">
                 <span class="qt"><span class="q-dot" [style.background]="QUAD[q].color"></span>{{ QUAD[q].name }}<cq-icon [name]="QUAD[q].icon" [size]="14" class="qi" /></span>
-                <span class="qv"><b class="num">{{ scopeQuad()[q].count }}</b> gaps</span>
+                <span class="qv"><b class="num">{{ scopeQuad()[q].count }}</b> gaps@if (part !== 'all') { · <span class="num">{{ scopeQuad()[q].effort }}</span> md }</span>
                 <span class="qs">{{ QUAD[q].sub }} · <span class="num">{{ scopeQuad()[q].effort }}</span> md</span>
               </button>
             }
@@ -120,6 +121,7 @@ function roundDays(days: number): number { return Math.round((Number(days) || 0)
               </div>
             </div>
 
+            @if (part === 'all') {
             <div class="thead" aria-hidden="true">
               <span>S.No</span><span>Gaps</span><span>Work sub category</span><span class="r">Effort</span><span>Risk cut / score loss</span><span class="r">Opex</span><span class="r">Capex</span><span></span>
             </div>
@@ -143,65 +145,7 @@ function roundDays(days: number): number { return Math.round((Number(days) || 0)
                   </button>
 
                   @if (open) {
-                    <div class="detail fade-in">
-                      <div class="dt-head">
-                        <span class="crumb">{{ row.domain }} <cq-icon name="chevron-right" [size]="11" /> {{ row.techLabel }}</span>
-                        <span class="cq-spacer"></span>
-                        <button type="button" class="cq-btn ico-btn cq-anim-host" [class.ok]="copied()" (click)="copyDetail(row)" [title]="copied() ? 'Copied remediation details!' : 'Copy remediation details'" aria-label="Copy remediation details">
-                          @if (copied()) { <cq-icon name="check" [size]="15" /> } @else { <cq-d-glyph name="copy" /> }
-                        </button>
-                        <button type="button" class="cq-btn ico-btn" (click)="activeId.set(null)" aria-label="Close detail"><cq-icon name="close" [size]="13" /></button>
-                      </div>
-
-                      <div class="dt-sec">
-                        <div class="dt-lbl"><span class="eyebrow">Gap</span>@if (row.workSubCategory) { <span class="sub-chip">{{ row.workSubCategory }}</span> }</div>
-                        <p class="gap-box">{{ row.opVoice }}</p>
-                      </div>
-
-                      @if (row.vendors && row.vendors.length > 0) {
-                        <div class="dt-sec">
-                          <div class="dt-lbl"><span class="eyebrow">Vendor remediation &amp; configuration</span><span class="cq-chip">{{ row.vendors.length }} Vendor{{ row.vendors.length > 1 ? 's' : '' }} Available</span></div>
-                          <div class="vtabs seg-scroll" role="tablist">
-                            @for (v of row.vendors; track $index; let vi = $index) {
-                              <button type="button" role="tab" class="vtab" [class.on]="vendorIdx() === vi" [attr.aria-selected]="vendorIdx() === vi" (click)="vendorIdx.set(vi)">
-                                {{ v.vendor }} @if (v.recommends === 'Yes') { <span class="rec">Recommended</span> }
-                              </button>
-                            }
-                          </div>
-                          @if (row.vendors[vendorIdx()]; as curV) {
-                            <div class="vcard">
-                              @if (curV.summary && curV.summary !== 'NA') {
-                                <div><span class="eyebrow">Vendor recommendation</span><p class="vsum">{{ curV.summary }}</p></div>
-                              }
-                              @if (curV.gui && curV.gui !== 'NA') {
-                                <div class="code-block">
-                                  <div class="cb-head"><span class="cb-title"><cq-icon name="monitor" [size]="13" /> GUI navigation path</span>
-                                    <button type="button" class="cb-copy" (click)="copyText(curV.gui, 'gui')" [title]="copiedKey() === 'gui' ? 'Copied GUI path!' : 'Copy GUI path'" aria-label="Copy GUI path">
-                                      @if (copiedKey() === 'gui') { <cq-icon name="check" [size]="13" /> } @else { <cq-d-glyph name="copy" [size]="13" /> }
-                                    </button>
-                                  </div>
-                                  <div class="gui">{{ curV.gui }}</div>
-                                </div>
-                              }
-                              @if (curV.cli && curV.cli !== 'NA') {
-                                <div class="code-block">
-                                  <div class="cb-head"><span class="cb-title"><cq-d-glyph name="terminal" [size]="13" /> CLI configuration command</span>
-                                    <button type="button" class="cb-copy" (click)="copyText(curV.cli, 'cli')" [title]="copiedKey() === 'cli' ? 'Copied CLI command!' : 'Copy CLI command'" aria-label="Copy CLI command">
-                                      @if (copiedKey() === 'cli') { <cq-icon name="check" [size]="13" /> } @else { <cq-d-glyph name="copy" [size]="13" /> }
-                                    </button>
-                                  </div>
-                                  <pre class="cli"><code>{{ curV.cli }}</code></pre>
-                                </div>
-                              }
-                            </div>
-                          }
-                        </div>
-                      }
-
-                      @if (row.actionGuidance && (!row.vendors || row.vendors.length === 0)) {
-                        <div class="dt-sec"><span class="eyebrow">Engineer remediation action</span><p class="gap-box">{{ row.actionGuidance }}</p></div>
-                      }
-                    </div>
+                    <ng-container *ngTemplateOutlet="detailTpl; context: { $implicit: row }" />
                   }
                 </div>
               } @empty {
@@ -212,6 +156,27 @@ function roundDays(days: number): number { return Math.round((Number(days) || 0)
                 </div>
               }
             </div>
+            } @else {
+            <!-- Compact rows sized to the card; the full row and the remediation guidance open in a dialog. -->
+            <div class="chead" aria-hidden="true"><span>#</span><span>Gap</span><span class="r">Effort</span><span class="r m">Opex</span><span class="r m">Capex</span><span></span></div>
+            <div class="clist" role="list">
+              @for (row of pageRows(); track row.id; let i = $index) {
+                <button type="button" class="crow" role="listitem" (click)="openDetail(row)" [title]="row.opVoice">
+                  <span class="cn num">{{ pageStart() + i + 1 }}</span>
+                  <span class="cg">{{ row.opVoice }}</span>
+                  <span class="r num"><b [style.color]="daysColor(row.manDays)">{{ round(row.manDays) }}</b> md</span>
+                  <span class="r m num" [class.zero]="row.opex === 0">{{ money(row.opex) }}</span>
+                  <span class="r m num" [class.zero]="row.capex === 0">{{ money(row.capex) }}</span>
+                  <cq-icon name="chevron-right" [size]="14" class="ca" />
+                </button>
+              } @empty {
+                <div class="empty sm">
+                  <span>No open gaps match the current filters.</span>
+                  @if (quad()) { <button type="button" class="cq-btn" (click)="setQuad(null)">Clear quadrant filter</button> }
+                </div>
+              }
+            </div>
+            }
 
             @if (rows().length > 0) {
               <div class="pager">
@@ -232,6 +197,83 @@ function roundDays(days: number): number { return Math.round((Number(days) || 0)
         }
       </div>
     </div>
+
+    @if (part !== 'all') {
+      <dialog #dlg class="dlg" aria-label="Open gap detail" (close)="activeId.set(null)" (click)="$event.target === dlg && dlg.close()">
+        @if (activeRow(); as row) {
+          <dl class="facts">
+            <div><dt>Effort</dt><dd class="num" [style.color]="daysColor(row.manDays)">{{ round(row.manDays) }} man-days</dd></div>
+            <div><dt>Risk cut</dt><dd class="num g">{{ row.riskCut !== undefined ? row.riskCut : (row.shareOpen || 0) }}%</dd></div>
+            <div><dt>Score lost</dt><dd class="num r">{{ row.scoreLost !== undefined && row.scoreLost !== null ? row.scoreLost : '-' }}</dd></div>
+            <div><dt>Opex</dt><dd class="num">{{ money(row.opex) }}</dd></div>
+            <div><dt>Capex</dt><dd class="num">{{ money(row.capex) }}</dd></div>
+          </dl>
+          <ng-container *ngTemplateOutlet="detailTpl; context: { $implicit: row }" />
+        }
+      </dialog>
+    }
+
+    <ng-template #detailTpl let-row>
+    <div class="detail fade-in">
+      <div class="dt-head">
+        <span class="crumb">{{ row.domain }} <cq-icon name="chevron-right" [size]="11" /> {{ row.techLabel }}</span>
+        <span class="cq-spacer"></span>
+        <button type="button" class="cq-btn ico-btn cq-anim-host" [class.ok]="copied()" (click)="copyDetail(row)" [title]="copied() ? 'Copied remediation details!' : 'Copy remediation details'" aria-label="Copy remediation details">
+          @if (copied()) { <cq-icon name="check" [size]="15" /> } @else { <cq-d-glyph name="copy" /> }
+        </button>
+        <button type="button" class="cq-btn ico-btn" (click)="closeDetail()" aria-label="Close detail"><cq-icon name="close" [size]="13" /></button>
+      </div>
+
+      <div class="dt-sec">
+        <div class="dt-lbl"><span class="eyebrow">Gap</span>@if (row.workSubCategory) { <span class="sub-chip">{{ row.workSubCategory }}</span> }</div>
+        <p class="gap-box">{{ row.opVoice }}</p>
+      </div>
+
+      @if (row.vendors && row.vendors.length > 0) {
+        <div class="dt-sec">
+          <div class="dt-lbl"><span class="eyebrow">Vendor remediation &amp; configuration</span><span class="cq-chip">{{ row.vendors.length }} Vendor{{ row.vendors.length > 1 ? 's' : '' }} Available</span></div>
+          <div class="vtabs seg-scroll" role="tablist">
+            @for (v of row.vendors; track $index; let vi = $index) {
+              <button type="button" role="tab" class="vtab" [class.on]="vendorIdx() === vi" [attr.aria-selected]="vendorIdx() === vi" (click)="vendorIdx.set(vi)">
+                {{ v.vendor }} @if (v.recommends === 'Yes') { <span class="rec">Recommended</span> }
+              </button>
+            }
+          </div>
+          @if (row.vendors[vendorIdx()]; as curV) {
+            <div class="vcard">
+              @if (curV.summary && curV.summary !== 'NA') {
+                <div><span class="eyebrow">Vendor recommendation</span><p class="vsum">{{ curV.summary }}</p></div>
+              }
+              @if (curV.gui && curV.gui !== 'NA') {
+                <div class="code-block">
+                  <div class="cb-head"><span class="cb-title"><cq-icon name="monitor" [size]="13" /> GUI navigation path</span>
+                    <button type="button" class="cb-copy" (click)="copyText(curV.gui, 'gui')" [title]="copiedKey() === 'gui' ? 'Copied GUI path!' : 'Copy GUI path'" aria-label="Copy GUI path">
+                      @if (copiedKey() === 'gui') { <cq-icon name="check" [size]="13" /> } @else { <cq-d-glyph name="copy" [size]="13" /> }
+                    </button>
+                  </div>
+                  <div class="gui">{{ curV.gui }}</div>
+                </div>
+              }
+              @if (curV.cli && curV.cli !== 'NA') {
+                <div class="code-block">
+                  <div class="cb-head"><span class="cb-title"><cq-d-glyph name="terminal" [size]="13" /> CLI configuration command</span>
+                    <button type="button" class="cb-copy" (click)="copyText(curV.cli, 'cli')" [title]="copiedKey() === 'cli' ? 'Copied CLI command!' : 'Copy CLI command'" aria-label="Copy CLI command">
+                      @if (copiedKey() === 'cli') { <cq-icon name="check" [size]="13" /> } @else { <cq-d-glyph name="copy" [size]="13" /> }
+                    </button>
+                  </div>
+                  <pre class="cli"><code>{{ curV.cli }}</code></pre>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      @if (row.actionGuidance && (!row.vendors || row.vendors.length === 0)) {
+        <div class="dt-sec"><span class="eyebrow">Engineer remediation action</span><p class="gap-box">{{ row.actionGuidance }}</p></div>
+      }
+    </div>
+    </ng-template>
   `,
   styles: [D_CSS + `
     .og { display: flex; flex-direction: column; gap: var(--cq-s5); }
@@ -267,7 +309,7 @@ function roundDays(days: number): number { return Math.round((Number(days) || 0)
     .main { display: flex; flex-direction: column; gap: var(--cq-s3); min-width: 0; }
     /* single sheet row (part mode): one column, the tree takes the card's height */
     .ws.solo { grid-template-columns: minmax(0, 1fr); }
-    .tree.solo { max-height: none; position: static; }
+    .tree.solo { max-height: none; position: static; padding: 0; background: none; border: 0; }
     .scope-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .scope { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font: var(--cq-text-body); }
     .scope strong { color: var(--cq-accent); font-weight: 700; }
@@ -372,6 +414,45 @@ function roundDays(days: number): number { return Math.round((Number(days) || 0)
     .pnum { min-width: 32px; height: 32px; padding: 0 6px; border-radius: var(--cq-r-inner); border: 1px solid transparent; background: transparent; color: var(--cq-text-2); font: var(--cq-text-small); font-weight: 600; cursor: pointer; }
     .pnum:hover { background: var(--cq-surface-3); color: var(--cq-text); }
     .pnum.on { background: var(--cq-accent); color: var(--cq-text-inverse); }
+
+    /* ---- part mode (single sheet row on the builder): compact quads, compact rows, dialog ---- */
+    .quads.compact { gap: 6px; }
+    .quads.compact .quad { padding: 6px 10px; gap: 2px; }
+    .quads.compact .qs { display: none; }
+    .quads.compact .qv b { font: var(--cq-text-title); font-size: 16px; }
+    @container w2 (min-width: 520px) { .quads.compact { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .chead, .crow { display: grid; grid-template-columns: 26px minmax(0, 1fr) 64px 18px; gap: 8px; align-items: center; }
+    .chead .m, .crow .m { display: none; }
+    @container w2 (min-width: 560px) { .chead, .crow { grid-template-columns: 30px minmax(0, 1fr) 70px 84px 84px 18px; } .chead .m, .crow .m { display: block; } }
+    .chead { padding: 0 10px 6px; border-bottom: 1px solid var(--cq-border); margin-bottom: 4px; font: var(--cq-text-label); letter-spacing: .06em; text-transform: uppercase; color: var(--cq-text-3); }
+    .clist { display: flex; flex-direction: column; gap: 2px; }
+    .crow {
+      height: 34px; padding: 0 10px; border: 1px solid transparent; border-radius: var(--cq-r-chip); background: transparent;
+      color: var(--cq-text); text-align: left; cursor: pointer; font: var(--cq-text-small);
+      transition: background-color var(--cq-d-fast) var(--cq-ease), border-color var(--cq-d-fast) var(--cq-ease);
+    }
+    .crow:hover { background: var(--cq-surface-2); border-color: var(--cq-border); }
+    .crow .cg { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .crow .r { text-align: right; white-space: nowrap; font: var(--cq-text-data); color: var(--cq-text-2); }
+    .crow .r b { font-weight: 700; }
+    .crow .zero { color: var(--cq-text-3); }
+    .crow .ca { color: var(--cq-text-3); }
+    .crow .cn { font: var(--cq-text-data); color: var(--cq-text-3); }
+    .chead .r { text-align: right; }
+    .empty.sm { padding: var(--cq-s4); }
+    .inv.solo-pad { padding: var(--cq-s2); }
+    .dlg {
+      width: min(760px, calc(100vw - 24px)); max-height: 86vh; padding: var(--cq-s4); overflow: auto;
+      border: 1px solid var(--cq-border-strong); border-radius: var(--cq-r-card); background: var(--cq-surface-solid); color: var(--cq-text);
+      box-shadow: var(--cq-shadow);
+    }
+    .dlg::backdrop { background: color-mix(in srgb, var(--cq-bg) 70%, transparent); backdrop-filter: blur(4px); }
+    .dlg .detail { margin: 0; padding: 0; border: 0; background: none; }
+    .facts { margin: 0 0 var(--cq-s3); display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 12px; border: 1px solid var(--cq-border); border-radius: var(--cq-r-chip); background: var(--cq-surface-2); }
+    .facts div { display: flex; flex-direction: column; gap: 2px; }
+    .facts dt { font: var(--cq-text-label); letter-spacing: .06em; text-transform: uppercase; color: var(--cq-text-3); }
+    .facts dd { margin: 0; font: var(--cq-text-small); font-weight: 700; }
+    .facts .g { color: var(--cq-good); } .facts .r { color: var(--cq-critical); }
   `],
 })
 export class DOpenGapsComponent {
@@ -434,6 +515,16 @@ export class DOpenGapsComponent {
     }
   }
 
+  /** Rows per page: 25 in the full widget; in a builder card, as many compact rows as fit (no inner scroll). */
+  private readonly space = fitSpace(inject(ElementRef), '.clist');
+  protected readonly pageSize = computed(() => {
+    if (this.part === 'all') return PAGE_SIZE;
+    const sp = this.space();
+    return sp === null ? 10 : Math.max(1, Math.floor((sp + 2) / 36));
+  });
+  private readonly dlg = viewChild<ElementRef<HTMLDialogElement>>('dlg');
+  protected readonly activeRow = computed(() => this.allGaps.find(g => g.id === this.activeId()) ?? null);
+
   /* ---------- derived ---------- */
   protected readonly scopeLabel = computed(() => {
     if (!this.selDomain()) return 'Enterprise';
@@ -468,9 +559,9 @@ export class DOpenGapsComponent {
     });
   });
 
-  protected readonly totalPages = computed(() => Math.max(1, Math.ceil(this.rows().length / PAGE_SIZE)));
-  protected readonly pageStart = computed(() => (Math.min(this.page(), this.totalPages()) - 1) * PAGE_SIZE);
-  protected readonly pageEnd = computed(() => Math.min(this.pageStart() + PAGE_SIZE, this.rows().length));
+  protected readonly totalPages = computed(() => Math.max(1, Math.ceil(this.rows().length / this.pageSize())));
+  protected readonly pageStart = computed(() => (Math.min(this.page(), this.totalPages()) - 1) * this.pageSize());
+  protected readonly pageEnd = computed(() => Math.min(this.pageStart() + this.pageSize(), this.rows().length));
   protected readonly pageRows = computed(() => this.rows().slice(this.pageStart(), this.pageEnd()));
   protected readonly pageNums = computed(() => {
     const total = this.totalPages(), cur = Math.min(this.page(), total), max = 5;
@@ -509,6 +600,16 @@ export class DOpenGapsComponent {
   protected toggleDetail(row: OpenGapControl): void {
     if (this.activeId() === row.id) { this.activeId.set(null); return; }
     this.activeId.set(row.id); this.copied.set(false); this.vendorIdx.set(0); this.copiedKey.set('');
+  }
+
+  /** Part mode: show the gap's full row and remediation guidance in a dialog. */
+  protected openDetail(row: OpenGapControl): void {
+    this.activeId.set(row.id); this.copied.set(false); this.vendorIdx.set(0); this.copiedKey.set('');
+    this.dlg()?.nativeElement.showModal();
+  }
+  protected closeDetail(): void {
+    const d = this.dlg()?.nativeElement;
+    if (d?.open) d.close(); else this.activeId.set(null);
   }
 
   protected daysColor(md: number): string {

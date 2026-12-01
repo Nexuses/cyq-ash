@@ -3,6 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
 import { CountUpDirective } from '../../../ui/interaction.directives';
 import MATRIX from './coverage-matrix-data.json';
+import { fitBox } from '../d/d-shared';
 
 /**
  * CyQ Coverage & Score Matrix — legacy: cyq-coverage-matrix-widget.component.ts, which iframed
@@ -117,7 +118,9 @@ function gridTiles(d: Record<string, any>, tab: Tab): TileVm[] {
         <span class="spacer"></span>
         <div class="actions">
           <button type="button" class="cq-btn cq-anim-host" (click)="reload()" title="Reload Matrix"><cq-icon name="refresh" [size]="14" />Reload Matrix</button>
+          @if (part === 'all') {
           <a class="cq-btn is-primary cq-anim-host" [href]="rawUrl()" target="_blank" rel="noopener" title="Open full screen in new tab"><cq-icon name="arrow-up-right" [size]="14" />Full Window</a>
+          }
         </div>
       </div>
 
@@ -137,7 +140,7 @@ function gridTiles(d: Record<string, any>, tab: Tab): TileVm[] {
               <span class="lg"><i data-band="grey"></i>Not covered yet</span>
             }
           </div>
-          @if (showGlobalToggle()) {
+          @if (showGlobalToggle() && part === 'all') {
             <button type="button" class="cq-btn" (click)="toggleAllCols()">
               <span class="pm">{{ anyCollapsed() ? '+' : '−' }}</span>{{ anyCollapsed() ? 'Expand All' : 'Collapse All' }}
             </button>
@@ -147,6 +150,7 @@ function gridTiles(d: Record<string, any>, tab: Tab): TileVm[] {
 
       @if (note(); as n) { <p class="note" [innerHTML]="n"></p> }
 
+      <div class="view" [class.paged]="part !== 'all'">
       @switch (viewKind()) {
         @case ('cols') {
           <div class="cols">
@@ -156,7 +160,15 @@ function gridTiles(d: Record<string, any>, tab: Tab): TileVm[] {
                 @for (t of visible(g, ci); track t.id + $index) {
                   <ng-container *ngTemplateOutlet="tileTpl; context: { $implicit: t }" />
                 }
-                @if (g.items.length > maxTiles) {
+                @if (part !== 'all') {
+                  @if (colPages(g) > 1) {
+                    <div class="cpg">
+                      <button type="button" (click)="colGo(ci, -1, g)" [disabled]="colPageOf(ci, g) === 0" [attr.aria-label]="'Previous ' + g.h"><cq-icon name="chevron-right" [size]="12" class="flip" /></button>
+                      <span class="num">{{ colPageOf(ci, g) + 1 }} / {{ colPages(g) }}</span>
+                      <button type="button" (click)="colGo(ci, 1, g)" [disabled]="colPageOf(ci, g) >= colPages(g) - 1" [attr.aria-label]="'Next ' + g.h"><cq-icon name="chevron-right" [size]="12" /></button>
+                    </div>
+                  }
+                } @else if (g.items.length > maxTiles) {
                   <button type="button" class="more" [class.expanded]="!!colExpanded()[ci]" (click)="toggleCol(ci)" [attr.aria-expanded]="!!colExpanded()[ci]">
                     @if (colExpanded()[ci]) { <span class="pm">−</span> Show less } @else { <span class="pm">+</span> {{ g.items.length - maxTiles }} more }
                   </button>
@@ -167,17 +179,20 @@ function gridTiles(d: Record<string, any>, tab: Tab): TileVm[] {
         }
         @case ('grid') {
           <div class="grid">
-            @for (t of gridItems(); track t.id) {
+            @for (t of gridShown(); track t.id) {
               <ng-container *ngTemplateOutlet="tileTpl; context: { $implicit: t }" />
             }
           </div>
+          @if (part !== 'all' && gridPages() > 1) {
+            <ng-container *ngTemplateOutlet="pagerTpl; context: { $implicit: gridPage, pages: gridPages() }" />
+          }
         }
         @case ('chain') {
           <div class="tbl-wrap">
             <table class="ctbl">
               <thead><tr><th>ATT&amp;CK Technique</th><th>Detection Strategy</th><th>Analytic</th><th>Data Component</th><th>Log Source / Channel</th></tr></thead>
               <tbody>
-                @for (c of chain; track $index) {
+                @for (c of chainShown(); track $index) {
                   <tr>
                     <td><b>{{ c.tn }}</b><div class="code">{{ c.t }}</div></td>
                     <td><div class="code">{{ c.det }}</div></td>
@@ -189,14 +204,26 @@ function gridTiles(d: Record<string, any>, tab: Tab): TileVm[] {
               </tbody>
             </table>
           </div>
+          @if (part !== 'all' && chainPages() > 1) {
+            <ng-container *ngTemplateOutlet="pagerTpl; context: { $implicit: chainPage, pages: chainPages() }" />
+          }
         }
       }
+      </div>
       }
     </div>
     }
 
+    <ng-template #pagerTpl let-pg let-pages="pages">
+      <div class="vpg">
+        <button type="button" class="cq-btn" (click)="pg.set(pg() - 1)" [disabled]="pg() === 0" aria-label="Previous page"><cq-icon name="chevron-right" [size]="13" class="flip" /></button>
+        <span class="num">Page {{ pg() + 1 }} of {{ pages }}</span>
+        <button type="button" class="cq-btn" (click)="pg.set(pg() + 1)" [disabled]="pg() >= pages - 1" aria-label="Next page"><cq-icon name="chevron-right" [size]="13" /></button>
+      </div>
+    </ng-template>
+
     <ng-template #tileTpl let-t>
-      <button type="button" class="tile" [attr.data-band]="t.band" (click)="openM(t.openTab, t.id)"
+      <button type="button" class="tile" [class.compact]="part !== 'all'" [attr.data-band]="t.band" (click)="openM(t.openTab, t.id)" [title]="(t.name || t.id) + ' · ' + t.id"
               [attr.aria-label]="(t.name || t.id) + (t.score !== null ? ', score ' + t.score : ', not covered')">
         <span class="tnm">{{ t.name || t.id }}</span>
         <span class="tfoot"><span class="tid">{{ t.id }}</span>@if (t.score !== null) { <span class="sc">{{ t.score }}</span> }</span>
@@ -417,6 +444,22 @@ function gridTiles(d: Record<string, any>, tab: Tab): TileVm[] {
     .m-ctrl b { color: var(--cq-text); }
     .m-badge { font: 700 12px var(--cq-font-mono); min-width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
 
+    /* ---- part mode (single sheet row on the builder): compact tiles, paged columns / grid / chain, no inner vertical scroll ---- */
+    .flip { transform: rotate(180deg); }
+    .paged .cols { padding-bottom: 8px; }
+    .tile.compact { flex-direction: row; align-items: center; gap: 6px; height: 30px; padding: 0 6px 0 10px; }
+    .tile.compact .tnm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; word-break: normal; }
+    .tile.compact .tid { display: none; }
+    .tile.compact:hover, .tile.compact:focus-visible { transform: none; }
+    .cpg { display: flex; align-items: center; justify-content: space-between; gap: 4px; height: 24px; font: var(--cq-text-data); color: var(--cq-text-2); }
+    .cpg button { width: 24px; height: 24px; display: grid; place-items: center; border: 1px solid var(--cq-border); border-radius: var(--cq-r-chip); background: var(--cq-surface); color: var(--cq-text-2); cursor: pointer; }
+    .cpg button:hover:not([disabled]) { color: var(--cq-text); border-color: var(--cq-border-strong); }
+    .cpg button[disabled], .vpg button[disabled] { opacity: .4; cursor: default; }
+    .vpg { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 8px; font: var(--cq-text-small); color: var(--cq-text-2); }
+    .vpg .cq-btn { width: 30px; height: 30px; padding: 0; justify-content: center; }
+    .paged .tbl-wrap { max-height: none; overflow-x: auto; overflow-y: hidden; }
+    .paged .ctbl td { white-space: nowrap; height: 48px; }
+
     @media (prefers-reduced-motion: reduce) { .kpi, .kbar i, .col, .m-row, .m-dialog, .m-scrim { animation: none; } }
   `],
 })
@@ -432,6 +475,43 @@ export class W2CoverageMatrixComponent implements OnInit {
   protected readonly chain: any[] = D.chain;
 
   protected readonly cur = signal<Tab>('ATT&CK');
+
+  /* ---- part mode: size the view to the card (no inner vertical scroll), page what does not fit ---- */
+  private readonly box = fitBox(this.host, '.view');
+  /** Tiles per column: what fits under the column header and its pager. */
+  protected readonly perCol = computed(() => {
+    const b = this.box();
+    return b === null ? MAX_TILES : Math.max(1, Math.floor((b.h - 8 - 16 - 44 - 30 + 6) / 36));
+  });
+  private readonly colPage = signal<Record<number, number>>({});
+  protected readonly gridPage = signal(0);
+  protected readonly chainPage = signal(0);
+  private readonly gridPageSize = computed(() => {
+    const b = this.box();
+    if (b === null) return 24;
+    const cols = Math.max(1, Math.floor((b.w + 8) / 176));
+    const rows = Math.max(1, Math.floor((b.h - 38 + 8) / 38));
+    return cols * rows;
+  });
+  protected readonly gridPages = computed(() => Math.max(1, Math.ceil(this.gridItems().length / this.gridPageSize())));
+  protected readonly gridShown = computed(() => {
+    if (this.part === 'all') return this.gridItems();
+    const n = this.gridPageSize(), p = Math.min(this.gridPage(), this.gridPages() - 1);
+    return this.gridItems().slice(p * n, p * n + n);
+  });
+  private readonly chainPageSize = computed(() => {
+    const b = this.box();
+    return b === null ? 10 : Math.max(1, Math.floor((b.h - 40 - 38 - 14) / 49));
+  });
+  protected readonly chainPages = computed(() => Math.max(1, Math.ceil(this.chain.length / this.chainPageSize())));
+  protected readonly chainShown = computed(() => {
+    if (this.part === 'all') return this.chain;
+    const n = this.chainPageSize(), p = Math.min(this.chainPage(), this.chainPages() - 1);
+    return this.chain.slice(p * n, p * n + n);
+  });
+  protected colPages(g: ColVm): number { return Math.max(1, Math.ceil(g.items.length / this.perCol())); }
+  protected colPageOf(ci: number, g: ColVm): number { return Math.min(this.colPage()[ci] ?? 0, this.colPages(g) - 1); }
+  protected colGo(ci: number, d: number, g: ColVm): void { this.colPage.update(m => ({ ...m, [ci]: Math.max(0, Math.min(this.colPages(g) - 1, this.colPageOf(ci, g) + d)) })); }
   protected readonly colExpanded = signal<Record<number, boolean>>({});
   protected readonly modal = signal<Modal | null>(null);
   /** Bumped by Reload Matrix to replay entrance motion (iframe reload equivalent). */
@@ -507,10 +587,11 @@ export class W2CoverageMatrixComponent implements OnInit {
 
   protected bandOf(score: number): Band { return band(score, true); }
   protected visible(g: ColVm, idx: number): TileVm[] {
+    if (this.part !== 'all') { const n = this.perCol(), p = this.colPageOf(idx, g); return g.items.slice(p * n, p * n + n); }
     return g.items.length > MAX_TILES && !this.colExpanded()[idx] ? g.items.slice(0, MAX_TILES) : g.items;
   }
 
-  protected sel(t: Tab): void { this.cur.set(t); this.colExpanded.set({}); }
+  protected sel(t: Tab): void { this.cur.set(t); this.colExpanded.set({}); this.colPage.set({}); this.gridPage.set(0); this.chainPage.set(0); }
   protected toggleCol(idx: number): void { this.colExpanded.update(m => ({ ...m, [idx]: !m[idx] })); }
   protected toggleAllCols(): void {
     const expand = this.anyCollapsed();

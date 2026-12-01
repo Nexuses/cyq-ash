@@ -69,9 +69,18 @@ import { CATEGORIES, WidgetCategory } from '../widgets/widget.model';
   styles: [`
     :host { display: block; }
     .hero {
+      position: relative; isolation: isolate; overflow: hidden;
       padding: 22px 24px; border: 1px solid var(--cq-border); border-radius: var(--cq-r-card);
       background: var(--cq-surface-solid); display: grid; gap: 14px;
     }
+    /* Portal illustration: the circuit brain, faded in from the right. */
+    .hero::after {
+      content: ''; position: absolute; z-index: -1; top: -30%; right: -4%; bottom: -30%; width: 52%; pointer-events: none;
+      background: url('/assets/art/brain.jpg') center / contain no-repeat; mix-blend-mode: screen; opacity: .45;
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
+      mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
+    }
+    @media (max-width: 760px) { .hero::after { width: 90%; opacity: .2; } }
     .hero-top { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
     h1 { margin: 0; font: var(--cq-text-display); color: var(--cq-text); }
     .lede { margin: 4px 0 0; color: var(--cq-text-2); font: var(--cq-text-body); }
@@ -152,7 +161,7 @@ export class DashboardPageComponent {
   });
 
   constructor() {
-    effect(() => { document.title = `${this.showAll() ? 'All widgets' : this.current()?.family.name ?? 'Widgets'} · CyQ`; });
+    effect(() => { document.title = `${this.showAll() ? 'All widgets' : this.current()?.family?.name ?? 'Widgets'} · CyQ`; });
   }
 
   protected setLens(c: WidgetCategory | null): void {

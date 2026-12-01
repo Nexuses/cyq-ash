@@ -19,7 +19,7 @@ import { WIDGET_BY_ID } from '../widgets/registry';
         <cq-widget-card [def]="d" [fill]="!!height()" />
       </div>
     } @else {
-      <p class="miss">No widget with this id. <a routerLink="/">Back to the dashboard</a></p>
+      <p class="miss">No widget with this id. <a routerLink="/widgets">Back to the dashboard</a></p>
     }
   `,
   styles: [`

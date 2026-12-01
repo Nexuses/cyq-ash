@@ -24,7 +24,7 @@ const BAND_TOKEN: Record<Band, string> = { High: 'var(--cq-critical)', Medium: '
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgTemplateOutlet, CyqIconComponent, CountUpDirective, BScopeSelectComponent],
   template: `
-    <div class="cdn">
+    <div class="cdn" [class.solo]="part !== 'all'">
       @if (part === 'all') {
       <div class="bar">
         <div class="bar-left">
@@ -221,7 +221,56 @@ const BAND_TOKEN: Record<Band, string> = { High: 'var(--cq-critical)', Medium: '
             <span>Open critical gaps span <b>{{ tacticsList.length }} MITRE ATT&amp;CK tactics</b>. The most-matched technique is <b class="mono">{{ topTechniqueId }}</b> ({{ topTechniqueName }}).</span>
           </div>
 
-          @if (viewMode() === 'scenario') {
+          @if (part !== 'all' && viewMode() === 'scenario') {
+            <!-- single card: the same data in two views so it fits its size (no inner scroll) -->
+            <div class="cq-seg wv" role="tablist" aria-label="Detail">
+              <button role="tab" type="button" [class.is-active]="whyView() === 'exposure'" [attr.aria-selected]="whyView() === 'exposure'" (click)="whyView.set('exposure')">Exposure</button>
+              <button role="tab" type="button" [class.is-active]="whyView() === 'tactics'" [attr.aria-selected]="whyView() === 'tactics'" (click)="whyView.set('tactics')">Tactics &amp; threat coverage</button>
+            </div>
+            @if (whyView() === 'exposure') {
+              <div class="tiles t3">
+                <div class="tile">
+                  <span class="cq-label">Open critical gaps</span>
+                  <span class="big crit" [cqCountUp]="openCriticalTotal"></span>
+                  <ng-container *ngTemplateOutlet="likelihood" />
+                </div>
+                <div class="tile">
+                  <span class="cq-label">Compounding rate</span>
+                  <span class="big acc">+{{ adjustedGrowthRate().toFixed(1) }}%<small>/qtr</small></span>
+                </div>
+                <button type="button" class="tile kev cq-anim-host" (click)="openKev()" aria-label="Open matching CISA KEV vulnerabilities">
+                  <span class="cq-label">Matching CISA KEV</span>
+                  <span class="big crit" [cqCountUp]="matchingKevTotal"></span>
+                  <span class="line"><b>{{ highLikelihoodMatches.toLocaleString('en-US') }}</b> high-likelihood of the <b>{{ matchingKevTotal.toLocaleString('en-US') }}</b></span>
+                  <span class="viewlink">View vulnerabilities <cq-icon name="chevron-right" [size]="12" /></span>
+                </button>
+              </div>
+            } @else {
+              <div class="tiles">
+                <div class="tile full">
+                  <span class="cq-label">MITRE tactics matched</span>
+                  <span class="tags">
+                    @for (t of tacticsList; track t) {
+                      <span class="tag" [class.ctl]="isMostGapsTactic(t) && !isMostKevTactic(t)" [class.exp]="isMostKevTactic(t)" [title]="getTacticTooltip(t)">
+                        {{ t }}
+                        @if (getTacticTooltip(t)) { <em>{{ getTacticTooltip(t) }}</em> }
+                      </span>
+                    }
+                  </span>
+                  <span class="line"><b>{{ ransomwareTechniquesCount }}/{{ totalTechniquesCount }}</b> Exploit techniques used by ransomware</span>
+                </div>
+                <div class="tile full">
+                  <span class="cq-label">Threat coverage</span>
+                  <span class="line"><b>3</b> threat types matched:</span>
+                  <span class="tags">
+                    <span class="tag max">Vulnerability Exploitation · most</span>
+                    <span class="tag">Malware / Drive-by</span>
+                    <span class="tag">C2 / Botnet</span>
+                  </span>
+                </div>
+              </div>
+            }
+          } @else if (viewMode() === 'scenario') {
             <div class="tiles">
               <div class="tile">
                 <span class="cq-label">Open critical gaps</span>
@@ -313,7 +362,7 @@ const BAND_TOKEN: Record<Band, string> = { High: 'var(--cq-critical)', Medium: '
             <button type="button" class="cq-btn is-icon cq-anim-host" (click)="closeKev()" aria-label="Close vulnerability list"><cq-icon name="close" [size]="14" /></button>
           </header>
           <div class="kev-list">
-            @for (item of activeKevItems; track $index) {
+            @for (item of kevRows(); track $index) {
               <div class="kev-row">
                 <div class="kev-main">
                   <a class="cve" [href]="'https://nvd.nist.gov/vuln/detail/' + item.cve" target="_blank" rel="noopener noreferrer">{{ item.cve }}<cq-icon name="arrow-up-right" [size]="11" /></a>
@@ -323,6 +372,13 @@ const BAND_TOKEN: Record<Band, string> = { High: 'var(--cq-critical)', Medium: '
               </div>
             }
           </div>
+          @if (kevPages() > 1) {
+            <footer class="kev-foot">
+              <button type="button" class="cq-btn is-icon" [disabled]="kevPg() === 0" (click)="kevPage.set(kevPg() - 1)" aria-label="Previous page"><cq-icon name="chevron-right" [size]="13" class="flip" /></button>
+              <span class="pg-t">{{ kevPg() * KEV_PAGE + 1 }}–{{ kevPg() * KEV_PAGE + kevRows().length }} of {{ activeKevItems.length.toLocaleString('en-US') }}</span>
+              <button type="button" class="cq-btn is-icon" [disabled]="kevPg() >= kevPages() - 1" (click)="kevPage.set(kevPg() + 1)" aria-label="Next page"><cq-icon name="chevron-right" [size]="13" /></button>
+            </footer>
+          }
         </div></section>
       }
     </div>
@@ -353,6 +409,21 @@ const BAND_TOKEN: Record<Band, string> = { High: 'var(--cq-critical)', Medium: '
     .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cq-s4); }
     @container w2 (min-width: 900px) { .grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); } }
     .grid.solo { grid-template-columns: minmax(0, 1fr); }
+    .grid.solo .p-head h4 { font-size: 14px; }
+    .grid.solo .right { gap: var(--cq-s2); }
+    .grid.solo .mitre { padding: 8px 10px; }
+    .grid.solo .tile { padding: var(--cq-s2) var(--cq-s3); }
+    .wv { align-self: flex-start; flex-wrap: wrap; }
+    @container w2 (min-width: 480px) { .tiles.t3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @container w2 (min-width: 640px) { .grid.solo .tiles:not(.t3) { grid-template-columns: repeat(4, minmax(0, 1fr)); } .grid.solo .tiles .tile.full { grid-column: span 2; } }
+    /* single card: KEV list covers the card and grows with it; paged instead of an inner scroller */
+    .cdn.solo .kev-panel { top: 0 !important; left: 0; width: 100%; min-height: 100%; }
+    .cdn.solo .kev-inner { height: auto; max-height: none; min-height: 100%; }
+    .cdn.solo .kev-list { overflow: visible; }
+    .kev-foot { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 8px; border-top: 1px solid var(--cq-border); }
+    .pg-t { font: var(--cq-text-data); color: var(--cq-text-2); font-variant-numeric: tabular-nums; min-width: 110px; text-align: center; }
+    .cq-btn:disabled { opacity: .4; cursor: default; }
+    .flip { transform: rotate(180deg); }
     .grid.solo .panel { background: transparent; border: 0; padding: 0; }
     .grid.solo .p-head h4 { margin-top: 0; }
     .panel { background: var(--cq-surface-2); border: 1px solid var(--cq-border); border-radius: var(--cq-r-inner); padding: var(--cq-s4); min-width: 0; display: flex; flex-direction: column; gap: var(--cq-s3); }
@@ -500,6 +571,10 @@ export class CostOfDoingNothingComponent {
   protected readonly fixMonth = this.links.fixMonth;
   protected readonly newVulns = this.links.newVulns;
   protected readonly isKevOpen = signal(false);
+  /** Single card ('why'): which view of the panel is shown, and the KEV list page. */
+  protected readonly whyView = signal<'exposure' | 'tactics'>('exposure');
+  protected readonly KEV_PAGE = 8;
+  protected readonly kevPage = signal(0);
   protected readonly hoverQ = signal<number | null>(null);
   protected readonly tip = signal<BTip | null>(null);
   protected readonly kevTop = signal(0);
@@ -576,6 +651,9 @@ export class CostOfDoingNothingComponent {
   }
 
   protected get activeKevItems(): KevCveItem[] { return this.kevItems; }
+  protected kevPages(): number { return this.part === 'all' ? 1 : Math.max(1, Math.ceil(this.kevItems.length / this.KEV_PAGE)); }
+  protected kevPg(): number { return Math.min(this.kevPage(), this.kevPages() - 1); }
+  protected kevRows(): KevCveItem[] { return this.part === 'all' ? this.kevItems : this.kevItems.slice(this.kevPg() * this.KEV_PAGE, (this.kevPg() + 1) * this.KEV_PAGE); }
   protected bandColor(b: Band): string { return BAND_TOKEN[b]; }
 
   protected onScopeChanged(scope: BScope): void { this.selectedDomain.set(scope.domain); this.selectedTech.set(scope.tech); }
@@ -665,7 +743,7 @@ export class CostOfDoingNothingComponent {
     return '';
   }
 
-  protected openKev(): void { this.kevTop.set(panelTop(this.host, 640)); this.isKevOpen.set(true); }
+  protected openKev(): void { this.kevTop.set(panelTop(this.host, 640)); this.kevPage.set(0); this.isKevOpen.set(true); }
   protected closeKev(): void { this.isKevOpen.set(false); }
   @HostListener('document:keydown.escape')
   protected onEsc(): void { if (this.isKevOpen()) this.closeKev(); }

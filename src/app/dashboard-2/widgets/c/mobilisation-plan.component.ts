@@ -136,6 +136,12 @@ const EMPTY: PlanScopeData = { riskpct: 0, gaps: 0, md: 0, l1: 0, l2: 0, l3: 0, 
       border: 1px solid color-mix(in oklab, var(--tone) 28%, var(--cq-border)); position: relative; overflow: hidden; }
     .pcard::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--tone), transparent); }
     .pcard.bud { --tone: var(--cq-critical); }
+    /* One card on its own: the widget card is the frame, so drop the inner card chrome. */
+    .row2.solo .pcard { padding: 0; border: 0; background: transparent; overflow: visible; }
+    .row2.solo .pcard::before { display: none; }
+    .row2.solo .pch { margin-bottom: var(--cq-s2); }
+    .row2.solo .sub { margin: var(--cq-s3) 0 var(--cq-s2); }
+    .row2.solo .pctags { margin: var(--cq-s2) 0; }
     .pch { display: flex; align-items: center; justify-content: space-between; gap: var(--cq-s2); flex-wrap: wrap; margin-bottom: var(--cq-s3); }
     .pci { display: inline-flex; align-items: center; gap: 8px; font: var(--cq-text-title); color: var(--tone); }
     .pcbig { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }

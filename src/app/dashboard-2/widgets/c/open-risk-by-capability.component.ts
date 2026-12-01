@@ -89,7 +89,7 @@ interface CapabilitySplitItem {
     ${C_TIP}
   `,
   styles: [C_BASE + `
-    .top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--cq-s3); margin-bottom: var(--cq-s4); }
+    .top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--cq-s3); margin-bottom: var(--cq-s3); }
     .intro { flex: 1 1 280px; min-width: 0; }
     .badge { display: inline-flex; align-items: center; gap: 7px; padding: 3px 10px; border-radius: var(--cq-r-pill);
       font: var(--cq-text-label); letter-spacing: .08em; text-transform: uppercase; color: var(--cq-accent-2);
@@ -99,21 +99,21 @@ interface CapabilitySplitItem {
     .desc { margin: 8px 0 0; font: var(--cq-text-small); color: var(--cq-text-3); max-width: 720px; }
     .twin { display: grid; gap: var(--cq-s3); grid-template-columns: 1fr; }
     @container w2 (min-width: 640px) { .twin { grid-template-columns: 1fr 1fr; } }
-    .hero { --tone: var(--cq-good); padding: var(--cq-s5); border-radius: var(--cq-r-inner); border: 1px solid color-mix(in oklab, var(--tone) 30%, var(--cq-border));
+    .hero { --tone: var(--cq-good); padding: var(--cq-s4); border-radius: var(--cq-r-inner); border: 1px solid color-mix(in oklab, var(--tone) 30%, var(--cq-border));
       background: linear-gradient(135deg, color-mix(in oklab, var(--tone) 10%, transparent), var(--cq-surface-2) 70%); }
     .hero.bud { --tone: var(--cq-critical); }
     .hh { display: flex; align-items: center; gap: 8px; }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 10px var(--tone); }
     .tone { color: var(--tone); }
-    .ht { font: var(--cq-text-title); margin-top: var(--cq-s3); }
-    .hm { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; }
+    .ht { font: var(--cq-text-title); margin-top: var(--cq-s2); }
+    .hm { display: flex; align-items: baseline; gap: 8px; margin-top: 2px; }
     .hm .cq-metric { color: var(--tone); }
     .sub { font: var(--cq-text-small); color: var(--cq-text-3); }
-    .hd { margin: 8px 0 var(--cq-s3); font: var(--cq-text-small); color: var(--cq-text-2); }
+    .hd { margin: 6px 0 var(--cq-s2); font: var(--cq-text-small); color: var(--cq-text-2); }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 
-    .chart { margin-top: var(--cq-s4); padding: var(--cq-s4); }
-    .ch { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--cq-s2); margin-bottom: var(--cq-s3); }
+    .chart { margin-top: var(--cq-s3); padding: var(--cq-s3) var(--cq-s4); }
+    .ch { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--cq-s2); margin-bottom: var(--cq-s2); }
     .leg { display: flex; flex-wrap: wrap; gap: 12px; font: var(--cq-text-data); color: var(--cq-text-2); }
     .leg span { display: inline-flex; align-items: center; gap: 6px; }
     .leg i { width: 10px; height: 10px; border-radius: 3px; }
@@ -121,7 +121,7 @@ interface CapabilitySplitItem {
     .rows { display: grid; gap: 8px; }
     .row { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 10px; border-radius: var(--cq-r-chip); transition: background-color var(--cq-d-fast) var(--cq-ease); }
     .row:hover { background: var(--cq-surface-2); }
-    @container w2 (min-width: 720px) { .row { grid-template-columns: minmax(200px, 32%) 1fr 96px; align-items: center; gap: var(--cq-s3); } }
+    @container w2 (min-width: 600px) { .row { grid-template-columns: minmax(160px, 30%) 1fr 96px; align-items: center; gap: var(--cq-s3); } }
     .cap { font: var(--cq-text-small); font-weight: 600; color: var(--cq-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .track { display: flex; height: 26px; border-radius: var(--cq-r-chip); overflow: hidden; border: 1px solid var(--cq-border); }
     .sn, .sb { display: flex; align-items: center; justify-content: center; min-width: 0; transform-origin: left; animation: c-grow-x var(--cq-d-draw) var(--cq-ease) both; transition: filter var(--cq-d-fast) var(--cq-ease); }
@@ -130,7 +130,7 @@ interface CapabilitySplitItem {
     .sn:hover, .sb:hover, .sn:focus-visible, .sb:focus-visible { filter: brightness(1.12); }
     .st { font: var(--cq-text-data); font-weight: 700; color: var(--cq-text-inverse); }
     .val { display: inline-flex; align-items: baseline; gap: 6px; justify-self: start; }
-    @container w2 (min-width: 720px) { .val { justify-self: end; } }
+    @container w2 (min-width: 600px) { .val { justify-self: end; } }
     .val b { font: var(--cq-text-title); font-size: 16px; }
     .empty { padding: var(--cq-s5); text-align: center; font: var(--cq-text-small); color: var(--cq-text-3); border: 1px dashed var(--cq-border); border-radius: var(--cq-r-chip); }
   `],

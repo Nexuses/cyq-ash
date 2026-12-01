@@ -82,7 +82,7 @@ const LEVEL_PCT: Record<string, number> = { Confirmed: 100, Probable: 66, Possib
             <div class="pick" [style.--v]="vColor(t.verdict)">
               <span class="pk-top"><span class="pk-v">{{ t.verdict }}</span><span class="id">{{ t.cve_id || t.id }}@if (isKev(t)) { <em class="kev">KEV</em> }</span>
                 <button type="button" class="pk-x" (click)="open.set(null)" aria-label="Close threat detail"><cq-icon name="close" [size]="12" /></button></span>
-              <span class="pk-t">{{ shortTitle(t) }}</span>
+              <span class="pk-t" [attr.title]="shortTitle(t)">{{ shortTitle(t) }}</span>
               <span class="pk-m">{{ techLabel(t.tech) }} · CVSS <b>{{ t.cvss || '—' }}</b> · EPSS <b>{{ epssLabel(t) }}</b> · <b>{{ openGaps(t) }}</b> open gaps</span>
             </div>
           } @else {
@@ -212,15 +212,17 @@ const LEVEL_PCT: Record<string, number> = { Confirmed: 100, Probable: 66, Possib
 
     .radar-wrap { position: relative; max-width: 240px; width: 100%; justify-self: center; }
     .part-radar .top { grid-template-columns: minmax(0, 1fr); justify-items: center; }
-    .part-radar .radar-wrap { max-width: 340px; }
-    .pick { width: 100%; display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--cq-border); border-left: 3px solid var(--v);
+    .lt.part-radar, .part-radar .top { gap: 8px; }
+    .part-radar .radar-wrap { max-width: 260px; }
+    @container w2 (min-width: 520px) { .part-radar .radar-wrap { max-width: 320px; } }
+    .pick { width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 7px 10px; border: 1px solid var(--cq-border); border-left: 3px solid var(--v);
             border-radius: var(--cq-r-inner); background: var(--cq-surface-2); animation: cq-fade var(--cq-d-base) var(--cq-ease); }
     .pk-top { display: flex; align-items: center; gap: 8px; }
     .pk-v { font: var(--cq-text-label); letter-spacing: .08em; color: var(--v); }
     .pk-x { margin-left: auto; display: inline-grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: var(--cq-r-chip); background: transparent; color: var(--cq-text-3); cursor: pointer; }
     .pk-x:hover { background: var(--cq-surface-3); color: var(--cq-text); }
     .pk-x:focus-visible { outline: 2px solid var(--cq-accent); }
-    .pk-t { font: var(--cq-text-small); color: var(--cq-text); }
+    .pk-t { font: var(--cq-text-small); color: var(--cq-text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .pk-m { font: var(--cq-text-data); color: var(--cq-text-3); }
     .pk-m b { color: var(--cq-text); font-variant-numeric: tabular-nums; }
     .pk-hint { margin: 0; font: var(--cq-text-data); color: var(--cq-text-3); text-align: center; }

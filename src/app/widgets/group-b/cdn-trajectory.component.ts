@@ -35,6 +35,7 @@ const MONTH_LABELS = ['Today', '3 mo', '6 mo', '9 mo', '12 mo'];
         </div>
       </div>
 
+      <div class="main">
       @if (mode() === 'scenario') {
         <div class="controls">
           <div class="ctl">
@@ -67,6 +68,7 @@ const MONTH_LABELS = ['Today', '3 mo', '6 mo', '9 mo', '12 mo'];
         </div>
 
         <!-- headline + graph (Dashboard 3) -->
+        <div class="chart">
         <div class="hero">
           <span class="big"><span [cqCountUp]="end().doNothing" [decimals]="1" suffix="%"></span></span>
           <span class="h-cap">of today's open risk in 12 months if nothing is done</span>
@@ -83,12 +85,17 @@ const MONTH_LABELS = ['Today', '3 mo', '6 mo', '9 mo', '12 mo'];
           <span><i class="ln" [style.background]="planTone()"></i>Your plan</span>
           <span class="rate">+{{ rate().toFixed(1) }}%/qtr compounding@if (multiplier() > 1) { <b> · {{ multiplier().toFixed(2) }}× threat</b> }</span>
         </div>
+        </div>
       } @else {
+        <div class="side">
         <div class="bands-info">
           @for (b of bandKeys; track b) {
             <span class="band-stat" [style.--b]="tone(b)"><i></i><strong>{{ b }} band</strong> +{{ bands[b].baseGrowth }}%/quarter compounding (+{{ bands[b].baseGrowth * 4 }}% by 12 mo)</span>
           }
+        <p class="note">0% = today's open risk (not zero). High-likelihood gaps compound fastest.</p>
         </div>
+        </div>
+        <div class="chart">
         <div class="hero">
           <span class="big">+{{ (bands.High.baseGrowth * 4).toFixed(1) }}%</span>
           <span class="h-cap">growth over today's open risk in 12 months for High-likelihood gaps</span>
@@ -98,8 +105,9 @@ const MONTH_LABELS = ['Today', '3 mo', '6 mo', '9 mo', '12 mo'];
           label="Risk growth by likelihood band" />
         <div class="axis">@for (l of labels; track l) { <span>{{ l }}</span> }</div>
         <div class="key">@for (b of bandKeys; track b) { <span><i class="ln" [style.background]="tone(b)"></i>{{ b }} +{{ bands[b].baseGrowth }}%/qtr</span> }</div>
-        <p class="note">0% = today's open risk (not zero). High-likelihood gaps compound fastest.</p>
+        </div>
       }
+      </div>
     </div>
   `,
   styles: [`
@@ -113,7 +121,16 @@ const MONTH_LABELS = ['Today', '3 mo', '6 mo', '9 mo', '12 mo'];
       .model { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
       .model button { height: auto; min-height: 30px; padding: 4px 8px; justify-content: center; text-align: center; }
     }
+    .main { display: flex; flex-direction: column; gap: var(--cq-s3); min-width: 0; }
+    .chart, .side { display: flex; flex-direction: column; gap: var(--cq-s3); min-width: 0; }
     .controls { display: flex; flex-wrap: wrap; gap: var(--cq-s3) var(--cq-s5); align-items: flex-end; }
+    /* wider cards: options on the left, headline + graph on the right */
+    @container w2 (min-width: 500px) {
+      .main { display: grid; grid-template-columns: minmax(170px, .75fr) minmax(0, 1.5fr); gap: var(--cq-s4); align-items: start; }
+      .controls { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: var(--cq-s3); }
+      .bands-info { flex-direction: column; }
+      .hero { border-top: 0; padding-top: 0; }
+    }
     .ctl { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     .bd { width: 7px; height: 7px; border-radius: 50%; }
     .num-in { display: inline-flex; align-items: center; height: 30px; border-radius: var(--cq-r-chip); border: 1px solid var(--cq-border); background: var(--cq-surface-2); overflow: hidden; width: max-content; }
@@ -139,6 +156,7 @@ const MONTH_LABELS = ['Today', '3 mo', '6 mo', '9 mo', '12 mo'];
     .rate { margin-left: auto; color: var(--cq-text-3); }
     .rate b { color: var(--cq-critical); font-weight: 600; }
     .bands-info { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+    .side { gap: var(--cq-s2); }
     .band-stat { display: inline-flex; align-items: center; gap: 6px; font: var(--cq-text-small); color: var(--cq-text-2); }
     .band-stat i { width: 7px; height: 7px; border-radius: 50%; background: var(--b); flex: none; }
     .band-stat strong { color: var(--b); }

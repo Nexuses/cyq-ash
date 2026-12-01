@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Input, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Input, OnInit, computed, inject, signal } from '@angular/core';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
 import { endpoint } from '../../dash2.model';
 import { E_BASE_STYLES, E_TIP_STYLES, E_TIP_TEMPLATE, EScope, EScopePickerComponent, ETipCtl, passTone } from './e-shared';
@@ -50,7 +50,7 @@ interface BreakdownCard { key: string; label: string; passed: number; total: num
       </div>
 
       <div class="list">
-        @for (row of rows(); track row.label; let i = $index) {
+        @for (row of visibleRows(); track row.label; let i = $index) {
           <div class="group" [class.open]="isExpanded(row.label)" [style.--i]="i">
             <div class="row">
               <button type="button" class="info cq-anim-host" (click)="toggle(row.label)" [attr.aria-expanded]="isExpanded(row.label)"
@@ -98,6 +98,17 @@ interface BreakdownCard { key: string; label: string; passed: number; total: num
           <p class="empty">{{ emptyText }}</p>
         }
       </div>
+      @if (rows().length > PAGE) {
+        <div class="more">
+          <span class="cq-label">Showing <b class="num">{{ visibleRows().length }}</b> of <b class="num">{{ rows().length }}</b></span>
+          @if (visibleRows().length < rows().length) {
+            <button type="button" class="cq-btn" (click)="shown.set(shown() + PAGE)">Show {{ nextCount() }} more</button>
+          }
+          @if (shown() > PAGE) {
+            <button type="button" class="cq-btn" (click)="shown.set(PAGE)">Show fewer</button>
+          }
+        </div>
+      }
       ${E_TIP_TEMPLATE}
     </div>
   `,
@@ -111,8 +122,11 @@ interface BreakdownCard { key: string; label: string; passed: number; total: num
     .legend { display: inline-flex; gap: var(--cq-s3); font: var(--cq-text-data); color: var(--cq-text-3); }
     .legend span { display: inline-flex; align-items: center; gap: 5px; }
 
-    .list { display: flex; flex-direction: column; gap: 2px; min-height: 0; max-height: 520px; overflow: auto; margin: 0 -4px; padding: 0 4px; }
-    :host-context(.is-expanded) .list { max-height: none; overflow: visible; }
+    .list { display: flex; flex-direction: column; gap: 2px; min-height: 0; margin: 0 -4px; padding: 0 4px; }
+    /* Long lists page in steps instead of an inner scroller (an inner scroller traps the page's wheel). */
+    .more { display: flex; align-items: center; gap: var(--cq-s2); flex-wrap: wrap; padding-top: var(--cq-s2); border-top: 1px solid var(--cq-border); }
+    .more .cq-label { margin-right: auto; }
+    .more b { color: var(--cq-text); }
     .group { border-radius: var(--cq-r-inner); border: 1px solid transparent; transition: background-color var(--cq-d-fast) var(--cq-ease), border-color var(--cq-d-base) var(--cq-ease);
              animation: cq-rise 450ms var(--cq-ease) both; animation-delay: calc(min(var(--i), 12) * 35ms); }
     .group:hover { background: var(--cq-surface-2); }
@@ -161,8 +175,8 @@ interface BreakdownCard { key: string; label: string; passed: number; total: num
       .cq-seg button span { display: none; }
       .legend { display: none; }
     }
-    @container w2 (min-width: 520px) {
-      .row { grid-template-columns: minmax(170px, 38%) 1fr; gap: var(--cq-s3); }
+    @container w2 (min-width: 460px) {
+      .row { grid-template-columns: minmax(150px, 38%) 1fr; gap: var(--cq-s3); padding: 6px 8px; }
       .track { height: 22px; }
       .cards { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
     }
@@ -195,6 +209,11 @@ export class EPostureListComponent implements OnInit {
   protected readonly selectedTech = signal('');
   protected readonly rows = signal<PostureRow[]>([]);
   private readonly expanded = signal<ReadonlySet<string>>(new Set());
+  /** Rows shown before "Show more". */
+  protected readonly PAGE = 8;
+  protected readonly shown = signal(this.PAGE);
+  protected readonly visibleRows = computed(() => this.rows().slice(0, this.shown()));
+  protected readonly nextCount = computed(() => Math.min(this.PAGE, this.rows().length - this.shown()));
 
   ngOnInit(): void { this.fetchData('', ''); }
 
@@ -202,6 +221,7 @@ export class EPostureListComponent implements OnInit {
     this.selectedDomain.set(scope.domain);
     this.selectedTech.set(scope.tech);
     this.expanded.set(new Set());
+    this.shown.set(this.PAGE);
     this.fetchData(scope.domain, scope.tech);
   }
 

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { CPagerComponent, pageSlice } from '../../../widgets/group-c/c-pager.component';
 import { endpoint } from '../../dash2.model';
 import { E_BASE_STYLES, E_TIP_STYLES, E_TIP_TEMPLATE, EScope, EScopePickerComponent, ETipCtl } from './e-shared';
 
@@ -24,7 +25,7 @@ interface TechContributionItem {
   selector: 'e-per-tech-contribution',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EScopePickerComponent],
+  imports: [EScopePickerComponent, CPagerComponent],
   template: `
     <div class="root" (pointerleave)="tips.hide()">
       <div class="toolbar">
@@ -47,7 +48,7 @@ interface TechContributionItem {
       </div>
 
       <div class="rows">
-        @for (item of technologies(); track item.tech; let i = $index) {
+        @for (item of pageRows(); track item.tech; let i = $index) {
           <div class="row" [style.--i]="i">
             <div class="name" [title]="item.tech">
               <span class="tech">{{ item.tech }}</span>
@@ -100,12 +101,16 @@ interface TechContributionItem {
           <p class="empty">No technologies match this scope.</p>
         }
       </div>
+      @if (technologies().length > PAGE) {
+        <div class="pg-row"><cq-c-pager label="Technologies" [page]="page()" [size]="PAGE" [total]="technologies().length" (pageChange)="page.set($event)" /></div>
+      }
       ${E_TIP_TEMPLATE}
     </div>
   `,
   styles: [E_BASE_STYLES + E_TIP_STYLES + `
     .toolbar { display: flex; align-items: center; gap: var(--cq-s2); flex-wrap: wrap; }
     .sp { flex: 1; }
+    .pg-row { display: flex; justify-content: flex-end; }
     .heads, .row { display: grid; grid-template-columns: 1fr; gap: 4px; }
     .heads { padding-bottom: var(--cq-s2); border-bottom: 1px solid var(--cq-border); }
     .h-name, .h-gap { display: none; }
@@ -118,7 +123,7 @@ interface TechContributionItem {
     .heads { grid-template-columns: 1fr 1fr; column-gap: var(--cq-s4); }
     .heads .left { align-items: flex-end; text-align: right; }
 
-    .rows { display: flex; flex-direction: column; gap: var(--cq-s3); min-height: 0; overflow: auto; padding-right: 2px; }
+    .rows { display: flex; flex-direction: column; gap: var(--cq-s2); min-height: 0; padding-right: 2px; }
     :host-context(.is-expanded) .rows { overflow: visible; }
     .row { align-items: center; padding: 4px 0; animation: cq-rise 500ms var(--cq-ease) both; animation-delay: calc(min(var(--i), 14) * 40ms); }
     .name { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
@@ -167,12 +172,17 @@ export class EPerTechContributionComponent {
   protected readonly selectedDomain = signal('Network Security');
   protected readonly selectedTech = signal('');
   protected readonly technologies = signal<TechContributionItem[]>([]);
+  /** Rows per page: keeps the widget at its builder height with no inner scroll; every row stays reachable. */
+  protected readonly PAGE = 5;
+  protected readonly page = signal(0);
+  protected readonly pageRows = computed(() => pageSlice(this.technologies(), this.page(), this.PAGE));
 
   constructor() { this.fetchData(this.selectedDomain(), this.selectedTech()); }
 
   protected onScopeChanged(scope: EScope): void {
     this.selectedDomain.set(scope.domain || 'Network Security');
     this.selectedTech.set(scope.tech);
+    this.page.set(0);
     this.fetchData(this.selectedDomain(), this.selectedTech());
   }
 
