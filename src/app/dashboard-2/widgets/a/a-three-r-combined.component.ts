@@ -79,7 +79,7 @@ const CX = 210, CY = 210, R = 126;
         <div class="bottom-line" [class.solo]="part === 'bottom'">
           @if (part === 'bottom') {
             <!-- Same score visual as the Overall score widget (client request). -->
-            <cq-score-hero class="bl-score" part="score" [compact]="true" />
+            <cq-score-hero class="bl-score" part="score" [compact]="true" [shield]="false" />
           } @else {
           <div class="shield-col">
             <div class="shield">
