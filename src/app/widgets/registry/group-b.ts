@@ -31,7 +31,7 @@ export const GROUP_B: WidgetDef[] = [
   {
     id: 'cyq-priority-1-sort', code: 'CyQ-Priority-1-sort', name: 'Overall, By engine, By work', family: 'Priority — Where to Focus',
     summary: 'Switch the priority view between the overall map, engines and work types', icon: 'layers',
-    size: { w: 6, h: 3 }, minSize: { w: 3, h: 3 },
+    size: { w: 12, h: 3 }, minSize: { w: 3, h: 3 },
     component: PriorityFocusComponent, inputs: { part: 'sort' }, source: 'old',
   },
   {

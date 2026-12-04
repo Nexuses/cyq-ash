@@ -116,7 +116,7 @@ import { CATEGORIES, WidgetCategory } from '../widgets/widget.model';
     .fam-head { margin-bottom: 12px; }
     .fam-head h2 { margin: 4px 0 2px; font: var(--cq-text-h1); color: var(--cq-text); }
     .fam-sub { margin: 0; color: var(--cq-text-2); }
-    .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--cq-gap); align-items: start; }
+    .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--cq-gap); align-items: stretch; }
     .grid > cq-widget-card { grid-column: span var(--span, 12); }
     @media (max-width: 1099px) { .grid > cq-widget-card { grid-column: span max(6, var(--span, 12)); } }
     @media (max-width: 760px) { .grid > cq-widget-card { grid-column: 1 / -1; } }

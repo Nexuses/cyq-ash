@@ -35,7 +35,7 @@ import { WidgetDef } from './widget.model';
     </article>
   `,
   styles: [`
-    :host { display: block; min-width: 0; container: wcard / inline-size; }
+    :host { display: flex; flex-direction: column; min-width: 0; container: wcard / inline-size; }
     :host(.is-fill) { height: 100%; }
     .panel {
       position: relative; display: flex; flex-direction: column; min-width: 0;
@@ -49,6 +49,8 @@ import { WidgetDef } from './widget.model';
     }
     .panel::before { top: -1px; left: -1px; border-width: 1px 0 0 1px; }
     .panel::after { bottom: -1px; right: -1px; border-width: 0 1px 1px 0; }
+    /* Grow to the row height so cards side by side end on the same line. */
+    .panel { flex: 1 1 auto; }
     .panel.fill { height: 100%; }
     .head {
       display: flex; align-items: center; gap: 10px; padding: 12px 14px 10px;
