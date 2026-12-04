@@ -21,11 +21,9 @@ import { DashboardUiService } from '../../core/dashboard-ui.service';
       <div class="ss-gauge">
         <div class="ss-art" aria-hidden="true">
           <div class="ss-orb"><span></span><span></span><span></span></div>
-          @if (shield) {
-            <div class="ss-shield-wrap">
-              <img class="ss-shield" src="assets/art/cyq-hero.jpg" alt="" width="900" height="900" fetchpriority="high" loading="eager" />
-            </div>
-          }
+          <div class="ss-shield-wrap">
+            <img class="ss-shield" src="assets/art/cyq-hero.jpg" alt="" width="900" height="900" fetchpriority="high" loading="eager" />
+          </div>
         </div>
         <svg class="ss-ring" viewBox="0 0 200 200" aria-hidden="true">
           <defs>
@@ -223,8 +221,6 @@ export class ScoreHeroComponent {
   @Input() part: 'all' | 'score' = 'all';
   /** Smaller score visual (part 'score' only). */
   @Input() compact = false;
-  /** Show the shield inside the ring. Off where the overall score widget already shows it (Bottom line). */
-  @Input() shield = true;
   protected readonly data = inject(DashboardDataService);
   private readonly ui = inject(DashboardUiService);
   protected readonly arcLen = 2 * Math.PI * 80 * 0.75;

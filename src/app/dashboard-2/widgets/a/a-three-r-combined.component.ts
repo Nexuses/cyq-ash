@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Input, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ThreeRLinks } from '../../../widgets/links/three-r.links';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
-import { ScoreHeroComponent } from '../../../dashboard/widgets/score-hero.component';
 import { CountUpDirective } from '../../../ui/interaction.directives';
 import { endpoint } from '../../dash2.model';
 import { ExcelWidgetData, ScoreBand, ThreeRSummaryCard, ThreeRTechnologyRow } from '../../../../services/excel-widget-data.service';
@@ -61,7 +60,7 @@ const CX = 210, CY = 210, R = 126;
   selector: 'cq-a-three-r-combined',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CyqIconComponent, CountUpDirective, ABatteryComponent, AScopeSelectComponent, AVoicePanelComponent, ScoreHeroComponent],
+  imports: [CyqIconComponent, CountUpDirective, ABatteryComponent, AScopeSelectComponent, AVoicePanelComponent],
   template: `
     <div class="w">
       @if (part === 'all') {
@@ -77,10 +76,8 @@ const CX = 210, CY = 210, R = 126;
       <section class="headline" [class.solo-rrr]="part === 'rrr'">
         @if (part !== 'rrr') {
         <div class="bottom-line" [class.solo]="part === 'bottom'">
-          @if (part === 'bottom') {
-            <!-- Same score visual as the Overall score widget (client request). -->
-            <cq-score-hero class="bl-score" part="score" [compact]="true" [shield]="false" />
-          } @else {
+          <!-- Bottom line is text only: the score meter lives in the Overall score widget (client request). -->
+          @if (part !== 'bottom') {
           <div class="shield-col">
             <div class="shield">
               <svg viewBox="0 0 100 120" aria-hidden="true">
@@ -319,8 +316,6 @@ const CX = 210, CY = 210, R = 126;
     @container w2 (max-width: 459px) { .headline.solo-rrr { grid-template-columns: 1fr; } }
     @container w2 (max-width: 619px) { .solo-rrr .rcard { padding: var(--cq-s3); } .solo-rrr .rlegend { padding: 6px; } }
     .bottom-line.solo { padding: 0; background: transparent; border: 0; }
-    .bl-score { flex: none; width: 236px; }
-    @container w2 (max-width: 459px) { .bl-score { width: 100%; } }
     .detail.solo { padding: 0; background: transparent; border: 0; }
     .dh-solo { display: flex; align-items: baseline; gap: 6px 12px; flex-wrap: wrap; }
     .dh-solo p { margin: 0; }
