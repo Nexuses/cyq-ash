@@ -9,10 +9,12 @@ import { BuilderPageComponent } from './app/pages/builder-page.component';
 import { WidgetPreviewPageComponent } from './app/pages/widget-preview-page.component';
 import { LoginPageComponent } from './app/pages/login-page.component';
 import { WelcomePageComponent } from './app/pages/welcome-page.component';
+import { FigmaExportPageComponent } from './app/pages/figma-export-page.component';
 
 const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
   { path: 'login', component: LoginPageComponent, title: 'Sign in · CyQ' },
+  { path: 'figma', component: FigmaExportPageComponent, title: 'Widgets for design · CyQ' },
   {
     path: '',
     component: ShellComponent,
