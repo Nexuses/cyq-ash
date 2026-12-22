@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, Input, computed, inject
 import { ThreeRLinks } from '../../../widgets/links/three-r.links';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
 import { CountUpDirective } from '../../../ui/interaction.directives';
-import { InsightComponent, TechGlyphComponent, VizBarRowComponent, VizMeterComponent, VizRingComponent, VizSegment } from '../../../ui/viz/viz';
+import { InsightComponent, TechGlyphComponent, VizBarRowComponent, VizLineBarComponent, VizMeterComponent, VizRingComponent, VizSegment } from '../../../ui/viz/viz';
 import { endpoint } from '../../../dashboard-2/dash2.model';
 import { ExcelWidgetData, ScoreBand, ThreeRSummaryCard, ThreeRTechnologyRow } from '../../../../services/excel-widget-data.service';
 import { G1ScopeComponent, G1Scope, G1Tip, G1_TIP_CSS, STATE_TONE, g1Tip, techMatches } from './g1-shared';
@@ -40,7 +40,7 @@ const SIZE = 172, STROKE = 12;
   selector: 'cq-g1-cyq-three-r',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CyqIconComponent, CountUpDirective, VizRingComponent, VizMeterComponent, VizBarRowComponent, TechGlyphComponent, InsightComponent, G1ScopeComponent],
+  imports: [CyqIconComponent, CountUpDirective, VizRingComponent, VizMeterComponent, VizLineBarComponent, VizBarRowComponent, TechGlyphComponent, InsightComponent, G1ScopeComponent],
   template: `
     <div class="w" (pointerleave)="tip.set(null)">
       @if (part === 'all') {
@@ -133,7 +133,7 @@ const SIZE = 172, STROKE = 12;
               }
             </div>
             <span class="cq-label sub">{{ activeLabel() }} risk battery</span>
-            <cq-viz-meter variant="lines" [segments]="battery()" unit="%" [height]="40" [lineGap]="7" />
+            <cq-viz-meter variant="lines" [segments]="battery()" unit="%" [height]="40" [legend]="false" />
             <span class="cq-label sub">Effective score by R</span>
             <div class="prof">
               @for (card of cards; track card.key) {
@@ -141,7 +141,7 @@ const SIZE = 172, STROKE = 12;
                      (pointermove)="showTip($event, row.technology + ' · ' + card.label, 'Effective ' + band(row, card.key).effective + '% · coverage ' + band(row, card.key).coverage + '%')"
                      (pointerleave)="tip.set(null)">
                   <span class="pr-n">{{ card.label }}</span>
-                  <span class="pr-t"><span class="pr-cov" [style.width.%]="band(row, card.key).coverage"></span><span class="pr-f" [style.width.%]="band(row, card.key).effective"></span></span>
+                  <cq-viz-line-bar class="pr-bar" [pct]="band(row, card.key).effective" [tone]="dimColor(card.key)" [height]="10" />
                   <b>{{ band(row, card.key).effective }}%</b>
                 </div>
               }
@@ -160,8 +160,8 @@ const SIZE = 172, STROKE = 12;
     </div>
   `,
   styles: [G1_TIP_CSS, `
-    :host { display: block; position: relative; min-width: 0; }
-    .w { display: flex; flex-direction: column; gap: var(--cq-s4); min-width: 0; }
+    :host { display: block; position: relative; min-width: 0; height: 100%; box-sizing: border-box; }
+    .w { display: flex; flex-direction: column; gap: var(--cq-s4); min-width: 0; height: 100%; box-sizing: border-box; }
     .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .sp { flex: 1; }
 
@@ -232,15 +232,24 @@ const SIZE = 172, STROKE = 12;
     .d-titles strong { font: 600 16px/1.25 var(--cq-font-sans); color: var(--cq-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sub { margin-top: 4px; }
     .prof { display: flex; flex-direction: column; gap: 6px; }
-    .pr { --c: var(--cq-accent); display: grid; grid-template-columns: 82px minmax(0, 1fr) 40px; align-items: center; gap: 8px; opacity: .7; transition: opacity var(--cq-d-fast) var(--cq-ease); }
+    .pr { --c: var(--cq-accent); display: grid; grid-template-columns: minmax(72px, 88px) minmax(0, 1fr) 46px; align-items: center; gap: 8px; opacity: .7; transition: opacity var(--cq-d-fast) var(--cq-ease); }
     .pr.on, .pr:hover { opacity: 1; }
     .pr-n { font: var(--cq-text-small); color: var(--cq-text-2); }
-    .pr-t { position: relative; height: 8px; border-radius: var(--cq-r-chip); background: var(--cq-surface-3); overflow: hidden; }
-    .pr-cov { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--c) 25%, transparent); border-radius: var(--cq-r-chip); }
-    .pr-f { position: absolute; inset: 0 auto 0 0; background: var(--c); border-radius: var(--cq-r-chip); transform-origin: left; animation: g1grow 800ms var(--cq-ease) both; }
+    .pr-bar { grid-column: 2; min-width: 0; }
     .pr b { font: 600 12px/1 var(--cq-font-mono); color: var(--cq-text); text-align: right; font-variant-numeric: tabular-nums; }
-    .contrib.solo { grid-template-columns: 1fr; }
-    .contrib.solo .drill { padding: 0; background: transparent; }
+    .contrib.solo { grid-template-columns: 1fr; padding-bottom: var(--cq-s4); box-sizing: border-box; }
+    .contrib.solo .drill {
+      padding: var(--cq-s4);
+      padding-bottom: var(--cq-s5);
+      background: var(--cq-surface-2);
+      border-radius: var(--cq-r-inner);
+      border: 1px solid var(--cq-border);
+      gap: 12px;
+      min-height: 0;
+    }
+    .contrib.solo .prof { padding-bottom: 2px; }
+    .contrib.solo .pr { grid-template-columns: minmax(72px, 88px) minmax(0, 1fr) 46px; row-gap: 4px; }
+    .contrib.solo .pr b { font-size: 13px; padding-right: 2px; }
     @media (prefers-reduced-motion: reduce) { .waffle i, .gs-fill, .pr-f { animation: none; } }
   `],
 })
@@ -356,9 +365,9 @@ export class G1CyqThreeRComponent {
     if (!row) return [];
     const m = this.techMetrics(row);
     return [
-      { key: 'removed', label: STATE_LABEL.removed, value: m.riskRemoved, tone: STATE_TONE.removed },
-      { key: 'partial', label: STATE_LABEL.partial, value: m.partialMitigated, tone: STATE_TONE.partial, hatch: true },
-      { key: 'unmitigated', label: STATE_LABEL.unmitigated, value: m.unmitigated, tone: STATE_TONE.unmitigated },
+      { key: 'rem', label: STATE_LABEL.removed, value: m.riskRemoved, tone: STATE_TONE.removed, tickKind: 'block' },
+      { key: 'partial', label: STATE_LABEL.partial, value: m.partialMitigated, tone: STATE_TONE.partial, tickKind: 'lines' },
+      { key: 'unmitigated', label: STATE_LABEL.unmitigated, value: m.unmitigated, tone: STATE_TONE.unmitigated, tickKind: 'grey' },
     ];
   });
 

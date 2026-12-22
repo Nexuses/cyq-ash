@@ -36,6 +36,10 @@
   --cq-sidebar-w: 236px;
   --cq-topbar-h: 64px;
   --cq-gap: 16px;
+
+  /* Thin-line bar rhythm (cq-viz-line-bar) */
+  --cq-line-w: 2px;
+  --cq-line-gap: 8px;
 }
 
 /* ---------- Tokens: dark (default) ----------
@@ -269,6 +273,15 @@ body.cq-body * { scrollbar-color: var(--cq-border-strong) transparent; }
 }
 .cq-seg button:hover { color: var(--cq-text); }
 .cq-seg button.is-active { background: var(--cq-surface-solid); color: var(--cq-text); box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.cq-seg.cq-seg-divided { gap: 0; padding: 2px; }
+.cq-seg.cq-seg-divided button { border-radius: calc(var(--cq-r-pill) - 2px); position: relative; }
+.cq-seg.cq-seg-divided button + button::before {
+  content: ''; position: absolute; left: 0; top: 18%; bottom: 18%; width: 1px; background: var(--cq-border-strong); opacity: .85;
+}
+.cq-seg.cq-seg-divided button.is-active {
+  background: color-mix(in srgb, var(--cq-accent) 14%, var(--cq-surface-solid));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cq-accent) 42%, transparent), 0 1px 2px rgba(0,0,0,.12);
+}
 
 .cq-metric { font: var(--cq-text-metric); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--cq-text); }
 .cq-metric-sm { font: var(--cq-text-metric-sm); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
@@ -300,9 +313,9 @@ body.cq-body * { scrollbar-color: var(--cq-border-strong) transparent; }
 }
 .cq-tooltip strong { font: var(--cq-text-small); font-weight: 700; display: block; margin-bottom: 2px; }
 
-/* Hatched fill used for "remaining / not yet" segments (ref: Sapphire students bar) */
+/* Empty / remainder segments on bar charts — straight grey ticks (not slanted hatch) */
 .cq-hatch {
-  background-image: repeating-linear-gradient(-55deg, var(--cq-border-strong) 0 2px, transparent 2px 7px);
+  background-image: repeating-linear-gradient(90deg, color-mix(in srgb, var(--cq-text-3) 42%, transparent) 0 1px, transparent 1px 6px);
 }
 
 /* Entrance animation (staggered by --i) */

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, ViewEncapsulation, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, OnDestroy, Output, ViewEncapsulation, AfterViewInit, computed, inject, input, signal } from '@angular/core';
+import { buildLineTicks, buildSinglePctTicks, buildZones, CQ_LINE_GAP, CQ_LINE_W, LineTick, LineTickSegment, ticksForWidth, usesZoneBar } from './line-ticks';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { CyqIconComponent } from '../cyq-icon.component';
 import { getTechIcon } from '../../../tech-icons';
@@ -9,7 +10,7 @@ import { getTechIcon } from '../../../tech-icons';
  * Tooltips are positioned absolutely inside the primitive (no fixed positioning).
  */
 
-export interface VizSegment { key?: string; label: string; value: number; tone: string; hatch?: boolean }
+export interface VizSegment { key?: string; label: string; value: number; tone: string; hatch?: boolean; tickKind?: import('./line-ticks').LineTickKind }
 
 const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -94,7 +95,7 @@ export class VizRingComponent {
   @Input() max = 100;
   @Input() target: number | null = null;
   @Input() size = 120;
-  @Input() stroke = 10;
+  @Input() stroke = 7;
   @Input() tone = 'var(--cq-accent)';
   @Input() label = '';
   /** 0.75 = 270° gauge, 1 = full ring */
@@ -106,20 +107,127 @@ export class VizRingComponent {
 }
 
 /* ------------------------------------------------------------------ */
+/* Line bar: 2px ticks, 8px gap, single row — solid / slant / grey       */
+/* ------------------------------------------------------------------ */
+export const LINE_BAR_STYLES = `
+  :host { display: block; width: 100%; min-width: 0; }
+  .cq-line-bar {
+    display: flex; flex-wrap: nowrap; align-items: stretch; width: 100%; min-width: 0;
+    overflow: hidden; gap: var(--cq-line-gap, 8px); box-sizing: border-box;
+  }
+  .cq-line-tick {
+    flex: 0 0 var(--cq-line-w, 2px); width: var(--cq-line-w, 2px); min-width: var(--cq-line-w, 2px);
+    height: 100%; border-radius: 1px; animation: cq-line-in 420ms var(--cq-ease) both;
+    animation-delay: calc(min(var(--d), 72) * 3ms);
+  }
+    .cq-line-tick.solid { background: var(--tone, var(--cq-accent)); opacity: 1; }
+  .cq-line-tick.slant {
+    background: repeating-linear-gradient(-52deg, var(--tone, var(--cq-accent)) 0 1.5px, transparent 1.5px 4px);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone, var(--cq-accent)) 48%, transparent);
+  }
+  .cq-line-tick.lines {
+    background: repeating-linear-gradient(90deg, var(--tone, var(--cq-accent)) 0 var(--cq-line-w, 2px), transparent var(--cq-line-w, 2px) calc(var(--cq-line-w, 2px) + var(--cq-line-gap, 8px)));
+  }
+  .cq-line-tick.grey {
+    background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--cq-text-3) 44%, transparent) 0 var(--cq-line-w, 2px), transparent var(--cq-line-w, 2px) calc(var(--cq-line-w, 2px) + var(--cq-line-gap, 8px)));
+    opacity: .88;
+  }
+  .cq-line-tick.slant { background: repeating-linear-gradient(90deg, var(--tone, var(--cq-accent)) 0 var(--cq-line-w, 2px), transparent var(--cq-line-w, 2px) calc(var(--cq-line-w, 2px) + var(--cq-line-gap, 8px))); }
+  @keyframes cq-line-in { from { transform: scaleY(0); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .cq-line-tick { animation: none; } }
+  .cq-zone-bar {
+    display: flex; flex-wrap: nowrap; align-items: stretch; width: 100%; min-width: 0; overflow: hidden;
+    border-radius: var(--cq-r-chip); box-sizing: border-box;
+  }
+  .cq-zone-bar .zone { min-width: 0; height: 100%; animation: cq-zone-in var(--cq-d-draw) var(--cq-ease) both; transform-origin: left center; }
+  .cq-zone-bar .zone.block { background: var(--tone, var(--cq-accent)); }
+  .cq-zone-bar .zone.lines {
+    background: repeating-linear-gradient(90deg, var(--tone, var(--cq-accent)) 0 var(--cq-line-w, 2px), transparent var(--cq-line-w, 2px) calc(var(--cq-line-w, 2px) + var(--cq-line-gap, 8px)));
+  }
+  .cq-zone-bar .zone.grey {
+    background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--cq-text-3) 44%, transparent) 0 var(--cq-line-w, 2px), transparent var(--cq-line-w, 2px) calc(var(--cq-line-w, 2px) + var(--cq-line-gap, 8px)));
+  }
+  @keyframes cq-zone-in { from { transform: scaleX(0); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .cq-zone-bar .zone { animation: none; } }
+`;
+
+@Component({
+  selector: 'cq-viz-line-bar',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (zoneMode()) {
+      <div class="cq-zone-bar" [style.height.px]="height" [style.--cq-line-gap.px]="lineGap" [style.--cq-line-w.px]="lineWidth"
+           role="img" [attr.aria-label]="ariaLabel || null">
+        @for (z of zones(); track $index; let i = $index) {
+          <span class="zone" [class]="z.kind" [style.flex]="z.weight + ' 1 0'" [style.--tone]="z.tone" [style.--d]="i"></span>
+        }
+      </div>
+    } @else {
+      <div class="cq-line-bar" [style.height.px]="height" [style.--cq-line-gap.px]="lineGap" [style.--cq-line-w.px]="lineWidth"
+           role="img" [attr.aria-label]="ariaLabel || null">
+        @for (t of ticks(); track $index; let i = $index) {
+          <span class="cq-line-tick" [class]="t.kind" [style.--tone]="t.tone ?? null" [style.--d]="i"></span>
+        }
+      </div>
+    }
+  `,
+  styles: [LINE_BAR_STYLES],
+})
+export class VizLineBarComponent implements AfterViewInit, OnDestroy {
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private ro?: ResizeObserver;
+  private readonly tickCount = signal(20);
+
+  @Input() segments: VizSegment[] = [];
+  /** Single-tone bar: filled % solid, rest grey (omit when using segments). */
+  @Input() pct: number | null = null;
+  @Input() tone = 'var(--cq-accent)';
+  @Input() height = 12;
+  @Input() lineWidth = CQ_LINE_W;
+  @Input() lineGap = CQ_LINE_GAP;
+  @Input() ariaLabel = '';
+
+  private readonly segsNorm = computed((): LineTickSegment[] =>
+    this.segments.map(s => ({
+      value: s.value, tone: s.tone, key: s.key, label: s.label, hatch: s.hatch, tickKind: s.tickKind,
+    })));
+
+  readonly zoneMode = computed(() => this.pct === null && this.segments.length > 0 && usesZoneBar(this.segsNorm()));
+
+  readonly zones = computed(() => buildZones(this.segsNorm()));
+
+  readonly ticks = computed((): LineTick[] => {
+    const n = this.tickCount();
+    if (this.pct !== null && !this.segments.length) return buildSinglePctTicks(this.pct, this.tone, n);
+    return buildLineTicks(this.segsNorm(), n);
+  });
+
+  ngAfterViewInit(): void {
+    const measure = (): void => {
+      const w = this.host.nativeElement.getBoundingClientRect().width;
+      this.tickCount.set(ticksForWidth(w, this.lineWidth, this.lineGap));
+    };
+    measure();
+    if (typeof ResizeObserver !== 'undefined') {
+      this.ro = new ResizeObserver(() => measure());
+      this.ro.observe(this.host.nativeElement);
+    }
+  }
+  ngOnDestroy(): void { this.ro?.disconnect(); }
+}
+
+/* ------------------------------------------------------------------ */
 /* Meter: segmented horizontal bar with hover readout                  */
 /* ------------------------------------------------------------------ */
 @Component({
   selector: 'cq-viz-meter',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [VizLineBarComponent],
   template: `
     @if (variant === 'lines') {
-      <div class="line-bar" [style.height.px]="height" [style.--gap.px]="lineGap" (pointerleave)="tip.set(null)">
-        @for (t of lineTicks; track $index; let i = $index) {
-          <span class="line" [class.empty]="t.empty" [class.hollow]="t.hollow" [style.--tone]="t.tone" [style.--d]="i"
-            [attr.aria-hidden]="t.empty"></span>
-        }
-      </div>
+      <cq-viz-line-bar [segments]="segments" [height]="height" [lineGap]="lineGap" />
     } @else {
     <div class="bar" [style.height.px]="height" (pointerleave)="tip.set(null)">
       @for (s of segments; track s.label; let i = $index) {
@@ -141,11 +249,6 @@ export class VizRingComponent {
   `,
   styles: [`
     :host { display: block; }
-    .line-bar { display: flex; flex-wrap: wrap; align-content: stretch; align-items: stretch; gap: var(--gap, 7px); width: 100%; }
-    .line { flex: 0 0 2px; width: 2px; border-radius: 1px; background: var(--tone); animation: line-in 450ms var(--cq-ease) both; animation-delay: calc(min(var(--d), 80) * 4ms); }
-    .line.hollow { background: transparent; border: 1px solid var(--tone); }
-    .line.empty { background: transparent; border: 1px solid var(--cq-border); opacity: .35; }
-    @keyframes line-in { from { transform: scaleY(0); opacity: 0; } }
     .bar { position: relative; display: flex; gap: 0; }
     .seg { flex: 1 1 0; min-width: 4px; border: 0; padding: 0; border-radius: 0; background: var(--tone); cursor: pointer;
            transform-origin: left; animation: grow var(--cq-d-draw) var(--cq-ease) both; animation-delay: calc(var(--d) * 90ms);
@@ -168,27 +271,16 @@ export class VizRingComponent {
 })
 export class VizMeterComponent {
   @Input() segments: VizSegment[] = [];
-  /** `bar` = proportional segments; `lines` = 100 thin ticks coloured by share. */
-  @Input() variant: 'bar' | 'lines' = 'bar';
-  @Input() height = 10;
-  @Input() lineGap = 7;
+  /** `bar` = proportional segments; `lines` = thin ticks (solid / slant / grey), one row. */
+  @Input() variant: 'bar' | 'lines' = 'lines';
+  @Input() height = 12;
+  @Input() lineGap = CQ_LINE_GAP;
   @Input() legend = true;
   @Input() unit = '';
   @Input() active: string | null = null;
   @Output() pick = new EventEmitter<string>();
   readonly tip = signal<{ x: number; title: string; text: string } | null>(null);
   get total(): number { return this.segments.reduce((a, s) => a + (s.value || 0), 0) || 1; }
-  get lineTicks(): Array<{ tone: string; empty?: boolean; hollow?: boolean }> {
-    const out: Array<{ tone: string; empty?: boolean; hollow?: boolean }> = [];
-    for (const s of this.segments) {
-      const n = Math.max(0, Math.round((s.value / this.total) * 100));
-      const id = (s.key ?? s.label).toLowerCase();
-      const hollow = id.includes('unmit');
-      for (let i = 0; i < n; i++) out.push({ tone: s.tone, hollow });
-    }
-    while (out.length < 100) out.push({ tone: 'var(--cq-border)', empty: true });
-    return out.slice(0, 100);
-  }
   pct(v: number): number { return Math.round((v / this.total) * 100); }
   fmt(v: number): string { return (Math.round(v * 10) / 10).toLocaleString('en-US'); }
   hover(e: PointerEvent, s: VizSegment): void {
@@ -352,20 +444,61 @@ export class VizTankComponent {
 }
 
 /* ------------------------------------------------------------------ */
+/* Line-fill meter: solid % + grey hatch remainder, label on solid side  */
+/* ------------------------------------------------------------------ */
+@Component({
+  selector: 'cq-viz-line-fill',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="wrap" [style.height.px]="height" role="img" [attr.aria-label]="ariaLabel">
+      <span class="solid" [style.width.%]="clamp(pct)" [style.--tone]="tone">
+        @if (clamp(pct) >= minLabelPct) { <span class="lbl">{{ label }}</span> }
+      </span>
+      <span class="rest" aria-hidden="true"></span>
+    </div>
+    @if (clamp(pct) < minLabelPct) { <span class="out-lbl">{{ label }}</span> }
+  `,
+  styles: [`
+    :host { display: block; position: relative; width: 100%; }
+    .wrap { display: flex; width: 100%; border-radius: var(--cq-r-chip); overflow: hidden; background: var(--cq-surface-3); box-shadow: inset 0 0 0 1px var(--cq-border); }
+    .solid { display: flex; align-items: center; justify-content: flex-end; min-width: 0; background: var(--tone); padding: 0 8px; animation: lf-in var(--cq-d-draw) var(--cq-ease) both; transform-origin: left center; }
+    .rest { flex: 1 1 auto; min-width: 0;
+      background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--cq-text-3) 42%, transparent) 0 1px, transparent 1px 6px);
+      opacity: .5; }
+    .lbl { font: 700 11px/1 var(--cq-font-mono); color: var(--cq-text-inverse); text-shadow: 0 1px 2px color-mix(in srgb, var(--cq-bg) 55%, transparent); white-space: nowrap; }
+    .out-lbl { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font: 700 11px/1 var(--cq-font-mono); color: var(--cq-text-2); pointer-events: none; }
+    @keyframes lf-in { from { transform: scaleX(0); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .solid { animation: none; } }
+  `],
+})
+export class VizLineFillComponent {
+  @Input() pct = 0;
+  @Input() label = '';
+  @Input() tone = 'var(--cq-accent)';
+  @Input() height = 22;
+  @Input() minLabelPct = 14;
+  get ariaLabel(): string { return this.label || `${this.clamp(this.pct)}%`; }
+  clamp(v: number): number { return Math.max(0, Math.min(100, Math.round(v))); }
+}
+
+/* ------------------------------------------------------------------ */
 /* Bar row: glyph · label · meter · value (replaces bullet lists)      */
 /* ------------------------------------------------------------------ */
 @Component({
   selector: 'cq-viz-bar-row',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CyqIconComponent, TechGlyphComponent],
+  imports: [CyqIconComponent, TechGlyphComponent, VizLineBarComponent],
   template: `
     <button type="button" class="row cq-anim-host" [class.is-active]="active" [class.static]="!interactive" (click)="interactive && pick.emit()">
       <span class="mark" [style.color]="tone">
         @if (tech) { <cq-tech-glyph [tech]="tech" [size]="18" /> } @else if (icon) { <cq-icon [name]="icon" [size]="16" /> }
       </span>
       <span class="text"><strong>{{ label }}</strong>@if (sub) { <small>{{ sub }}</small> }</span>
-      <span class="track"><span class="fill" [style.width.%]="pct" [style.background]="tone"></span></span>
+      <span class="track">
+        <cq-viz-line-bar [pct]="pct" [tone]="tone" [height]="10" />
+      </span>
       <span class="val">{{ value }}</span>
     </button>
   `,
@@ -382,9 +515,7 @@ export class VizTankComponent {
     .text { display: flex; flex-direction: column; min-width: 0; }
     .text strong { font: 600 13px/1.25 var(--cq-font-sans); color: var(--cq-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .text small { font: var(--cq-text-data); color: var(--cq-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .track { height: 8px; border-radius: var(--cq-r-pill); background: var(--cq-surface-3); overflow: hidden; }
-    .fill { display: block; height: 100%; border-radius: var(--cq-r-pill); transform-origin: left; animation: grow 900ms var(--cq-ease) both; }
-    @keyframes grow { from { transform: scaleX(0); } }
+    .track { display: block; min-width: 0; border-radius: var(--cq-r-chip); overflow: hidden; box-shadow: inset 0 0 0 1px var(--cq-border); background: var(--cq-surface-3); }
     .val { font: 600 13px/1 var(--cq-font-mono); color: var(--cq-text); text-align: right; min-width: 36px; }
   `],
 })
@@ -444,6 +575,6 @@ export class InsightComponent {
   @Output() act = new EventEmitter<void>();
 }
 
-export const CQ_VIZ = [TechGlyphComponent, VizRingComponent, VizMeterComponent, VizDotsComponent, VizSparkComponent, VizTankComponent, VizBarRowComponent, InsightComponent] as const;
+export const CQ_VIZ = [TechGlyphComponent, VizRingComponent, VizLineBarComponent, VizMeterComponent, VizDotsComponent, VizSparkComponent, VizTankComponent, VizLineFillComponent, VizBarRowComponent, InsightComponent] as const;
 
 export { reduced as prefersReducedMotion };

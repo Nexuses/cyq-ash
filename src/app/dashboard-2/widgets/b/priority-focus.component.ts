@@ -239,7 +239,7 @@ const ZONES: Record<Zone, { name: string; icon: string; color: string; hint: str
     }
   `,
   styles: [B_TIP_CSS, `
-    :host { display: block; min-width: 0; }
+    :host { display: block; min-width: 0; padding-bottom: var(--cq-s5); box-sizing: border-box; }
     .pf { display: flex; flex-direction: column; gap: var(--cq-s4); min-width: 0; }
     .num, .kpi-n, .bv, .tot, .cell { font-variant-numeric: tabular-nums; }
 

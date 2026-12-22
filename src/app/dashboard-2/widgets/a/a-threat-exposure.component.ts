@@ -5,6 +5,7 @@ import { endpoint } from '../../dash2.model';
 import { EXCEL_EXEC_VOICES_BY_CATEGORY, ExcelControlVoice } from '../../../../services/excel-exec-voice-database';
 import { getTechIconDataUri } from '../../../../tech-icons';
 import { pieCalloutGeom } from '../../../ui/viz/pie-callouts';
+import { VizLineFillComponent } from '../../../ui/viz/viz';
 import { ABatteryComponent, AScopeSelectComponent, AVoicePanelComponent, ScopeChange, TECH_PALETTE, pieSlicePath, polar, tween } from './a-shared';
 
 type LensMode = 'prevent' | 'all' | 'detect';
@@ -24,7 +25,7 @@ interface Tip { x: number; y: number; title: string; text: string }
 
 /* ---- legacy constants (threat-exposure.component.ts), kept verbatim ---- */
 const SUN_CX = 180, SUN_CY = 180, R_IN = 55, R_MID = 97, R_OUT = 135, SEL_SHARE = 0.6;
-const PIE_CX = 210, PIE_CY = 210, PIE_R = 126;
+const PIE_CX = 210, PIE_CY = 210, PIE_R = 126, PIE_RI = 104;
 /** Attack-path intercept layers drawn as extruded boxes (dashboard "Adversary" widget). DX/DY = extrusion depth. */
 const BOX_DX = 18, BOX_DY = 14, BOX_Y0 = 24, BOX_Y1 = 320;
 const BOXES = [
@@ -96,7 +97,7 @@ const TECH_POSTURE: Record<string, Metrics> = {
   selector: 'cq-a-threat-exposure',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CyqIconComponent, ABatteryComponent, AScopeSelectComponent, AVoicePanelComponent],
+  imports: [CyqIconComponent, VizLineFillComponent, ABatteryComponent, AScopeSelectComponent, AVoicePanelComponent],
   template: `
     <div class="w">
       @if (part === 'all') {
@@ -114,6 +115,11 @@ const TECH_POSTURE: Record<string, Metrics> = {
             <span class="cq-label">Exposure map</span>
             <span class="hint">Inner ring: kill chain · outer ring: ATT&amp;CK tactics</span>
           </header>
+          @let em = exposureMeters();
+          <div class="exp-meters" aria-hidden="false">
+            <div class="em-row"><span class="cq-label">Coverage</span><cq-viz-line-fill [pct]="em.coverage" [label]="em.coverage + '%'" [tone]="em.tone" /></div>
+            <div class="em-row"><span class="cq-label">Effective</span><cq-viz-line-fill [pct]="em.effective" [label]="em.effective + '%'" tone="var(--cq-accent-2)" /></div>
+          </div>
           <svg viewBox="28 28 304 304" class="sun" role="img" aria-label="Exposure sunburst chart">
             <circle cx="180" cy="180" r="145" class="halo" />
             <g class="sun-in">
@@ -190,7 +196,7 @@ const TECH_POSTURE: Record<string, Metrics> = {
                     </g>
                   }
                 </g>
-                <circle cx="210" cy="210" r="56" class="core-node pie-core" />
+                <circle cx="210" cy="210" r="48" class="core-node pie-core" />
                 <text x="210" [attr.y]="pieCoreLines().length > 1 ? 194 : 202" text-anchor="middle" class="pie-core-lbl">{{ selTech() ? 'TECH' : 'Threat' }}</text>
                 <text x="210" [attr.y]="pieCoreLines().length > 1 ? 213 : 224" text-anchor="middle" class="pie-core-val">
                   @for (line of pieCoreLines(); track $index; let i = $index) { <tspan x="210" [attr.dy]="i === 0 ? 0 : '1.18em'">{{ line }}</tspan> }
@@ -210,6 +216,10 @@ const TECH_POSTURE: Record<string, Metrics> = {
                 <div class="bat-card" [style.--c]="row.color">
                   <span class="cq-label">{{ selTech() ? 'Technology' : selTac() ? 'ATT&amp;CK tactic' : selKc() ? 'Kill-chain phase' : 'All threats' }}</span>
                   <h5>{{ row.technology }}</h5>
+                  <div class="cov-pair">
+                    <cq-viz-line-fill [pct]="row.value" [label]="row.value + '%'" [tone]="row.color" [height]="20" />
+                    <cq-viz-line-fill [pct]="row.effective ?? row.value" [label]="(row.effective ?? row.value) + '%'" tone="var(--cq-accent-2)" [height]="20" />
+                  </div>
                   <cq-a-battery [color]="row.color" [removed]="riskMetrics(row).riskRemoved" [partial]="riskMetrics(row).partialMitigated" [unmitigated]="riskMetrics(row).unmitigated" />
                   <button type="button" class="cq-btn voice cq-anim-host" (click)="voiceCategory.set(row.technology)" [title]="'Open CISO Voice for ' + row.technology + ' threats'">
                     <cq-icon name="book" [size]="14" />CISO voice for {{ row.technology }}<cq-icon name="arrow-up-right" [size]="14" />
@@ -234,6 +244,11 @@ const TECH_POSTURE: Record<string, Metrics> = {
             }
             <div class="flow-scroll">
               <svg [attr.viewBox]="part === 'path' ? '0 -18 980 378' : '0 0 980 360'" class="path" role="img" aria-label="Threat flow chart">
+                <defs>
+                  <pattern [attr.id]="zoneHatchId" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-52)">
+                    <line x1="0" y1="0" x2="0" y2="7" class="zb-hatch-line" />
+                  </pattern>
+                </defs>
                 <circle cx="74" cy="180" r="20" class="adv" />
                 <circle cx="66" cy="172" r="4" class="adv-eye" />
                 <circle cx="82" cy="172" r="4" class="adv-eye" />
@@ -270,6 +285,16 @@ const TECH_POSTURE: Record<string, Metrics> = {
                       <rect class="b3-bevel" [attr.x]="b.x0 + 7" [attr.y]="boxY0 + 7" [attr.width]="b.x1 - b.x0 - 14" [attr.height]="boxY1 - boxY0 - 14" />
                       <line class="b3-rim" [attr.x1]="b.x0" [attr.y1]="boxY0" [attr.x2]="b.x1" [attr.y2]="boxY0" />
                     </g>
+                    @let zb = zoneBarBox(b);
+                    <g class="zone-meter" aria-hidden="true">
+                      <rect [attr.x]="zb.x" [attr.y]="zb.yTop" [attr.width]="zb.w" height="7" rx="2" class="zb-bg" />
+                      <rect [attr.x]="zb.x" [attr.y]="zb.yTop" [attr.width]="zb.solid" height="7" rx="2" class="zb-solid" [style.fill]="zb.color" />
+                      @if (zb.rest > 0) { <rect [attr.x]="zb.x + zb.solid" [attr.y]="zb.yTop" [attr.width]="zb.rest" height="7" class="zb-hatch" [attr.fill]="'url(#' + zoneHatchId + ')'" /> }
+                      <text [attr.x]="zb.lblX" [attr.y]="zb.yTop + 6" text-anchor="middle" class="zb-lbl">{{ zb.pct }}%</text>
+                      <rect [attr.x]="zb.x" [attr.y]="zb.yBot" [attr.width]="zb.w" height="7" rx="2" class="zb-bg" />
+                      <rect [attr.x]="zb.x" [attr.y]="zb.yBot" [attr.width]="zb.solid" height="7" rx="2" class="zb-solid" [style.fill]="zb.color" />
+                      @if (zb.rest > 0) { <rect [attr.x]="zb.x + zb.solid" [attr.y]="zb.yBot" [attr.width]="zb.rest" height="7" class="zb-hatch" [attr.fill]="'url(#' + zoneHatchId + ')'" /> }
+                    </g>
                     <text [attr.x]="(b.x0 + b.x1 + boxDx) / 2" y="-2" class="zone-title" text-anchor="middle">{{ b.title }} <tspan [attr.class]="'zs ' + b.cls">{{ zoneCoverage(b.id) }}%</tspan></text>
                   }
                   @for (l of curves(); track l.id) {
@@ -280,6 +305,17 @@ const TECH_POSTURE: Record<string, Metrics> = {
                   <path class="curve" [attr.d]="l.path" [style.stroke]="l.color" pathLength="1" />
                 }
 
+                @for (z of flatZoneBars; track z.id) {
+                  <g class="zone-meter" aria-hidden="true">
+                    <rect [attr.x]="z.x" [attr.y]="z.yTop" [attr.width]="z.w" height="7" rx="2" class="zb-bg" />
+                    <rect [attr.x]="z.x" [attr.y]="z.yTop" [attr.width]="z.solid" height="7" rx="2" class="zb-solid" [style.fill]="z.color" />
+                    @if (z.rest > 0) { <rect [attr.x]="z.x + z.solid" [attr.y]="z.yTop" [attr.width]="z.rest" height="7" class="zb-hatch" [attr.fill]="'url(#' + zoneHatchId + ')'" /> }
+                    <text [attr.x]="z.lblX" [attr.y]="z.yTop + 6" text-anchor="middle" class="zb-lbl">{{ z.pct }}%</text>
+                    <rect [attr.x]="z.x" [attr.y]="z.yBot" [attr.width]="z.w" height="7" rx="2" class="zb-bg" />
+                    <rect [attr.x]="z.x" [attr.y]="z.yBot" [attr.width]="z.solid" height="7" rx="2" class="zb-solid" [style.fill]="z.color" />
+                    @if (z.rest > 0) { <rect [attr.x]="z.x + z.solid" [attr.y]="z.yBot" [attr.width]="z.rest" height="7" class="zb-hatch" [attr.fill]="'url(#' + zoneHatchId + ')'" /> }
+                  </g>
+                }
                 <polygon points="206,24 392,24 392,320 206,320" class="zone z1" />
                 <text x="299" y="12" class="zone-title" text-anchor="middle">INTERNET EDGE <tspan class="zs z1">{{ zoneCoverage('if') }}%</tspan></text>
                 <polygon points="442,24 628,24 628,320 442,320" class="zone z2" />
@@ -321,8 +357,11 @@ const TECH_POSTURE: Record<string, Metrics> = {
     </div>
   `,
   styles: [`
-    :host { display: block; position: relative; min-width: 0; }
+    :host { display: block; position: relative; min-width: 0; padding-bottom: var(--cq-s4); box-sizing: border-box; }
     .w { display: flex; flex-direction: column; gap: var(--cq-s4); min-width: 0; }
+    .exp-meters { display: flex; flex-direction: column; gap: var(--cq-s2); margin-bottom: var(--cq-s2); }
+    .em-row { display: grid; grid-template-columns: minmax(72px, 88px) minmax(0, 1fr); gap: var(--cq-s2); align-items: center; }
+    .cov-pair { display: flex; flex-direction: column; gap: 6px; }
     .toolbar { display: flex; align-items: center; gap: var(--cq-s3); flex-wrap: wrap; }
     .sp { flex: 1; }
 
@@ -391,7 +430,7 @@ const TECH_POSTURE: Record<string, Metrics> = {
     .voice { --bs-button-radius-soft: var(--cq-r-pill); align-self: flex-start; margin-top: 8px; min-height: 32px; height: auto; padding-block: 6px; text-align: left; color: var(--cq-accent); }
 
     /* attack path */
-    .flow-scroll { overflow-x: auto; margin: 0 calc(var(--cq-s2) * -1); padding: 0 var(--cq-s2) 4px; }
+    .flow-scroll { overflow-x: auto; margin: 0 calc(var(--cq-s2) * -1); padding: 0 var(--cq-s2) var(--cq-s3); }
     .path { display: block; width: 100%; min-width: 620px; height: auto; overflow: visible; }
     .path text { font-family: var(--cq-font-sans); }
     .adv { fill: var(--cq-critical); filter: drop-shadow(0 0 10px color-mix(in srgb, var(--cq-critical) 50%, transparent)); }
@@ -407,6 +446,11 @@ const TECH_POSTURE: Record<string, Metrics> = {
     .zone-title { fill: var(--cq-text-2); font-size: 13px; font-weight: 800; letter-spacing: .1em; }
     .zs { font-weight: 900; letter-spacing: 0; }
     .zs.z1 { fill: var(--cq-accent-2); } .zs.z2 { fill: var(--cq-accent); } .zs.z3 { fill: var(--cq-accent-3); }
+    .zb-hatch-line { stroke: var(--cq-text-3); stroke-width: 1; opacity: .38; }
+    .zb-bg { fill: var(--cq-surface-3); stroke: var(--cq-border); stroke-width: .6; }
+    .zb-solid { opacity: .92; }
+    .zb-lbl { fill: var(--cq-text-inverse); font: 700 8px var(--cq-font-mono); pointer-events: none; }
+    :host-context([data-theme="light"]) .zb-lbl { fill: var(--cq-text); }
     .step { cursor: pointer; outline: none; }
     .hit { fill: transparent; }
     .dot { opacity: .34; stroke: var(--cq-border-strong); stroke-width: 2; transition: opacity var(--cq-d-base) var(--cq-ease), r var(--cq-d-base) var(--cq-ease-spring); }
@@ -452,6 +496,7 @@ export class AThreatExposureComponent implements OnDestroy {
   protected readonly boxDx = BOX_DX;
   /** Per-instance gradient id (several widgets can share a page). */
   protected readonly shadeId = 'cqAdvShade' + Math.random().toString(36).slice(2, 8);
+  protected readonly zoneHatchId = 'cqZoneHatch' + Math.random().toString(36).slice(2, 8);
   protected readonly boxY0 = BOX_Y0;
   protected readonly boxY1 = BOX_Y1;
   private readonly payload = endpoint<any>('threat-exposure');
@@ -572,6 +617,13 @@ export class AThreatExposureComponent implements OnDestroy {
     const g = this.geoMean();
     return [{ technology: 'All', value: g.coverage, effective: g.effective, color: 'var(--cq-good)' }];
   });
+  protected readonly exposureMeters = computed(() => {
+    const row = this.legendRows()[0];
+    const coverage = row?.value ?? this.selectedCoverage();
+    const effective = row?.effective ?? Math.max(0, Math.min(100, Math.round(coverage * 0.76)));
+    const tone = row?.color ?? 'var(--cq-good)';
+    return { coverage, effective, tone };
+  });
 
   /* ---- interactions (legacy) ---- */
   protected onScope(_scope: ScopeChange): void {
@@ -621,6 +673,27 @@ export class AThreatExposureComponent implements OnDestroy {
   }
   protected scoreFor(item: ExposureZone | PathStep): number { return item.coverage[this.activeLens]; }
   protected zoneCoverage(id: 'if' | 'ls' | 'iz'): number { return this.zones.find(z => z.id === id)?.coverage.all ?? 0; }
+  protected get flatZoneBars() {
+    const specs: Array<{ id: 'if' | 'ls' | 'iz'; x: number; w: number; color: string }> = [
+      { id: 'if', x: 214, w: 170, color: 'var(--cq-accent-2)' },
+      { id: 'ls', x: 450, w: 170, color: 'var(--cq-accent)' },
+      { id: 'iz', x: 686, w: 170, color: 'var(--cq-accent-3)' },
+    ];
+    return specs.map(z => this.zoneBarGeom(z.id, z.x, z.w, z.color, 18, 328));
+  }
+  protected zoneBarBox(b: (typeof BOXES)[number]) {
+    const w = b.x1 - b.x0 - 20;
+    const x = b.x0 + 10;
+    const color = b.cls === 'z2' ? 'var(--cq-accent)' : b.cls === 'z3' ? 'var(--cq-accent-3)' : 'var(--cq-accent-2)';
+    return this.zoneBarGeom(b.id as 'if' | 'ls' | 'iz', x, w, color, BOX_Y0 - 12, BOX_Y1 - 8);
+  }
+  private zoneBarGeom(id: 'if' | 'ls' | 'iz', x: number, w: number, color: string, yTop: number, yBot: number) {
+    const pct = this.zoneCoverage(id);
+    const solid = Math.max(0, Math.min(w, (w * pct) / 100));
+    const rest = Math.max(0, w - solid);
+    const lblX = solid >= 22 ? x + solid * 0.5 : x + w * 0.5;
+    return { id, x, w, color, pct, solid, rest, lblX, yTop, yBot };
+  }
   protected nice(id: string): string { return NICE[id] || id; }
   protected icon(tech: string): string { return getTechIconDataUri(tech); }
   private techColor(t: string): string { const i = TECH_NAMES.indexOf(t); return i !== -1 ? TECH_PALETTE[i % TECH_PALETTE.length] : 'var(--cq-good)'; }
@@ -835,7 +908,7 @@ export class AThreatExposureComponent implements OnDestroy {
   private makeSlice(tech: string, value: number, pct: number, color: string, a0: number, a1: number, iconSize: number, fontSize: number, showIcon: boolean, showText: boolean): Slice {
     const mid = (a0 + a1) / 2;
     const p = polar(PIE_CX, PIE_CY, PIE_R * 0.68, mid);
-    return { id: tech, technology: tech, value, color, percentage: pct, path: pieSlicePath(PIE_CX, PIE_CY, PIE_R, a0, a1), labelX: p.x, labelY: p.y, midAngle: mid, startAngle: a0, endAngle: a1, iconSize, fontSize, showIcon, showText };
+    return { id: tech, technology: tech, value, color, percentage: pct, path: pieSlicePath(PIE_CX, PIE_CY, PIE_R, a0, a1, PIE_RI), labelX: p.x, labelY: p.y, midAngle: mid, startAngle: a0, endAngle: a1, iconSize, fontSize, showIcon, showText };
   }
   private animatePie(): void {
     const target = this.targetSlices();

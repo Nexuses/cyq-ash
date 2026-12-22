@@ -437,7 +437,8 @@ const DL = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
   `,
   styles: [B_TIP_CSS, `
     :host { display: block; min-width: 0; }
-    .tr { position: relative; display: flex; flex-direction: column; gap: var(--cq-s4); min-width: 0; }
+    .tr { position: relative; display: flex; flex-direction: column; gap: var(--cq-s4); min-width: 0; padding-bottom: var(--cq-s5); box-sizing: border-box; }
+    .radar-panel { padding-bottom: var(--cq-s4); }
     .ic { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
     .crit { color: var(--cq-critical); } .cyan { color: var(--cq-accent-2); } .amber { color: var(--cq-medium); }
 

@@ -265,7 +265,7 @@ const EXPLAIN = `<b>How man-days &amp; cost are derived:</b> Benchmark man-days 
           <div class="kpi well"><span class="eyebrow">Time to finish</span><span class="kv">{{ timelineLongestWorkingUnits.formatted }}</span></div>
           <div class="kpi well split">
             <span class="eyebrow">Skill split (effort · cost)</span>
-            <cq-viz-meter variant="lines" [segments]="skillSplitMeter()" unit=" md" [height]="28" [lineGap]="7" [legend]="false" />
+            <cq-viz-meter variant="lines" [segments]="skillSplitMeter()" unit=" md" [height]="28" [legend]="false" />
             <div class="sleg">
               <span class="seg-l1"><i></i><b>L1</b> {{ teamBandEffort.L1 | number }} md · {{ formatCurr(teamBandEffort.L1 * rateForBand('L1')) }}</span>
               <span class="seg-l2"><i></i><b>L2</b> {{ teamBandEffort.L2 | number }} md · {{ formatCurr(teamBandEffort.L2 * rateForBand('L2')) }}</span>

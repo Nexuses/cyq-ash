@@ -3,6 +3,7 @@ import { DecimalPipe } from '@angular/common';
 import { CyqIconComponent } from '../../ui/cyq-icon.component';
 import { CountUpDirective, SpotlightDirective } from '../../ui/interaction.directives';
 import { DashboardDataService, SEVERITY_TONE, formatMoney } from '../../core/dashboard-data.service';
+import { VizLineBarComponent, VizSegment } from '../../ui/viz/viz';
 import { DashboardUiService } from '../../core/dashboard-ui.service';
 
 export interface Tip { x: number; y: number; title: string; text: string }
@@ -19,13 +20,18 @@ const TIP = `
     <div class="cq-tooltip" [style.left.px]="t.x" [style.top.px]="t.y"><strong>{{ t.title }}</strong>{{ t.text }}</div>
   }`;
 
+/** Primary thin-line bar height — shared across org summary row-1 cards. */
+export const ORG_SUMMARY_BAR_H = 52;
+
 const BASE_STYLES = `
   :host { display: block; height: 100%; min-height: 0; }
   .cq-card { height: 100%; display: flex; flex-direction: column; box-sizing: border-box; }
   .value-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-  .helper { font: var(--cq-text-small); color: var(--cq-text-2); margin-top: 6px; }
+  .helper { font: var(--cq-text-small); color: var(--cq-text-2); margin-top: 4px; margin-bottom: 0; }
   .helper b { color: var(--cq-text); font-weight: 700; }
-  .grow { flex: 1; min-height: var(--cq-s4); }
+  .grow { flex: 1 1 auto; min-height: 8px; }
+  .chart-block { flex: none; width: 100%; margin-top: auto; padding-top: var(--cq-s3); }
+  .chart-block cq-viz-line-bar, .bar-cell cq-viz-line-bar { display: block; width: 100%; }
 `;
 
 /* ------------------------------------------------------------------ */
@@ -35,7 +41,7 @@ const BASE_STYLES = `
   selector: 'cq-open-gaps-card',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CyqIconComponent, CountUpDirective, SpotlightDirective, DecimalPipe],
+  imports: [CyqIconComponent, CountUpDirective, SpotlightDirective, DecimalPipe, VizLineBarComponent],
   template: `
     <article class="cq-card cq-anim-host" cqSpotlight>
       <header class="cq-card-head">
@@ -47,16 +53,9 @@ const BASE_STYLES = `
 
       <div class="value-row"><span class="cq-metric" [cqCountUp]="k().openGaps"></span></div>
       <p class="helper">of <b>{{ k().controls | number }}</b> controls in {{ data.scope() }}</p>
-
-      <div class="grow"></div>
-
-      <div class="strip" (pointerleave)="hide()">
-        <div class="seg closed cq-hatch" [style.flex]="k().closed"
-             (pointermove)="show($event, 'Closed controls', k().closed.toLocaleString() + ' · ' + k().closedPct + '%')"></div>
-        @for (s of sev(); track s.key) {
-          <button class="seg bar" [style.flex]="s.value" [style.--tone]="s.tone" [attr.aria-label]="s.key + ' open gaps ' + s.value"
-                  (pointermove)="show($event, s.key + ' open gaps', s.value.toLocaleString() + ' gaps')" (click)="openSeverity(s.key)"></button>
-        }
+      <div class="grow" aria-hidden="true"></div>
+      <div class="chart-block strip" (pointerleave)="hide()" (pointermove)="stripTip($event)">
+        <cq-viz-line-bar [segments]="openGapSegs()" [height]="barH" ariaLabel="Open versus closed controls" />
       </div>
       <div class="legend">
         <span><b>{{ k().closedPct }}%</b> closed</span>
@@ -66,13 +65,7 @@ const BASE_STYLES = `
     ${TIP}
   `,
   styles: [BASE_STYLES + `
-    .strip { display: flex; gap: 0; height: clamp(72px, 8vw, 96px); flex: none; align-items: stretch; }
-    .seg { border-radius: 0; min-width: 2px; border: 0; padding: 0; transition: filter var(--cq-d-fast) var(--cq-ease); }
-    .closed { border-right: 1px solid var(--cq-border); background-color: transparent; }
-    .bar { background: var(--tone); cursor: pointer; transform-origin: bottom; animation: rise 900ms var(--cq-ease) both; }
-    .bar:hover { filter: brightness(1.06); }
-    .bar:focus-visible { outline: 2px solid var(--cq-text); outline-offset: 2px; }
-    @keyframes rise { from { transform: scaleY(0); } }
+    .strip { width: 100%; cursor: default; }
     .legend { flex: none; display: flex; justify-content: space-between; margin-top: 8px; font: var(--cq-text-data); color: var(--cq-text-3); }
     .legend b { color: var(--cq-text); }
   `],
@@ -82,6 +75,32 @@ export class OpenGapsCardComponent extends Tippable {
   private readonly ui = inject(DashboardUiService);
   protected readonly k = this.data.kpis;
   protected readonly sev = this.data.severitySplit;
+  protected readonly barH = ORG_SUMMARY_BAR_H;
+  protected readonly openGapSegs = computed((): VizSegment[] => {
+    const k = this.k();
+    const segs: VizSegment[] = [{ key: 'closed', label: 'Closed', value: k.closed, tone: 'var(--cq-text-3)', tickKind: 'grey' }];
+    for (const s of this.sev()) {
+      if (s.value > 0) segs.push({ key: s.key, label: s.key, value: s.value, tone: s.tone, tickKind: 'solid' });
+    }
+    return segs;
+  });
+
+  stripTip(e: PointerEvent): void {
+    const el = e.currentTarget as HTMLElement;
+    const x = e.clientX - el.getBoundingClientRect().left;
+    const ratio = x / Math.max(1, el.clientWidth);
+    const k = this.k();
+    const total = k.closed + this.sev().reduce((a, s) => a + s.value, 0) || 1;
+  const closedEnd = k.closed / total;
+  if (ratio <= closedEnd) this.show(e, 'Closed controls', `${k.closed.toLocaleString()} · ${k.closedPct}%`);
+  else {
+    let acc = closedEnd;
+    for (const s of this.sev()) {
+      acc += s.value / total;
+      if (ratio <= acc) { this.show(e, `${s.key} open gaps`, `${s.value.toLocaleString()} gaps`); return; }
+    }
+  }
+  }
 
   openAll(): void {
     this.ui.open({ eyebrow: 'Open gaps', title: `${this.k().openGaps.toLocaleString()} open gaps`, subtitle: `Highest severity first · ${this.data.scope()}`, gaps: this.data.gapsWhere(() => true, 80) });
@@ -99,7 +118,7 @@ export class OpenGapsCardComponent extends Tippable {
   selector: 'cq-critical-card',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CyqIconComponent, CountUpDirective, SpotlightDirective],
+  imports: [CyqIconComponent, CountUpDirective, SpotlightDirective, VizLineBarComponent],
   template: `
     <article class="cq-card cq-anim-host is-interactive" cqSpotlight tabindex="0" (click)="open()" (keydown.enter)="open()">
       <header class="cq-card-head">
@@ -114,8 +133,8 @@ export class OpenGapsCardComponent extends Tippable {
       </div>
       <p class="helper"><b>{{ critQuick() }}</b> are Quick Wins you can close this week</p>
       <div class="grow" aria-hidden="true"></div>
-      <div class="ticks" aria-hidden="true">
-        @for (t of ticks(); track $index) { <span [class.on]="t" [style.--d]="$index"></span> }
+      <div class="chart-block">
+        <cq-viz-line-bar [pct]="pct()" tone="var(--cq-critical)" [height]="barH" [ariaLabel]="pct() + '% of open gaps are critical'" />
       </div>
     </article>
   `,
@@ -124,10 +143,6 @@ export class OpenGapsCardComponent extends Tippable {
     .live { display: inline-flex; align-items: center; gap: 6px; font: var(--cq-text-label); text-transform: uppercase; letter-spacing: .08em; color: var(--cq-critical); }
     .ping { position: relative; width: 7px; height: 7px; border-radius: 50%; background: var(--cq-critical); }
     .ping::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--cq-critical); animation: cq-ping 1.6s var(--cq-ease) infinite; }
-    .ticks { flex: none; display: flex; flex-wrap: wrap; gap: 7px; align-items: stretch; }
-    .ticks span { flex: 0 0 2px; width: 2px; height: 36px; border-radius: 1px; background: var(--cq-surface-3); }
-    .ticks span.on { background: var(--cq-critical); animation: tick-in 500ms var(--cq-ease) both; animation-delay: calc(var(--d) * 30ms); }
-    @keyframes tick-in { from { transform: scaleY(.2); opacity: 0; } }
   `],
 })
 export class CriticalCardComponent {
@@ -136,8 +151,7 @@ export class CriticalCardComponent {
   protected readonly k = this.data.kpis;
   protected readonly pct = computed(() => this.k().openGaps ? Math.round((this.k().critical / this.k().openGaps) * 100) : 0);
   protected readonly critQuick = computed(() => this.data.scopedGaps().filter(g => g.severity === 'Critical' && g.quadrant === 'qw').length);
-  /** 25 ticks = 4% of open gaps each. */
-  protected readonly ticks = computed(() => Array.from({ length: 25 }, (_, i) => i < Math.round(this.pct() / 4)));
+  protected readonly barH = ORG_SUMMARY_BAR_H;
 
   open(): void {
     const gaps = this.data.gapsWhere(g => g.severity === 'Critical', 80);
@@ -152,7 +166,7 @@ export class CriticalCardComponent {
   selector: 'cq-effort-card',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CyqIconComponent, CountUpDirective, SpotlightDirective],
+  imports: [CyqIconComponent, CountUpDirective, SpotlightDirective, VizLineBarComponent],
   template: `
     <article class="cq-card cq-anim-host" cqSpotlight>
       <header class="cq-card-head">
@@ -164,14 +178,12 @@ export class CriticalCardComponent {
         <span class="unit">man-days</span>
       </div>
       <p class="helper">across {{ k().openGaps.toLocaleString() }} gaps, by skill tier</p>
-      <div class="grow"></div>
-      <div class="tiers">
+      <div class="grow" aria-hidden="true"></div>
+      <div class="chart-block tiers">
         @for (s of data.skillSplit(); track s.level) {
           <button class="tier" (click)="open(s.level, s.label)" [attr.aria-label]="s.level + ' ' + s.gaps + ' gaps'">
             <span class="lvl">{{ s.level }}</span>
-            <span class="pills">
-              @for (p of pills; track p) { <span [class.on]="p < s.pct / 5" [style.--d]="p"></span> }
-            </span>
+            <span class="bar-cell"><cq-viz-line-bar [pct]="s.pct" tone="var(--cq-accent)" [height]="barH" [ariaLabel]="s.level + ' ' + s.pct + ' percent'" /></span>
             <span class="pct">{{ s.pct }}%</span>
           </button>
         }
@@ -180,23 +192,20 @@ export class CriticalCardComponent {
   `,
   styles: [BASE_STYLES + `
     .unit { font: var(--cq-text-small); color: var(--cq-text-3); }
-    .tiers { flex: none; display: grid; gap: 6px; }
-    .tier { display: grid; grid-template-columns: 26px 1fr 34px; align-items: center; gap: 8px; padding: 4px 6px; margin: 0 -6px; border: 0; background: transparent; border-radius: var(--cq-r-chip); cursor: pointer; }
+    .tiers { display: grid; gap: 8px; width: 100%; }
+    .tier { display: grid; grid-template-columns: 34px minmax(0, 1fr) 44px; align-items: center; gap: 10px; padding: 6px 4px; margin: 0; border: 0; background: transparent; border-radius: var(--cq-r-chip); cursor: pointer; }
     .tier:hover { background: var(--cq-surface-2); }
     .tier:focus-visible { outline: 2px solid var(--cq-accent); }
-    .lvl { font: var(--cq-text-label); color: var(--cq-text-2); text-align: left; }
-    .pct { font: var(--cq-text-data); color: var(--cq-text); text-align: right; }
-    .pills { display: flex; flex-wrap: wrap; gap: 6px; }
-    .pills span { flex: 0 0 2px; width: 2px; height: 12px; border-radius: 1px; background: var(--cq-surface-3); }
-    .pills span.on { background: var(--cq-accent); animation: tick-in 450ms var(--cq-ease) both; animation-delay: calc(var(--d) * 25ms); }
-    @keyframes tick-in { from { opacity: 0; transform: scale(.4); } }
+    .lvl { font: 700 13px/1 var(--cq-font-sans); letter-spacing: .06em; color: var(--cq-text); text-align: left; }
+    .pct { font: 700 15px/1 var(--cq-font-mono); color: var(--cq-text); text-align: right; font-variant-numeric: tabular-nums; }
+    .bar-cell { grid-column: 2; min-width: 0; display: block; }
   `],
 })
 export class EffortCardComponent {
   protected readonly data = inject(DashboardDataService);
   private readonly ui = inject(DashboardUiService);
   protected readonly k = this.data.kpis;
-  protected readonly pills = Array.from({ length: 20 }, (_, i) => i);
+  protected readonly barH = ORG_SUMMARY_BAR_H;
 
   open(level: string, label: string): void {
     const gaps = this.data.gapsWhere(g => g.skill === level, 80);
@@ -211,7 +220,7 @@ export class EffortCardComponent {
   selector: 'cq-budget-card',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CyqIconComponent, SpotlightDirective],
+  imports: [CyqIconComponent, SpotlightDirective, VizLineBarComponent],
   template: `
     <article class="cq-card cq-anim-host" cqSpotlight>
       <header class="cq-card-head">
@@ -223,12 +232,9 @@ export class EffortCardComponent {
         <span class="unit">capex</span>
       </div>
       <p class="helper"><b>{{ b().freePct }}%</b> of gaps need no new spend</p>
-      <div class="grow"></div>
-      <div class="meter" (pointerleave)="hide()">
-        <button class="half free" [style.flex]="b().free.gaps" (click)="open(false)"
-          (pointermove)="show($event, 'Existing team, no capex', b().free.gaps + ' gaps · ' + b().free.manDays + ' md')"></button>
-        <button class="half paid" [style.flex]="b().paid.gaps" (click)="open(true)"
-          (pointermove)="show($event, 'Needs capital budget', b().paid.gaps + ' gaps · ' + money(b().paid.capex))"></button>
+      <div class="grow" aria-hidden="true"></div>
+      <div class="chart-block meter" (pointerleave)="hide()" (click)="meterClick($event)" (pointermove)="meterTip($event)">
+        <cq-viz-line-bar [segments]="budgetSegs()" [height]="barH" ariaLabel="Gaps by budget need" />
         <span class="marker" [style.left.%]="b().freePct"></span>
       </div>
       <div class="legend">
@@ -240,11 +246,7 @@ export class EffortCardComponent {
   `,
   styles: [BASE_STYLES + `
     .unit { font: var(--cq-text-small); color: var(--cq-text-3); }
-    .meter { flex: none; position: relative; display: flex; height: 18px; border-radius: var(--cq-r-inner); overflow: hidden; }
-    .half { border: 0; padding: 0; cursor: pointer; transition: filter var(--cq-d-fast) var(--cq-ease); }
-    .half:hover { filter: brightness(1.15) saturate(1.2); }
-    .free { border-radius: var(--cq-r-inner) 0 0 var(--cq-r-inner); background: linear-gradient(90deg, var(--cq-good), color-mix(in srgb, var(--cq-good) 60%, var(--cq-medium))); }
-    .paid { border-radius: 0 var(--cq-r-inner) var(--cq-r-inner) 0; background: linear-gradient(90deg, var(--cq-medium), var(--cq-high) 60%, var(--cq-critical)); }
+    .meter { position: relative; width: 100%; border-radius: 4px; overflow: visible; cursor: pointer; }
     .marker { position: absolute; top: -4px; bottom: -4px; width: 6px; margin-left: -3px; border-radius: 4px; background: var(--cq-surface-solid); box-shadow: 0 0 0 2px var(--cq-text); pointer-events: none; }
     .legend { flex: none; display: flex; justify-content: space-between; margin-top: 10px; font: var(--cq-text-data); color: var(--cq-text-2); }
     .legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -255,6 +257,31 @@ export class BudgetCardComponent extends Tippable {
   private readonly ui = inject(DashboardUiService);
   protected readonly b = this.data.budgetSplit;
   protected readonly money = formatMoney;
+  protected readonly barH = ORG_SUMMARY_BAR_H;
+  protected readonly budgetSegs = computed((): VizSegment[] => {
+    const b = this.b();
+    return [
+      { key: 'free', label: 'In-house', value: b.free.gaps, tone: 'var(--cq-good)', tickKind: 'solid' },
+      { key: 'paid', label: 'Needs budget', value: b.paid.gaps, tone: 'var(--cq-high)', tickKind: 'solid' },
+    ];
+  });
+
+  meterTip(e: PointerEvent): void {
+    const el = e.currentTarget as HTMLElement;
+    const ratio = (e.clientX - el.getBoundingClientRect().left) / Math.max(1, el.clientWidth);
+    const b = this.b();
+    const total = b.free.gaps + b.paid.gaps || 1;
+    const split = b.free.gaps / total;
+    if (ratio <= split) this.show(e, 'Existing team, no capex', `${b.free.gaps} gaps · ${b.free.manDays} md`);
+    else this.show(e, 'Needs capital budget', `${b.paid.gaps} gaps · ${this.money(b.paid.capex)}`);
+  }
+  meterClick(e: MouseEvent): void {
+    const el = e.currentTarget as HTMLElement;
+    const ratio = (e.clientX - el.getBoundingClientRect().left) / Math.max(1, el.clientWidth);
+    const b = this.b();
+    const total = b.free.gaps + b.paid.gaps || 1;
+    this.open(ratio > b.free.gaps / total);
+  }
 
   open(paid: boolean): void {
     const gaps = this.data.gapsWhere(g => paid ? g.capex > 0 : !g.capex, 80);

@@ -222,17 +222,17 @@ export class PriorityQuadrantsComponent {
         <span class="cq-chip">Enterprise</span>
       </header>
       <div class="body">
-        <svg viewBox="0 0 120 120" class="rings" role="img" aria-label="Controls by mitigation state">
+        <svg viewBox="0 0 140 140" class="rings" role="img" aria-label="Controls by mitigation state">
           @for (s of rings; track s.key; let i = $index) {
-            <circle class="track" cx="60" cy="60" [attr.r]="52 - i * 15" />
-            <circle class="arc" cx="60" cy="60" [attr.r]="52 - i * 15" [style.stroke]="s.tone" [class.dim]="active() && active() !== s.key"
-              [attr.stroke-dasharray]="(circ(52 - i * 15) * s.pct / 100) + ' 999'" [style.--d]="i" />
+            <circle class="track" cx="70" cy="70" [attr.r]="rad(i)" />
+            <circle class="arc" cx="70" cy="70" [attr.r]="rad(i)" [style.stroke]="s.tone" [class.dim]="active() && active() !== s.key"
+              [attr.stroke-dasharray]="(circ(rad(i)) * s.pct / 100) + ' 999'" [style.--d]="i" />
           }
         </svg>
         <ul class="keys">
           @for (s of rings; track s.key) {
             <li (pointerenter)="active.set(s.key)" (pointerleave)="active.set(null)" [class.is-active]="active() === s.key" [title]="s.hint">
-              <span class="cq-dot" [style.background]="s.tone"></span>
+              <span class="k-dot" [style.background]="s.tone"></span>
               <span class="k-label">{{ s.label }}</span>
               <span class="k-val">{{ s.pct }}%</span>
               <span class="k-sub">{{ s.count | number }} controls</span>
@@ -246,26 +246,27 @@ export class PriorityQuadrantsComponent {
     :host { display: block; height: 100%; min-height: 0; }
     .cq-card { height: 100%; display: flex; flex-direction: column; box-sizing: border-box; }
     .body {
-      display: grid; grid-template-columns: minmax(118px, auto) minmax(0, 1fr);
-      gap: var(--cq-s4) clamp(var(--cq-s5), 4cqi, var(--cq-s8));
-      align-items: center; flex: 1; min-height: 0; padding-left: 2px;
+      display: grid; grid-template-columns: minmax(132px, auto) minmax(0, 1fr);
+      gap: var(--cq-s3) var(--cq-s4);
+      align-items: center; flex: 1; min-height: 0; margin-top: var(--cq-s2);
     }
-    .rings { width: 118px; height: 118px; flex: none; transform: rotate(-90deg); }
-    .rings circle { fill: none; stroke-width: 9; stroke-linecap: butt; }
+    .rings { width: 132px; height: 132px; flex: none; transform: rotate(-90deg); }
+    .rings circle { fill: none; stroke-width: 10; stroke-linecap: round; }
     .track { stroke: var(--cq-surface-3); }
     .arc { animation: draw 1300ms var(--cq-ease) both; animation-delay: calc(var(--d) * 140ms); transition: opacity var(--cq-d-base) var(--cq-ease); }
     .arc.dim { opacity: .25; }
     @keyframes draw { from { stroke-dasharray: 0 999; } }
-    .keys { list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; gap: 8px; justify-self: stretch; }
+    .keys { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; justify-self: stretch; min-width: 0; }
     .keys li {
-      display: grid; grid-template-columns: 10px minmax(0, 1fr) auto;
-      grid-template-rows: auto auto; column-gap: 10px; row-gap: 2px; align-items: center;
-      padding: 8px 10px; margin: 0; border-radius: var(--cq-r-chip); cursor: default;
+      display: grid; grid-template-columns: 11px minmax(0, 1fr) auto;
+      grid-template-rows: auto auto; column-gap: 12px; row-gap: 3px; align-items: center;
+      padding: 8px 6px 8px 4px; margin: 0; border-radius: var(--cq-r-chip); cursor: default;
       transition: background-color var(--cq-d-fast) var(--cq-ease);
     }
     .keys li.is-active { background: var(--cq-surface-2); }
-    .k-label { grid-column: 2; grid-row: 1 / 3; font: 600 12px/1.25 var(--cq-font-sans); color: var(--cq-text); align-self: center; }
-    .k-val { grid-column: 3; grid-row: 1; font: 600 clamp(17px, 2.4cqi, 22px)/1 var(--cq-font-mono); color: var(--cq-text); text-align: right; }
+    .k-dot { grid-column: 1; grid-row: 1 / 3; width: 10px; height: 10px; border-radius: 50%; align-self: center; justify-self: center; flex: none; box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 8%, transparent); }
+    .k-label { grid-column: 2; grid-row: 1 / 3; font: 600 13px/1.35 var(--cq-font-sans); color: var(--cq-text); align-self: center; }
+    .k-val { grid-column: 3; grid-row: 1; font: 700 clamp(18px, 2.8cqi, 24px)/1 var(--cq-font-mono); color: var(--cq-text); text-align: right; font-variant-numeric: tabular-nums; }
     .k-sub { grid-column: 3; grid-row: 2; font: var(--cq-text-small); color: var(--cq-text-3); text-align: right; white-space: nowrap; }
     @media (max-width: 400px) { .body { grid-template-columns: 1fr; justify-items: center; } .keys { padding: 0; } }
   `],
@@ -276,6 +277,7 @@ export class PostureRingsComponent {
   protected readonly rings = this.data.posture.segments.map(s => ({
     ...s, pct: this.data.posture.total ? Math.round((s.count / this.data.posture.total) * 100) : 0,
   }));
+  protected rad(i: number): number { return 58 - i * 16; }
   protected circ(r: number): number { return 2 * Math.PI * r; }
 }
 

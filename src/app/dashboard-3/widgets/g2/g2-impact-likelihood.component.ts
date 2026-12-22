@@ -144,9 +144,9 @@ const BANDS: Risk[] = ['Critical', 'High', 'Medium', 'Low'];
     </div>
   `,
   styles: [G2_TIP_CSS, `
-    :host { display: block; position: relative; min-width: 0; }
+    :host { display: block; position: relative; min-width: 0; padding-bottom: var(--cq-s5); box-sizing: border-box; }
     .il { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-    .board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: center; }
+    .board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: center; padding-bottom: var(--cq-s3); }
     @container w2 (min-width: 500px) { .board { grid-template-columns: minmax(220px, 1.15fr) minmax(170px, 1fr); } }
 
     .plot { display: grid; grid-template-columns: 16px minmax(0, 1fr); grid-template-rows: auto auto; gap: 4px 6px; max-width: 380px; width: 100%; justify-self: center; }

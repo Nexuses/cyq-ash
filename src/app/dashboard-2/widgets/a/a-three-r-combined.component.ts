@@ -7,6 +7,8 @@ import { ExcelWidgetData, ScoreBand, ThreeRSummaryCard, ThreeRTechnologyRow } fr
 import { EXCEL_EXEC_VOICES_BY_CATEGORY, ExcelControlVoice } from '../../../../services/excel-exec-voice-database';
 import { getTechIconDataUri } from '../../../../tech-icons';
 import { pieCalloutGeom } from '../../../ui/viz/pie-callouts';
+import { VizLineBarComponent, VizSegment } from '../../../ui/viz/viz';
+import { ORG_SUMMARY_BAR_H } from '../../../dashboard/widgets/metric-widgets';
 import { ABatteryComponent, AScopeSelectComponent, AVoicePanelComponent, ScopeChange, TECH_PALETTE, pieSlicePath, polar, tween } from './a-shared';
 
 type Dim = 'resistance' | 'resilience' | 'readiness';
@@ -55,13 +57,13 @@ const DIM_POSTURE: Record<Dim, Metrics> = {
   readiness: { riskRemoved: 54, partialMitigated: 18, unmitigated: 28 },
 };
 
-const CX = 210, CY = 210, R = 126;
+const CX = 210, CY = 210, R = 126, RI = 104;
 
 @Component({
   selector: 'cq-a-three-r-combined',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CyqIconComponent, CountUpDirective, ABatteryComponent, AScopeSelectComponent, AVoicePanelComponent],
+  imports: [CyqIconComponent, CountUpDirective, VizLineBarComponent, ABatteryComponent, AScopeSelectComponent, AVoicePanelComponent],
   template: `
     <div class="w">
       @if (part === 'all') {
@@ -74,7 +76,9 @@ const CX = 210, CY = 210, R = 126;
 
       <!-- Headline: bottom line + three R cards -->
       @if (part === 'all' || part === 'bottom' || part === 'rrr') {
-      <section class="headline" [class.solo-rrr]="part === 'rrr'">
+      <section class="headline" [class.solo-rrr]="part === 'rrr'"
+               [class.layout-grid]="links.brickLayout() === 'grid'"
+               [class.layout-strip]="links.brickLayout() === 'strip'">
         @if (part !== 'rrr') {
         <div class="bottom-line" [class.solo]="part === 'bottom'">
           <!-- Bottom line is text only: the score meter lives in the Overall score widget (client request). -->
@@ -131,15 +135,7 @@ const CX = 210, CY = 210, R = 126;
               <span class="rname">{{ card.label }}</span>
               @if (dim() === card.key) { <cq-icon name="check" [size]="14" class="rcheck" /> }
             </div>
-            <div class="ticket" [class.ticket-strip]="links.brickLayout() === 'strip'" aria-hidden="true">
-              @for (cell of cells(card); track $index; let i = $index) {
-                <span class="tc" [class]="'tc ' + cell" [style.--d]="i + ci * 12"
-                      [class.lit]="hoverCell()?.key === card.key && hoverCell()?.state === cell"
-                      [class.dim]="hoverCell()?.key === card.key && hoverCell()?.state !== cell"
-                      [title]="cellHoverLabel(card, cell)"
-                      (pointerenter)="hoverCell.set({ key: card.key, state: cell })"></span>
-              }
-            </div>
+            <cq-viz-line-bar class="rbar" [segments]="postureSegs(card)" [height]="rbarH" [attr.aria-label]="card.label + ' risk posture'" />
             <div class="rlegend">
               <div class="lr" [class.lit]="isLit(card.key, 'green')" (pointerenter)="hoverCell.set({ key: card.key, state: 'green' })">
                 <span class="sw rem"></span><span class="lt">Risk removed</span><b class="lv acc">{{ cardMetrics(card).riskRemoved }}%</b>
@@ -191,7 +187,7 @@ const CX = 210, CY = 210, R = 126;
                   </g>
                 }
               </g>
-              <circle [attr.cx]="cx" [attr.cy]="cy" r="56" class="core" (click)="selectedTech() && selectTechnology(selectedTech())" />
+              <circle [attr.cx]="cx" [attr.cy]="cy" r="48" class="core" (click)="selectedTech() && selectTechnology(selectedTech())" />
               @if (selectedTech()) { <text [attr.x]="cx" y="200" text-anchor="middle" class="core-lbl">TECH</text> }
               <text [attr.x]="cx" [attr.y]="selectedTech() ? 222 : 214" text-anchor="middle" class="core-val">{{ selectedTech() || activeCard().label }}</text>
             </svg>
@@ -240,8 +236,16 @@ const CX = 210, CY = 210, R = 126;
 
     /* ---- headline ---- */
     .headline { display: grid; grid-template-columns: 1fr; gap: var(--cq-s3); }
-    @container w2 (min-width: 620px) { .headline { grid-template-columns: repeat(3, minmax(0, 1fr)); } .bottom-line { grid-column: 1 / -1; } }
-    @container w2 (min-width: 1180px) { .headline { grid-template-columns: minmax(340px, 1.45fr) repeat(3, minmax(0, 1fr)); } .bottom-line { grid-column: auto; } }
+    .headline.layout-strip { grid-template-columns: 1fr; }
+    .headline.layout-strip .bottom-line { grid-column: 1 / -1; }
+    @container w2 (min-width: 620px) {
+      .headline.layout-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .headline.layout-grid .bottom-line { grid-column: 1 / -1; }
+    }
+    @container w2 (min-width: 1180px) {
+      .headline.layout-grid:not(.solo-rrr) { grid-template-columns: minmax(340px, 1.45fr) repeat(3, minmax(0, 1fr)); }
+      .headline.layout-grid:not(.solo-rrr) .bottom-line { grid-column: auto; }
+    }
 
     .bottom-line { display: flex; gap: var(--cq-s4); align-items: center; padding: var(--cq-s4); border-radius: var(--cq-r-inner); background: var(--cq-surface-2); border: 1px solid var(--cq-border); animation: cq-rise 600ms var(--cq-ease) both; }
     @container w2 (max-width: 459px) { .bottom-line { flex-direction: column; align-items: flex-start; } }
@@ -279,28 +283,18 @@ const CX = 210, CY = 210, R = 126;
     .rcheck { margin-left: auto; color: var(--c); }
     .brick-toolbar { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
     .brick-toolbar .cq-label { margin: 0; }
-    .ticket { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; width: 100%; max-width: 220px; align-self: center; }
-    .ticket.ticket-strip { grid-template-columns: repeat(100, minmax(0, 1fr)); max-width: 100%; gap: 1px; height: 10px; align-items: stretch; }
-    .tc { aspect-ratio: 1; border-radius: 2px; border: 1px solid var(--cq-border); animation: cell-in 380ms var(--cq-ease) both; animation-delay: calc(var(--d) * 5ms); transition: opacity var(--cq-d-fast) var(--cq-ease), transform var(--cq-d-fast) var(--cq-ease); }
-    .ticket-strip .tc { aspect-ratio: auto; height: 100%; min-width: 0; border-radius: 1px; }
-    .tc.green { background: var(--c); border-color: var(--c); }
-    .tc.orange { background: repeating-linear-gradient(-45deg, var(--c) 0 1px, transparent 1px 3px); border-color: color-mix(in srgb, var(--c) 45%, transparent); }
-    .ticket-strip .tc.orange { background: repeating-linear-gradient(-45deg, var(--c) 0 0.5px, transparent 0.5px 2px); }
-    .tc.red { background: transparent; border: 1px solid color-mix(in srgb, var(--c) 35%, var(--cq-border-strong)); }
-    .tc.lit { transform: scale(1.12); }
-    .tc.dim { opacity: .25; }
-    @keyframes cell-in { from { opacity: 0; transform: scale(.3); } }
-    .rlegend { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: var(--cq-r-chip); background: var(--cq-surface-2); border: 1px solid var(--cq-border); }
-    .lr { display: flex; align-items: center; gap: 8px; padding: 2px 4px; border-radius: var(--cq-r-chip); transition: background-color var(--cq-d-fast) var(--cq-ease); }
+    .rbar { width: 100%; align-self: stretch; min-width: 0; }
+    .rlegend { display: flex; flex-direction: column; gap: 5px; padding: 0; margin: 0; border: 0; background: transparent; }
+    .lr { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 3px 2px; border-radius: var(--cq-r-chip); transition: background-color var(--cq-d-fast) var(--cq-ease); }
     .lr.lit { background: var(--cq-surface-3); }
-    .lt { flex: 1; font: var(--cq-text-small); color: var(--cq-text-2); }
-    .lv { font: var(--cq-text-data); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cq-text-2); }
+    .lt { font: 600 12px/1.25 var(--cq-font-sans); color: var(--cq-text-2); }
+    .lv { font: 700 13px/1 var(--cq-font-mono); font-variant-numeric: tabular-nums; color: var(--cq-text-2); }
     .lv.acc { color: var(--c); }
     .lv.muted { color: var(--cq-text-3); }
-    .sw { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-    .sw.rem { background: var(--c); box-shadow: 0 0 6px var(--c); }
-    .sw.part { background: repeating-linear-gradient(-45deg, var(--c) 0 2px, transparent 2px 4px); border: 1px solid var(--c); }
-    .sw.un { border: 1.5px solid var(--cq-border-strong); }
+    .sw { width: 12px; height: 12px; border-radius: 3px; flex: none; justify-self: center; }
+    .sw.rem { background: var(--c); }
+    .sw.part { background: repeating-linear-gradient(90deg, var(--c) 0 2px, transparent 2px 10px); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); }
+    .sw.un { background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--cq-text-3) 40%, transparent) 0 1px, transparent 1px 5px); border: 1px solid var(--cq-border-strong); }
 
     /* ---- detail ---- */
     .detail { padding: var(--cq-s4); border-radius: var(--cq-r-inner); background: var(--cq-surface-2); border: 1px solid var(--cq-border); }
@@ -340,10 +334,12 @@ const CX = 210, CY = 210, R = 126;
     .tip { position: absolute; }
 
     /* single-part layouts (dashboard widgets) */
-    .headline.solo-rrr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    @container w2 (max-width: 700px) { .headline.solo-rrr { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @container w2 (max-width: 459px) { .headline.solo-rrr { grid-template-columns: 1fr; } }
-    @container w2 (max-width: 619px) { .solo-rrr .rcard { padding: var(--cq-s3); } .solo-rrr .rlegend { padding: 6px; } }
+    .headline.solo-rrr.layout-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .headline.solo-rrr.layout-strip { grid-template-columns: 1fr; }
+    @container w2 (max-width: 700px) { .headline.solo-rrr.layout-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @container w2 (max-width: 459px) { .headline.solo-rrr.layout-grid { grid-template-columns: 1fr; } }
+    @container w2 (max-width: 619px) { .solo-rrr .rcard { padding: var(--cq-s3); } }
+    .headline.solo-rrr { padding-bottom: var(--cq-s4); }
     .bottom-line.solo { padding: 0; background: transparent; border: 0; }
     .detail.solo { padding: 0; background: transparent; border: 0; }
     .dh-solo { display: flex; align-items: baseline; gap: 6px 12px; flex-wrap: wrap; }
@@ -371,6 +367,7 @@ export class AThreeRCombinedComponent implements OnDestroy {
   protected readonly cx = CX;
   protected readonly cy = CY;
   protected readonly shieldPath = 'M 50 4 C 75 4, 92 12, 92 35 C 92 78, 62 108, 50 116 C 38 108, 8 78, 8 35 C 8 12, 25 4, 50 4 Z';
+  protected readonly rbarH = ORG_SUMMARY_BAR_H;
 
   /** Shared with the other 3 R widgets (R picked on the waffle cards, technology picked on the pie). */
   protected readonly dim = this.links.r;
@@ -443,6 +440,15 @@ export class AThreeRCombinedComponent implements OnDestroy {
   }
 
   /* ---- legacy metrics ---- */
+  protected postureSegs(card: ThreeRSummaryCard): VizSegment[] {
+    const m = this.cardMetrics(card);
+    const tone = this.dimColor(card.key as Dim);
+    return [
+      { key: 'rem', label: 'Risk removed', value: m.riskRemoved, tone, tickKind: 'block' },
+      { key: 'partial', label: 'Partially mitigated', value: m.partialMitigated, tone, tickKind: 'lines' },
+      { key: 'unmitigated', label: 'Unmitigated', value: m.unmitigated, tone, tickKind: 'grey' },
+    ];
+  }
   protected cardMetrics(card: ThreeRSummaryCard): Metrics {
     if (card?.key && DIM_POSTURE[card.key]) return DIM_POSTURE[card.key];
     const rem = Math.max(20, Math.min(85, Math.round(card?.value || 58)));
@@ -514,7 +520,7 @@ export class AThreeRCombinedComponent implements OnDestroy {
     const p = polar(CX, CY, R * 0.68, mid);
     return {
       technology, value, color, percentage: total > 0 ? Math.round((value / total) * 100) : 0,
-      path: pieSlicePath(CX, CY, R, a0, a1), labelX: p.x, labelY: p.y, midAngle: mid, startAngle: a0, endAngle: a1, iconSize, fontSize,
+      path: pieSlicePath(CX, CY, R, a0, a1, RI), labelX: p.x, labelY: p.y, midAngle: mid, startAngle: a0, endAngle: a1, iconSize, fontSize,
     };
   }
   private animate(): void {

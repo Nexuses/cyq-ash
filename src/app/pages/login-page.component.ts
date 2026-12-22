@@ -14,7 +14,7 @@ import { CyqIconComponent } from '../ui/cyq-icon.component';
   template: `
     <div class="cq-app page">
       <video #bgVideo class="bg-video" autoplay muted loop playsinline aria-hidden="true">
-        <source src="https://design-asset-management.s3.us-east-1.amazonaws.com/projects/6b2a76983cf55678f9b12d68/folders/root/1797945006636-login-video.mp4" type="video/mp4" />
+        <source src="https://design-asset-management.s3.us-east-1.amazonaws.com/projects/6b2a76983cf55678f9b12d68/folders/root/1797945574679-login-video.mp4" type="video/mp4" />
       </video>
       <div class="veil" aria-hidden="true"></div>
 

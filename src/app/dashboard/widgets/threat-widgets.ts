@@ -161,13 +161,18 @@ export class LiveThreatsComponent {
               <stop offset=".5" style="stop-color: var(--cq-accent)" />
               <stop offset="1" style="stop-color: var(--cq-accent-3)" />
             </linearGradient>
-            <filter id="fglow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="14" /></filter>
+            <pattern id="fg-hatch" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(-52)">
+              <line x1="0" y1="0" x2="0" y2="8" stroke="var(--cq-accent)" stroke-width="1.2" opacity=".55" />
+            </pattern>
+            <filter id="fglow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="10" /></filter>
           </defs>
-          <path [attr.d]="outer" fill="url(#fg1)" opacity=".18" filter="url(#fglow)" class="glow" />
-          <path [attr.d]="outer" fill="url(#fg1)" opacity=".28" class="band" />
-          <path [attr.d]="mid" fill="url(#fg1)" opacity=".5" class="band" />
-          <path [attr.d]="inner" fill="url(#fg1)" class="band core" />
-          <rect class="shine" x="-200" y="0" width="160" height="200" fill="url(#fg1)" opacity=".0" />
+          <path [attr.d]="outer" fill="url(#fg-hatch)" opacity=".32" filter="url(#fglow)" class="glow" />
+          <path [attr.d]="outer" fill="url(#fg-hatch)" opacity=".38" stroke="color-mix(in srgb, var(--cq-accent) 35%, transparent)" stroke-width="1" class="band" />
+          <path [attr.d]="mid" fill="url(#fg-hatch)" opacity=".52" stroke="color-mix(in srgb, var(--cq-accent) 45%, transparent)" stroke-width="1" class="band" />
+          <path [attr.d]="inner" fill="url(#fg-hatch)" opacity=".72" stroke="var(--cq-accent-2)" stroke-width="1.2" class="band core" />
+          @for (p of pointers; track p.i) {
+            <polygon [attr.points]="p.pts" class="ptr" />
+          }
         </svg>
         @for (s of stages; track s.key; let i = $index) {
           <div class="marker" [class.is-active]="hover() === i" [style.left.%]="xs[i] / 8" (pointerenter)="hover.set(i)">
@@ -181,7 +186,7 @@ export class LiveThreatsComponent {
   `,
   styles: [`
     :host { display: block; height: 100%; }
-    .funnel-card { height: 100%; display: flex; flex-direction: column; }
+    .funnel-card { height: 100%; display: flex; flex-direction: column; padding-bottom: var(--cq-s3); box-sizing: border-box; }
     /* bare: no card chrome or title (the host already frames it) */
     .funnel-card.bare { padding: 0; background: transparent; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
     .funnel-card.bare::before, .funnel-card.bare::after { display: none; }
@@ -191,7 +196,8 @@ export class LiveThreatsComponent {
     .stat.is-active { background: var(--cq-surface-2); border-color: var(--cq-border); }
     .stat:focus-visible { outline: 2px solid var(--cq-accent); }
     .kept { font: var(--cq-text-data); color: var(--cq-good); }
-    .flow { position: relative; flex: 1; min-height: 200px; margin-top: var(--cq-s3); }
+    .flow { position: relative; flex: 1; min-height: 200px; margin-top: var(--cq-s3); padding-bottom: var(--cq-s4); }
+    .ptr { fill: url(#fg-hatch); stroke: var(--cq-accent-2); stroke-width: 1; opacity: .85; }
     svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
     .band { animation: unfold 1400ms var(--cq-ease) both; transform-origin: left center; }
     @keyframes unfold { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
@@ -229,24 +235,28 @@ export class ThreatFunnelComponent {
   protected readonly outer = this.band(1);
   protected readonly mid = this.band(.62);
   protected readonly inner = this.band(.3);
+  protected readonly pointers = this.xs.map((x, i) => {
+    const half = this.stageHalf(1)[i];
+    const c = 100;
+    const y = c + half;
+    const pinch = Math.max(4, half * 0.18);
+    return { i, pts: `${x - pinch},${y} ${x + pinch},${y} ${x},${y + pinch + 6}` };
+  });
 
   /** Band thickness per stage from a log scale so 385k → 200 stays readable. */
-  private band(scale: number): string {
+  private stageHalf(scale: number): number[] {
     const max = Math.log10(this.stages[0].value || 10);
-    // Squared log ratio: keeps 385k → 200 readable while still showing a clear narrowing.
-    const half = this.stages.map(s => Math.max(5, Math.pow(Math.log10(Math.max(10, s.value)) / max, 2) * 92 * scale));
+    return this.stages.map(s => Math.max(5, Math.pow(Math.log10(Math.max(10, s.value)) / max, 2) * 92 * scale));
+  }
+
+  private band(scale: number): string {
+    const half = this.stageHalf(scale);
     const pts = [0, ...this.xs.slice(1, 3), 800];
     const c = 100;
     let top = `M0 ${c - half[0]}`;
-    for (let i = 1; i < 4; i++) {
-      const x0 = pts[i - 1], x1 = pts[i], mx = (x0 + x1) / 2;
-      top += ` C${mx} ${c - half[i - 1]} ${mx} ${c - half[i]} ${x1} ${c - half[i]}`;
-    }
+    for (let i = 1; i < 4; i++) top += ` L${pts[i]} ${c - half[i]}`;
     let bottom = ` L800 ${c + half[3]}`;
-    for (let i = 3; i > 0; i--) {
-      const x0 = pts[i], x1 = pts[i - 1], mx = (x0 + x1) / 2;
-      bottom += ` C${mx} ${c + half[i]} ${mx} ${c + half[i - 1]} ${x1} ${c + half[i - 1]}`;
-    }
+    for (let i = 3; i > 0; i--) bottom += ` L${pts[i]} ${c + half[i]}`;
     return `${top}${bottom} Z`;
   }
 }

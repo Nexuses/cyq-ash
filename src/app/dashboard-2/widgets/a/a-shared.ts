@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy, Component, EventEmitter, HostListener, Input, OnChanges, Output, computed, signal,
 } from '@angular/core';
 import { CyqIconComponent } from '../../../ui/cyq-icon.component';
+import { VizLineBarComponent, VizSegment } from '../../../ui/viz/viz';
 import { endpoint } from '../../dash2.model';
 import { ExcelControlVoice, getEffortBand, getSkillPersona } from '../../../../services/excel-exec-voice-database';
 
@@ -39,11 +40,18 @@ export function sliceLabelRotation(midAngle: number, span: number): number {
   return n > 180 ? n - 270 : n - 90;
 }
 
-export function pieSlicePath(cx: number, cy: number, r: number, a0: number, a1: number): string {
-  const s = polar(cx, cy, r, a0);
-  const e = polar(cx, cy, r, a1);
+export function pieSlicePath(cx: number, cy: number, r: number, a0: number, a1: number, ri = 0): string {
   const large = a1 - a0 > 180 ? 1 : 0;
-  return `M ${cx} ${cy} L ${s.x.toFixed(1)} ${s.y.toFixed(1)} A ${r} ${r} 0 ${large} 1 ${e.x.toFixed(1)} ${e.y.toFixed(1)} Z`;
+  if (ri <= 0 || ri >= r) {
+    const s = polar(cx, cy, r, a0);
+    const e = polar(cx, cy, r, a1);
+    return `M ${cx} ${cy} L ${s.x.toFixed(1)} ${s.y.toFixed(1)} A ${r} ${r} 0 ${large} 1 ${e.x.toFixed(1)} ${e.y.toFixed(1)} Z`;
+  }
+  const o0 = polar(cx, cy, r, a0);
+  const o1 = polar(cx, cy, r, a1);
+  const i1 = polar(cx, cy, ri, a1);
+  const i0 = polar(cx, cy, ri, a0);
+  return `M ${o0.x.toFixed(1)} ${o0.y.toFixed(1)} A ${r} ${r} 0 ${large} 1 ${o1.x.toFixed(1)} ${o1.y.toFixed(1)} L ${i1.x.toFixed(1)} ${i1.y.toFixed(1)} A ${ri} ${ri} 0 ${large} 0 ${i0.x.toFixed(1)} ${i0.y.toFixed(1)} Z`;
 }
 
 /**
@@ -167,13 +175,12 @@ export class AScopeSelectComponent {
   selector: 'cq-a-battery',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [VizLineBarComponent],
   template: `
     <div class="bat" [style.--c]="color">
-      <div class="shell" role="img" [attr.aria-label]="'Risk removed ' + removed + '%, partially mitigated ' + partial + '%, unmitigated ' + unmitigated + '%'">
-        <div class="seg rem" [style.width.%]="removed" [title]="'Risk removed: ' + removed + '%'"></div>
-        <div class="seg part" [style.width.%]="partial" [title]="'Partially mitigated: ' + partial + '%'"></div>
-        <div class="seg un" [style.width.%]="unmitigated" [title]="'Unmitigated: ' + unmitigated + '%'"></div>
-        <span class="cap"></span>
+      <div class="shell">
+        <cq-viz-line-bar [segments]="segments" [height]="28" [ariaLabel]="'Risk removed ' + removed + '%, partially mitigated ' + partial + '%, unmitigated ' + unmitigated + '%'" />
+        <span class="cap" aria-hidden="true"></span>
       </div>
       <div class="legend">
         <span class="l"><i class="sw rem"></i><span class="t">Risk removed</span><b>{{ removed }}%</b></span>
@@ -186,22 +193,18 @@ export class AScopeSelectComponent {
     :host { display: block; }
     .bat { --c: var(--cq-accent); }
     .shell {
-      position: relative; display: flex; height: 44px; padding: 4px; gap: 3px; margin-right: 10px;
-      border: 2px solid var(--c); border-radius: var(--cq-r-inner); background: var(--cq-surface-2);
+      position: relative; display: block; width: 100%; margin-right: 8px; padding: 3px 10px 3px 4px; min-width: 0;
+      border: 1px solid color-mix(in srgb, var(--c) 55%, var(--cq-border)); border-radius: var(--cq-r-chip); background: var(--cq-surface-3);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 12%, transparent);
     }
-    .cap { position: absolute; right: -9px; top: 50%; width: 6px; height: 18px; transform: translateY(-50%); border-radius: 0 4px 4px 0; background: var(--c); }
-    .seg { height: 100%; border-radius: var(--cq-r-chip); min-width: 0; transform-origin: left center; animation: grow var(--cq-d-draw) var(--cq-ease) both; transition: width var(--cq-d-slow) var(--cq-ease); }
-    .seg.rem { background: var(--c); }
-    .seg.part { background: repeating-linear-gradient(-45deg, var(--c) 0 2.5px, transparent 2.5px 6px); opacity: .85; animation-delay: 120ms; }
-    .seg.un { border: 1px dashed var(--cq-border-strong); background: transparent; animation-delay: 240ms; }
-    @keyframes grow { from { transform: scaleX(0); opacity: 0; } }
+    .cap { position: absolute; right: -7px; top: 50%; width: 5px; height: 14px; transform: translateY(-50%); border-radius: 0 3px 3px 0; background: var(--c); }
     .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font: var(--cq-text-small); color: var(--cq-text-2); }
     .l { display: inline-flex; align-items: center; gap: 6px; }
     .l b { font: var(--cq-text-data); font-weight: 700; color: var(--cq-text); font-variant-numeric: tabular-nums; }
     .sw { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
     .sw.rem { background: var(--c); }
     .sw.part { background: repeating-linear-gradient(-45deg, var(--c) 0 2px, transparent 2px 4.5px); border: 1px solid var(--c); }
-    .sw.un { border: 1px dashed var(--cq-border-strong); }
+    .sw.un { background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--cq-text-3) 44%, transparent) 0 1px, transparent 1px 5px); border: 1px solid var(--cq-border-strong); }
   `],
 })
 export class ABatteryComponent {
@@ -209,6 +212,13 @@ export class ABatteryComponent {
   @Input() removed = 0;
   @Input() partial = 0;
   @Input() unmitigated = 0;
+  get segments(): VizSegment[] {
+    return [
+      { key: 'rem', label: 'Risk removed', value: this.removed, tone: this.color, tickKind: 'block' },
+      { key: 'partial', label: 'Partially mitigated', value: this.partial, tone: this.color, tickKind: 'lines' },
+      { key: 'unmitigated', label: 'Unmitigated', value: this.unmitigated, tone: this.color, tickKind: 'grey' },
+    ];
+  }
 }
 
 /* ------------------------------------------------------------------ */

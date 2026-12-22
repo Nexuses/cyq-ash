@@ -159,7 +159,7 @@ const RISK_COLOR: Record<Risk, string> = {
     </div>
   `,
   styles: [`
-    :host { display: block; position: relative; min-width: 0; }
+    :host { display: block; position: relative; min-width: 0; padding-bottom: var(--cq-s5); box-sizing: border-box; }
     .w { display: flex; flex-direction: column; gap: var(--cq-s4); min-width: 0; }
     .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .sp { flex: 1; }

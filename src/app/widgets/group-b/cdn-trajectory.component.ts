@@ -40,7 +40,7 @@ const MONTH_LABELS = ['Today', '3 mo', '6 mo', '9 mo', '12 mo'];
         <div class="controls">
           <div class="ctl">
             <span class="cq-label">Likelihood</span>
-            <div class="cq-seg" role="radiogroup" aria-label="Likelihood band">
+            <div class="cq-seg cq-seg-divided" role="radiogroup" aria-label="Likelihood band">
               @for (b of bandKeys; track b) {
                 <button type="button" role="radio" [attr.aria-checked]="links.band() === b" [class.is-active]="links.band() === b" (click)="links.band.set(b)">
                   <i class="bd" [style.background]="tone(b)"></i>{{ b }}
@@ -50,7 +50,7 @@ const MONTH_LABELS = ['Today', '3 mo', '6 mo', '9 mo', '12 mo'];
           </div>
           <div class="ctl">
             <span class="cq-label">Fix by</span>
-            <div class="cq-seg" role="radiogroup" aria-label="Fix timeline">
+            <div class="cq-seg cq-seg-divided" role="radiogroup" aria-label="Fix timeline">
               @for (o of fixOptions; track o.month) {
                 <button type="button" role="radio" [attr.aria-checked]="links.fixMonth() === o.month" [class.is-active]="links.fixMonth() === o.month" (click)="links.fixMonth.set(o.month)">{{ o.label }}</button>
               }
@@ -111,8 +111,9 @@ const MONTH_LABELS = ['Today', '3 mo', '6 mo', '9 mo', '12 mo'];
     </div>
   `,
   styles: [`
-    :host { display: block; min-width: 0; }
+    :host { display: block; min-width: 0; padding-bottom: var(--cq-s4); box-sizing: border-box; }
     .w { display: flex; flex-direction: column; gap: var(--cq-s3); min-width: 0; }
+    .chart { padding-bottom: var(--cq-s4); }
     .bar { display: flex; flex-wrap: wrap; gap: var(--cq-s2); align-items: center; }
     .cq-seg { flex-wrap: wrap; max-width: 100%; }
     .cq-seg button { display: inline-flex; align-items: center; gap: 6px; }
