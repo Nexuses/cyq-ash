@@ -13,7 +13,7 @@ export const GROUP_A: WidgetDef[] = [
   {
     id: 'cyq-3r-1-os', code: 'CyQ-3R-1-OS', name: 'Overall score', family: '3 R Combined Dashboard',
     summary: 'CyQ score out of 100 and the score within reach', icon: 'gauge',
-    size: { w: 4, h: 8 }, minSize: { w: 3, h: 7 },
+    size: { w: 4, h: 8 }, minSize: { w: 4, h: 7 },
     component: ScoreHeroComponent, inputs: { part: 'score' }, source: 'D1',
   },
   {
@@ -25,20 +25,20 @@ export const GROUP_A: WidgetDef[] = [
   {
     id: 'cyq-3r-3-rrr', code: 'CyQ-3R-3-RRR', name: 'Resistance, Resilience, Readiness', family: '3 R Combined Dashboard',
     summary: 'Risk removed, partly mitigated and unmitigated for each R', icon: 'layers',
-    size: { w: 8, h: 9 }, minSize: { w: 4, h: 7 },
+    size: { w: 6, h: 9 }, minSize: { w: 4, h: 7 },
     component: AThreeRCombinedComponent, inputs: { part: 'rrr' }, source: 'old',
   },
   {
     id: 'cyq-3r-4-tc', code: 'CyQ-3R-4-TC', name: 'Technology contribution', family: '3 R Combined Dashboard',
     summary: 'Share of the selected R by technology', icon: 'layers',
-    size: { w: 5, h: 10 }, minSize: { w: 4, h: 8 },
+    size: { w: 6, h: 10 }, minSize: { w: 4, h: 8 },
     component: AThreeRCombinedComponent, inputs: { part: 'contrib' }, source: 'old+D2',
     linkedTo: 'Follows Resistance, Resilience, Readiness',
   },
   {
     id: 'cyq-3r-5-tcs', code: 'CyQ-3R-5-TCS', name: 'Individual tech score', family: '3 R Combined Dashboard',
     summary: 'Risk battery and effective score by R for the selected technology', icon: 'gauge',
-    size: { w: 4, h: 7 }, minSize: { w: 3, h: 6 },
+    size: { w: 4, h: 7 }, minSize: { w: 4, h: 6 },
     component: G1CyqThreeRComponent, inputs: { part: 'battery' }, source: 'old+D3',
     linkedTo: 'Follows Technology contribution',
   },
@@ -53,21 +53,21 @@ export const GROUP_A: WidgetDef[] = [
   {
     id: 'cyq-threatx-2-tc', code: 'CyQ-ThreatX-2-TC', name: 'Technology contribution', family: 'Threat Exposure',
     summary: 'Which technologies carry the controls for the selected phase or tactic', icon: 'layers',
-    size: { w: 4, h: 8 }, minSize: { w: 3, h: 6 },
+    size: { w: 4, h: 8 }, minSize: { w: 4, h: 6 },
     component: G1ThreatExposureComponent, inputs: { part: 'tech' }, source: 'D3',
     linkedTo: 'Follows Exposure map',
   },
   {
     id: 'cyq-threatx-3-tcs', code: 'CyQ-ThreatX-3-TCS', name: 'Individual tech score', family: 'Threat Exposure',
     summary: 'Risk battery for the selected technology, phase or tactic', icon: 'gauge',
-    size: { w: 4, h: 4 }, minSize: { w: 3, h: 4 },
+    size: { w: 4, h: 4 }, minSize: { w: 4, h: 4 },
     component: G1ThreatExposureComponent, inputs: { part: 'battery' }, source: 'D3',
     linkedTo: 'Follows Technology contribution',
   },
   {
     id: 'cyq-threatx-4-ad', code: 'CyQ-ThreatX-4-AD', name: 'Adversary', family: 'Threat Exposure',
     summary: 'Attack path from the adversary through three intercept layers to the crown jewels', icon: 'route',
-    size: { w: 8, h: 8 }, minSize: { w: 5, h: 6 },
+    size: { w: 6, h: 8 }, minSize: { w: 6, h: 6 },
     component: AThreatExposureComponent, inputs: { part: 'path' }, source: 'old+D2',
     linkedTo: 'Follows Exposure map',
   },
@@ -84,7 +84,7 @@ export const GROUP_A: WidgetDef[] = [
   {
     id: 'cyq-ixl-1', code: 'CyQ-IxL-1', name: 'Impact × likelihood visualisation', family: 'Impact × Likelihood',
     summary: 'Open gaps by business impact and likelihood; click a cell for detail', icon: 'grid',
-    size: { w: 8, h: 11 }, minSize: { w: 5, h: 8 },
+    size: { w: 6, h: 11 }, minSize: { w: 6, h: 8 },
     component: G2ImpactLikelihoodComponent, inputs: { preselect: false }, source: 'D3',
   },
 ];

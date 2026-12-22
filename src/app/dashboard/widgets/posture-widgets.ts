@@ -138,7 +138,7 @@ export class GapHeatmapComponent {
         <span class="cq-icon-chip"><cq-icon name="route" [size]="16" /></span>
         <div>
           <h3 class="cq-card-title">Where to focus</h3>
-          <p class="cq-card-sub">Risk × effort. Bubble = share of open gaps</p>
+          <p class="cq-card-sub">Risk × effort · share shown in each zone</p>
         </div>
       </header>
       }
@@ -150,7 +150,6 @@ export class GapHeatmapComponent {
               <span class="q-head"><cq-icon [name]="q.icon" [size]="16" /><span>{{ q.label }}</span></span>
               <span class="q-num" [cqCountUp]="q.gaps"></span>
               <span class="q-meta">{{ q.manDays }} md · {{ money(q.cost) }}</span>
-              <span class="bubble" [style.--s]="q.pct"></span>
               <span class="q-hint">{{ q.hint }}</span>
               @if (insights) { <span class="q-ins"><b>{{ q.pct }}%</b> of open gaps · <b>{{ q.critical }}</b> critical</span> }
             </button>
@@ -168,7 +167,7 @@ export class GapHeatmapComponent {
     .x { grid-column: 2; text-align: right; }
     .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .quad {
-      position: relative; overflow: hidden; isolation: isolate; min-height: 118px;
+      position: relative; overflow: hidden; min-height: 118px;
       display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px;
       border-radius: var(--cq-r-inner); border: 1px solid var(--cq-border); background: var(--cq-surface-2);
       text-align: left; cursor: pointer; transition: border-color var(--cq-d-fast) var(--cq-ease), transform var(--cq-d-base) var(--cq-ease);
@@ -180,21 +179,12 @@ export class GapHeatmapComponent {
     .q-meta { font: var(--cq-text-data); color: var(--cq-text-3); }
     .q-hint { font: var(--cq-text-small); color: var(--cq-text-2); max-height: 0; opacity: 0; transition: all var(--cq-d-base) var(--cq-ease); }
     .quad:hover .q-hint, .quad.is-active .q-hint { max-height: 40px; opacity: 1; }
-    .bubble {
-      position: absolute; z-index: -1; right: -10px; bottom: -10px;
-      width: calc(30px + var(--s) * 2.2px); height: calc(30px + var(--s) * 2.2px); border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--tone) 70%, white 10%), color-mix(in srgb, var(--tone) 25%, transparent) 70%);
-      opacity: .35; filter: blur(.5px); transition: transform var(--cq-d-slow) var(--cq-ease-spring), opacity var(--cq-d-base) var(--cq-ease);
-      animation: float 7s ease-in-out infinite;
-    }
     /* bare: no card chrome (the host already frames it); insights: hints always shown + share of gaps */
     .cq-card.bare { padding: 0; background: transparent; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
     .cq-card.bare::before, .cq-card.bare::after { display: none; }
     .grid2.insights .q-hint { max-height: 40px; opacity: 1; }
     .q-ins { font: var(--cq-text-data); color: var(--cq-text-2); }
     .q-ins b { color: var(--tone); font-variant-numeric: tabular-nums; }
-    .quad:hover .bubble { transform: scale(1.12); opacity: .55; }
-    @keyframes float { 50% { translate: -4px -6px; } }
   `],
 })
 export class PriorityQuadrantsComponent {
@@ -253,22 +243,31 @@ export class PriorityQuadrantsComponent {
     </article>
   `,
   styles: [`
-    :host { display: block; height: 100%; }
-    .cq-card { height: 100%; }
-    .body { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: var(--cq-s4); align-items: center; }
-    .rings { width: 104px; height: 104px; transform: rotate(-90deg); }
-    .rings circle { fill: none; stroke-width: 11; stroke-linecap: round; }
+    :host { display: block; height: 100%; min-height: 0; }
+    .cq-card { height: 100%; display: flex; flex-direction: column; box-sizing: border-box; }
+    .body {
+      display: grid; grid-template-columns: minmax(118px, auto) minmax(0, 1fr);
+      gap: var(--cq-s4) clamp(var(--cq-s5), 4cqi, var(--cq-s8));
+      align-items: center; flex: 1; min-height: 0; padding-left: 2px;
+    }
+    .rings { width: 118px; height: 118px; flex: none; transform: rotate(-90deg); }
+    .rings circle { fill: none; stroke-width: 9; stroke-linecap: butt; }
     .track { stroke: var(--cq-surface-3); }
-    .arc { animation: draw 1300ms var(--cq-ease) both; animation-delay: calc(var(--d) * 140ms); transition: opacity var(--cq-d-base) var(--cq-ease); filter: drop-shadow(0 0 4px color-mix(in srgb, currentColor 40%, transparent)); }
+    .arc { animation: draw 1300ms var(--cq-ease) both; animation-delay: calc(var(--d) * 140ms); transition: opacity var(--cq-d-base) var(--cq-ease); }
     .arc.dim { opacity: .25; }
     @keyframes draw { from { stroke-dasharray: 0 999; } }
-    .keys { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-    .keys li { display: grid; grid-template-columns: 10px 1fr auto; column-gap: 8px; align-items: center; padding: 6px 8px; margin: 0 -8px; border-radius: 10px; cursor: default; transition: background-color var(--cq-d-fast) var(--cq-ease); }
+    .keys { list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; gap: 8px; justify-self: stretch; }
+    .keys li {
+      display: grid; grid-template-columns: 10px minmax(0, 1fr) auto;
+      grid-template-rows: auto auto; column-gap: 10px; row-gap: 2px; align-items: center;
+      padding: 8px 10px; margin: 0; border-radius: var(--cq-r-chip); cursor: default;
+      transition: background-color var(--cq-d-fast) var(--cq-ease);
+    }
     .keys li.is-active { background: var(--cq-surface-2); }
-    .k-label { font: 600 12px/1.2 var(--cq-font-sans); color: var(--cq-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .k-val { font: 600 13px/1 var(--cq-font-mono); color: var(--cq-text); }
-    .k-sub { grid-column: 2 / -1; font: var(--cq-text-data); color: var(--cq-text-3); }
-    @media (max-width: 400px) { .body { grid-template-columns: 1fr; justify-items: center; } }
+    .k-label { grid-column: 2; grid-row: 1 / 3; font: 600 12px/1.25 var(--cq-font-sans); color: var(--cq-text); align-self: center; }
+    .k-val { grid-column: 3; grid-row: 1; font: 600 clamp(17px, 2.4cqi, 22px)/1 var(--cq-font-mono); color: var(--cq-text); text-align: right; }
+    .k-sub { grid-column: 3; grid-row: 2; font: var(--cq-text-small); color: var(--cq-text-3); text-align: right; white-space: nowrap; }
+    @media (max-width: 400px) { .body { grid-template-columns: 1fr; justify-items: center; } .keys { padding: 0; } }
   `],
 })
 export class PostureRingsComponent {

@@ -5,7 +5,7 @@ import { DetailDrawerComponent } from '../dashboard/widgets/detail-drawer.compon
 import { CATEGORIES } from '../widgets/widget.model';
 import { GridGlowComponent } from './grid-glow.component';
 
-/** Portal shell: navy sidebar, top bar, black graph-sheet canvas. */
+/** Portal shell: glass sidebar, top bar, aurora canvas with soft grid. */
 @Component({
   selector: 'cq-shell',
   standalone: true,
@@ -57,18 +57,22 @@ import { GridGlowComponent } from './grid-glow.component';
       min-height: 100dvh; display: grid; grid-template-columns: var(--cq-sidebar-w) minmax(0, 1fr);
       background-color: var(--cq-bg); color: var(--cq-text); font: var(--cq-text-body);
       background-image:
+        var(--cq-aurora-1), var(--cq-aurora-2), var(--cq-aurora-3),
         linear-gradient(var(--cq-grid-line-major) 1px, transparent 1px),
         linear-gradient(90deg, var(--cq-grid-line-major) 1px, transparent 1px),
         linear-gradient(var(--cq-grid-line) 1px, transparent 1px),
         linear-gradient(90deg, var(--cq-grid-line) 1px, transparent 1px);
-      background-size: 160px 160px, 160px 160px, 32px 32px, 32px 32px;
+      background-size: 100% 100%, 100% 100%, 100% 100%, 120px 120px, 120px 120px, 24px 24px, 24px 24px;
       background-attachment: fixed;
     }
     .side {
       z-index: 2;
       position: sticky; top: 0; height: 100dvh; overflow-y: auto;
       display: flex; flex-direction: column; gap: 6px; padding: 28px 20px;
-      background: var(--cq-sidebar); border-right: 1px solid var(--cq-border);
+      background: var(--cq-sidebar);
+      backdrop-filter: blur(var(--cq-blur-card, 18px)) saturate(130%);
+      -webkit-backdrop-filter: blur(var(--cq-blur-card, 18px)) saturate(130%);
+      border-right: 1px solid var(--cq-border);
     }
     .brand { display: flex; align-items: center; justify-content: space-between; margin-bottom: 36px; }
     .logo {
@@ -80,12 +84,12 @@ import { GridGlowComponent } from './grid-glow.component';
     .nav-head { margin: 18px 0 8px; font: var(--cq-text-label); letter-spacing: .1em; text-transform: uppercase; color: var(--cq-text); }
     .nav { display: flex; flex-direction: column; gap: 2px; }
     .nav a {
-      display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--cq-r-chip);
-      font: var(--cq-text-data); letter-spacing: .08em; text-transform: uppercase; color: var(--cq-text-2); text-decoration: none;
+      display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: var(--cq-r-pill);
+      font: var(--cq-text-small); font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--cq-text-2); text-decoration: none;
       border: 1px solid transparent;
     }
     .nav a:hover { color: var(--cq-text); background: var(--cq-surface-2); }
-    .nav a.is-on { color: var(--cq-accent-2); border-color: var(--cq-border); background: var(--cq-surface-2); }
+    .nav a.is-on { color: var(--cq-text); border-color: var(--cq-border-strong); background: var(--cq-surface-3); }
     .nav a:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 1px; }
 
     .main { position: relative; z-index: 1; min-width: 0; display: flex; flex-direction: column; }

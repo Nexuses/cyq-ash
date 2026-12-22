@@ -31,7 +31,7 @@ export const GROUP_B: WidgetDef[] = [
   {
     id: 'cyq-priority-1-sort', code: 'CyQ-Priority-1-sort', name: 'Overall, By engine, By work', family: 'Priority — Where to Focus',
     summary: 'Switch the priority view between the overall map, engines and work types', icon: 'layers',
-    size: { w: 12, h: 3 }, minSize: { w: 3, h: 3 },
+    size: { w: 12, h: 3 }, minSize: { w: 4, h: 3 },
     component: PriorityFocusComponent, inputs: { part: 'sort' }, source: 'old',
   },
   {
@@ -58,26 +58,26 @@ export const GROUP_B: WidgetDef[] = [
   {
     id: 'cyq-livet-2-ff', code: 'CyQ-LiveT-2-FF', name: 'Filtration funnel', family: 'Live Threats — Threat Board',
     summary: 'How the global vulnerability pool narrows to what is exposed in our estate', icon: 'funnel',
-    size: { w: 7, h: 8 }, minSize: { w: 4, h: 5 },
+    size: { w: 6, h: 8 }, minSize: { w: 4, h: 5 },
     component: ThreatFunnelComponent, inputs: { bare: true }, source: 'D1',
   },
   {
     id: 'cyq-livet-3-mxe', code: 'CyQ-LiveT-3-MxE', name: 'Categorisation · Match × Exposure', family: 'Live Threats — Threat Board',
     summary: 'Threats by how surely they match our estate and how exposed we are, as verdicts', icon: 'grid',
-    size: { w: 5, h: 7 }, minSize: { w: 4, h: 5 },
+    size: { w: 6, h: 7 }, minSize: { w: 4, h: 5 },
     component: ThreatRadarComponent, inputs: { part: 'matrix' }, source: 'D2',
     linkedTo: 'Follows the scope picked on Active targets, defence domains, critical audit gaps',
   },
   {
     id: 'cyq-livet-4-radar', code: 'CyQ-LiveT-4-Radar', name: 'Sweep: active 360° defence scope', family: 'Live Threats — Threat Board',
     summary: 'Top 10 live threats on a radar; the centre is the most immediate', icon: 'radar',
-    size: { w: 4, h: 11 }, minSize: { w: 3, h: 7 },
+    size: { w: 4, h: 11 }, minSize: { w: 4, h: 7 },
     component: G2LiveThreatsComponent, inputs: { part: 'radar' }, source: 'D3',
   },
   {
     id: 'cyq-livet-5-top10', code: 'CyQ-LiveT-5-top10', name: 'Top 10 highest vulnerabilities', family: 'Live Threats — Threat Board',
     summary: 'Priority queue of the ten most urgent vulnerabilities, with the full dossier on click', icon: 'alert',
-    size: { w: 8, h: 17 }, minSize: { w: 4, h: 7 },
+    size: { w: 6, h: 17 }, minSize: { w: 4, h: 7 },
     component: ThreatRadarComponent, inputs: { part: 'top10' }, source: 'old',
   },
 
@@ -85,7 +85,7 @@ export const GROUP_B: WidgetDef[] = [
   {
     id: 'cyq-livet-action', code: 'CyQ-LiveT-Action', name: 'Act now, Attend, Monitor, Watch, Track', family: 'Live Threats — Hit List',
     summary: 'Live threats in five action buckets; pick one to filter the hit list', icon: 'target',
-    size: { w: 7, h: 4 }, minSize: { w: 3, h: 4 },
+    size: { w: 6, h: 4 }, minSize: { w: 4, h: 4 },
     component: ThreatHitlistComponent, inputs: { part: 'buckets' }, source: 'D2',
   },
   {

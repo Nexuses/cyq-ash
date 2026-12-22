@@ -133,7 +133,7 @@ const SIZE = 172, STROKE = 12;
               }
             </div>
             <span class="cq-label sub">{{ activeLabel() }} risk battery</span>
-            <cq-viz-meter [segments]="battery()" unit="%" [height]="14" />
+            <cq-viz-meter variant="lines" [segments]="battery()" unit="%" [height]="40" [lineGap]="7" />
             <span class="cq-label sub">Effective score by R</span>
             <div class="prof">
               @for (card of cards; track card.key) {

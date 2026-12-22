@@ -155,7 +155,8 @@
 }
 
 .pie-slice-label{
-  fill:#050505;
+  fill:var(--cq-text);
+  display:none;
   font-size:10px;
   font-weight:800;
   pointer-events:none;

@@ -3,7 +3,7 @@
 Every placeable widget is **one row of the client's widget sheet** ("Final Selection"). It renders the
 design the client selected for that row. Per the client meeting, "selected" fixes the **data
 representation** (layout, chart type, information flow), not colours, fonts or icons: those follow the
-portal look (dark navy panels, square edges, mono caps labels, light-blue figures; tokens in
+portal look (dark glass panels, soft radii, sentence-case titles, light-blue figures; tokens in
 `src/styles/cyq-design-system.css`).
 
 ## The pieces
@@ -48,19 +48,31 @@ portal look (dark navy panels, square edges, mono caps labels, light-blue figure
      family: '3 R Combined Dashboard',   // must match a FAMILIES name
      summary: 'CyQ score out of 100 and how far it is from Leading',  // one client-facing line
      icon: 'gauge',                // a cq-icon name (see src/app/ui/cyq-icon.component.ts)
-     size: { w: 4, h: 7 },         // 12-col grid; h in 40px rows (+12px gap) for the builder
-     minSize: { w: 3, h: 5 },
+     size: { w: 4, h: 7 },         // width must be 4 (⅓), 6 (½), or 12 (full) columns; h in 40px rows (+12px gap)
+     minSize: { w: 4, h: 5 },
      component: ScoreHeroComponent, inputs: { part: 'score' },
      source: 'D1',                 // code-only
    }
    ```
    Pick `size` so the widget fits its content at that size on a 1440px screen (builder column ≈ 80px).
 
+## Layout widths
+
+Horizontal span is fixed to **three tiers** on the 12-column grid:
+
+| Columns | Span | Use |
+| --- | --- | --- |
+| 4 | ⅓ width | KPI-style, narrow widgets |
+| 6 | ½ width | Standard charts and tables |
+| 12 | Full width | Maps, wide composites |
+
+Use `snapCol()` from `src/app/pages/builder-layout.ts` when adding or resizing. The widget dashboard sets **min-height** from `size.h` so rows align without empty gaps; builder height stays flexible.
+
 ## Look
 
-- Tokens only (`var(--cq-*)`), no raw colours. Square edges: in any component you touch, replace
-  hard-coded radii above 4px with `var(--cq-r-inner)` / `var(--cq-r-chip)` (keep circles circular).
-- Labels in mono caps (`var(--cq-text-label)`), figures in `var(--cq-figure)` or the semantic tones.
+- Tokens only (`var(--cq-*)`), no raw colours. Use `var(--cq-r-card)`, `var(--cq-r-inner)`, `var(--cq-r-chip)`, `var(--cq-r-pill)` for corners.
+- Card titles are sentence case (`var(--cq-text-title)`); mono caps only for eyebrows and data labels (`var(--cq-text-label)` / `var(--cq-text-data)`). Figures use `var(--cq-figure)` or semantic tones.
+- Pie/donut labels belong **outside** the slice with leader lines (`src/app/ui/viz/pie-callouts.ts`); use a compact legend for thin slices.
 - Works at phone width (card ≈ 340px wide) and at its builder size; reduced motion respected.
 - **Copy is client-facing** (CLAUDE.md rule 7): no "legacy", "D1/D2/D3", "old design", "mock", "payload", version tags or file names on screen.
 - **Never change the data** (CLAUDE.md rule 1).

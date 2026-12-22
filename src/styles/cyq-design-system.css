@@ -39,36 +39,38 @@
 }
 
 /* ---------- Tokens: dark (default) ----------
-   Follows the CyQ portal design (Figma "cyq ui design"): black canvas with a faint blue grid,
-   deep-navy square panels with thin blue borders, monospace caps labels, light-blue figures. */
+   OpsPulse-style glass on a deep neutral canvas; chart/accent semantics unchanged. */
 :root,
 :root[data-theme="dark"], [data-theme="dark"] {
   color-scheme: dark;
-  --cq-bg: #02060b;
-  --cq-bg-elev: #07111d;
-  --cq-glow-1: rgba(59, 130, 246, .22);
-  --cq-glow-2: rgba(45, 212, 191, .10);
-  --cq-glow-3: rgba(96, 165, 250, .10);
-  --cq-grid-line: rgba(96, 165, 250, .07);
-  --cq-grid-line-major: rgba(96, 165, 250, .13);
-  /* Cursor light on the grid (cq-grid-glow) */
-  --cq-grid-glow: rgba(147, 197, 253, .30);
-  --cq-grid-glow-wash: rgba(79, 143, 247, .07);
+  --cq-bg: #0c0c12;
+  --cq-bg-elev: #14141c;
+  --cq-glow-1: rgba(79, 143, 247, .18);
+  --cq-glow-2: rgba(251, 146, 60, .14);
+  --cq-glow-3: rgba(167, 139, 250, .12);
+  --cq-aurora-1: radial-gradient(ellipse 55% 45% at 12% 8%, var(--cq-glow-2), transparent 70%);
+  --cq-aurora-2: radial-gradient(ellipse 50% 40% at 88% 18%, var(--cq-glow-1), transparent 68%);
+  --cq-aurora-3: radial-gradient(ellipse 45% 38% at 50% 92%, var(--cq-glow-3), transparent 72%);
+  --cq-grid-line: rgba(255, 255, 255, .035);
+  --cq-grid-line-major: rgba(255, 255, 255, .06);
+  --cq-grid-glow: rgba(255, 255, 255, .12);
+  --cq-grid-glow-wash: rgba(79, 143, 247, .06);
 
-  --cq-surface: rgba(9, 27, 46, .88);
-  --cq-surface-2: rgba(96, 165, 250, .06);
-  --cq-surface-3: rgba(96, 165, 250, .11);
-  --cq-surface-solid: #0a1b2e;
-  --cq-sidebar: #0a1a2c;
-  --cq-border: rgba(96, 165, 250, .16);
-  --cq-border-strong: rgba(96, 165, 250, .34);
-  --cq-highlight: rgba(147, 197, 253, .06);
-  --cq-shadow: 0 0 0 1px rgba(2, 6, 11, .6), 0 18px 36px -24px rgba(0, 0, 0, .9);
+  --cq-blur-card: 22px;
+  --cq-surface: rgba(255, 255, 255, .045);
+  --cq-surface-2: rgba(255, 255, 255, .03);
+  --cq-surface-3: rgba(255, 255, 255, .07);
+  --cq-surface-solid: #1a1a24;
+  --cq-sidebar: rgba(14, 14, 20, .72);
+  --cq-border: rgba(255, 255, 255, .10);
+  --cq-border-strong: rgba(255, 255, 255, .16);
+  --cq-highlight: rgba(255, 255, 255, .06);
+  --cq-shadow: 0 1px 0 rgba(255, 255, 255, .06) inset, 0 24px 48px -28px rgba(0, 0, 0, .65);
 
-  --cq-text: #e6eefa;
-  --cq-text-2: #9db1c8;
-  --cq-text-3: #627a94;
-  --cq-text-inverse: #02060b;
+  --cq-text: #f4f4f8;
+  --cq-text-2: #a8a8b8;
+  --cq-text-3: #6e6e7e;
+  --cq-text-inverse: #0c0c12;
   --cq-figure: #9ccbff;
 
   --cq-accent: #4f8ff7;
@@ -93,11 +95,8 @@
   --cq-heat-3: rgba(79, 143, 247, .68);
   --cq-heat-4: #9ccbff;
 
-  --cq-hero-bg: radial-gradient(120% 90% at 50% 0%, #10345c 0%, #0a1b2e 55%, #050d17 100%);
+  --cq-hero-bg: radial-gradient(120% 90% at 50% 0%, #1a2840 0%, #12121a 55%, #0a0a10 100%);
   --cq-hero-ring: rgba(147, 197, 253, .65);
-
-  /* Square, panel-like shapes */
-  --cq-r-card: 4px; --cq-r-inner: 3px; --cq-r-chip: 3px; --cq-r-pill: 3px;
 }
 
 /* ---------- Tokens: light ---------- */
@@ -186,8 +185,8 @@ body.cq-body * { scrollbar-color: var(--cq-border-strong) transparent; }
   content: "";
   position: absolute; inset: 0;
   border-radius: inherit;
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(var(--cq-blur-card, 18px)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--cq-blur-card, 18px)) saturate(140%);
   pointer-events: none;
   z-index: -2;
 }
@@ -207,6 +206,26 @@ body.cq-body * { scrollbar-color: var(--cq-border-strong) transparent; }
 .cq-card.is-interactive { cursor: pointer; }
 .cq-card.is-interactive:active { transform: scale(.995); }
 .cq-card:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 2px; }
+
+/* Glass panel (widget cards, nested shells) — same blur stack as .cq-card without padding */
+.cq-glass-panel {
+  position: relative;
+  isolation: isolate;
+  background: var(--cq-surface);
+  border: 1px solid var(--cq-border);
+  border-radius: var(--cq-r-card);
+  box-shadow: var(--cq-shadow);
+  overflow: hidden;
+}
+.cq-glass-panel::after {
+  content: "";
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  backdrop-filter: blur(var(--cq-blur-card, 18px)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--cq-blur-card, 18px)) saturate(140%);
+  pointer-events: none;
+  z-index: -2;
+}
 
 .cq-card-head {
   display: flex; align-items: center; gap: var(--cq-s2);

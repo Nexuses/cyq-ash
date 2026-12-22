@@ -84,7 +84,7 @@ export class TechGlyphComponent {
     circle { fill: none; stroke-linecap: round; }
     .track { stroke: var(--cq-surface-3); }
     .target { stroke: color-mix(in srgb, var(--cq-accent) 22%, transparent); }
-    .value { animation: draw var(--cq-d-draw) var(--cq-ease) both; filter: drop-shadow(0 0 6px color-mix(in srgb, currentColor 0%, transparent)); }
+    .value { animation: draw var(--cq-d-draw) var(--cq-ease) both; filter: drop-shadow(0 0 8px color-mix(in srgb, currentColor 28%, transparent)); }
     @keyframes draw { from { stroke-dasharray: 0 9999; } }
     .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
   `],
@@ -113,6 +113,14 @@ export class VizRingComponent {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (variant === 'lines') {
+      <div class="line-bar" [style.height.px]="height" [style.--gap.px]="lineGap" (pointerleave)="tip.set(null)">
+        @for (t of lineTicks; track $index; let i = $index) {
+          <span class="line" [class.empty]="t.empty" [class.hollow]="t.hollow" [style.--tone]="t.tone" [style.--d]="i"
+            [attr.aria-hidden]="t.empty"></span>
+        }
+      </div>
+    } @else {
     <div class="bar" [style.height.px]="height" (pointerleave)="tip.set(null)">
       @for (s of segments; track s.label; let i = $index) {
         <button type="button" class="seg" [class.hatch]="s.hatch" [class.dim]="active !== null && active !== (s.key ?? s.label)"
@@ -122,6 +130,7 @@ export class VizRingComponent {
       }
       @if (tip(); as t) { <span class="tip" [style.left.px]="t.x"><strong>{{ t.title }}</strong>{{ t.text }}</span> }
     </div>
+    }
     @if (legend) {
       <div class="legend">
         @for (s of segments; track s.label) {
@@ -132,8 +141,13 @@ export class VizRingComponent {
   `,
   styles: [`
     :host { display: block; }
-    .bar { position: relative; display: flex; gap: 3px; }
-    .seg { flex: 1 1 0; min-width: 4px; border: 0; padding: 0; border-radius: var(--cq-r-chip); background: var(--tone); cursor: pointer;
+    .line-bar { display: flex; flex-wrap: wrap; align-content: stretch; align-items: stretch; gap: var(--gap, 7px); width: 100%; }
+    .line { flex: 0 0 2px; width: 2px; border-radius: 1px; background: var(--tone); animation: line-in 450ms var(--cq-ease) both; animation-delay: calc(min(var(--d), 80) * 4ms); }
+    .line.hollow { background: transparent; border: 1px solid var(--tone); }
+    .line.empty { background: transparent; border: 1px solid var(--cq-border); opacity: .35; }
+    @keyframes line-in { from { transform: scaleY(0); opacity: 0; } }
+    .bar { position: relative; display: flex; gap: 0; }
+    .seg { flex: 1 1 0; min-width: 4px; border: 0; padding: 0; border-radius: 0; background: var(--tone); cursor: pointer;
            transform-origin: left; animation: grow var(--cq-d-draw) var(--cq-ease) both; animation-delay: calc(var(--d) * 90ms);
            transition: opacity var(--cq-d-base) var(--cq-ease), filter var(--cq-d-fast) var(--cq-ease); }
     .seg:hover { filter: brightness(1.12) saturate(1.1); }
@@ -154,13 +168,27 @@ export class VizRingComponent {
 })
 export class VizMeterComponent {
   @Input() segments: VizSegment[] = [];
-  @Input() height = 12;
+  /** `bar` = proportional segments; `lines` = 100 thin ticks coloured by share. */
+  @Input() variant: 'bar' | 'lines' = 'bar';
+  @Input() height = 10;
+  @Input() lineGap = 7;
   @Input() legend = true;
   @Input() unit = '';
   @Input() active: string | null = null;
   @Output() pick = new EventEmitter<string>();
   readonly tip = signal<{ x: number; title: string; text: string } | null>(null);
   get total(): number { return this.segments.reduce((a, s) => a + (s.value || 0), 0) || 1; }
+  get lineTicks(): Array<{ tone: string; empty?: boolean; hollow?: boolean }> {
+    const out: Array<{ tone: string; empty?: boolean; hollow?: boolean }> = [];
+    for (const s of this.segments) {
+      const n = Math.max(0, Math.round((s.value / this.total) * 100));
+      const id = (s.key ?? s.label).toLowerCase();
+      const hollow = id.includes('unmit');
+      for (let i = 0; i < n; i++) out.push({ tone: s.tone, hollow });
+    }
+    while (out.length < 100) out.push({ tone: 'var(--cq-border)', empty: true });
+    return out.slice(0, 100);
+  }
   pct(v: number): number { return Math.round((v / this.total) * 100); }
   fmt(v: number): string { return (Math.round(v * 10) / 10).toLocaleString('en-US'); }
   hover(e: PointerEvent, s: VizSegment): void {
@@ -343,8 +371,8 @@ export class VizTankComponent {
   `,
   styles: [`
     :host { display: block; }
-    .row { width: 100%; display: grid; grid-template-columns: 30px minmax(0, 1.3fr) minmax(48px, 1fr) auto; align-items: center; gap: 10px;
-           padding: 7px 8px; margin: 0 -8px; width: calc(100% + 16px); border: 1px solid transparent; border-radius: var(--cq-r-inner); background: transparent; text-align: left; cursor: pointer;
+    .row { width: 100%; display: grid; grid-template-columns: 30px minmax(0, 1.3fr) minmax(52px, 1fr) auto; align-items: center; gap: 10px;
+           padding: 8px 10px; margin: 0 -8px; width: calc(100% + 16px); border: 1px solid transparent; border-radius: var(--cq-r-inner); background: transparent; text-align: left; cursor: pointer;
            transition: background-color var(--cq-d-fast) var(--cq-ease), border-color var(--cq-d-fast) var(--cq-ease); }
     .row.static { cursor: default; }
     .row:hover { background: var(--cq-surface-2); }
@@ -354,7 +382,7 @@ export class VizTankComponent {
     .text { display: flex; flex-direction: column; min-width: 0; }
     .text strong { font: 600 13px/1.25 var(--cq-font-sans); color: var(--cq-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .text small { font: var(--cq-text-data); color: var(--cq-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .track { height: 6px; border-radius: var(--cq-r-pill); background: var(--cq-surface-3); overflow: hidden; }
+    .track { height: 8px; border-radius: var(--cq-r-pill); background: var(--cq-surface-3); overflow: hidden; }
     .fill { display: block; height: 100%; border-radius: var(--cq-r-pill); transform-origin: left; animation: grow 900ms var(--cq-ease) both; }
     @keyframes grow { from { transform: scaleX(0); } }
     .val { font: 600 13px/1 var(--cq-font-mono); color: var(--cq-text); text-align: right; min-width: 36px; }

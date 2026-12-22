@@ -6,7 +6,8 @@ import { endpoint } from '../../dash2.model';
 import { ExcelWidgetData, ScoreBand, ThreeRSummaryCard, ThreeRTechnologyRow } from '../../../../services/excel-widget-data.service';
 import { EXCEL_EXEC_VOICES_BY_CATEGORY, ExcelControlVoice } from '../../../../services/excel-exec-voice-database';
 import { getTechIconDataUri } from '../../../../tech-icons';
-import { ABatteryComponent, AScopeSelectComponent, AVoicePanelComponent, ScopeChange, TECH_PALETTE, pieSlicePath, polar, sliceLabelRotation, tween } from './a-shared';
+import { pieCalloutGeom } from '../../../ui/viz/pie-callouts';
+import { ABatteryComponent, AScopeSelectComponent, AVoicePanelComponent, ScopeChange, TECH_PALETTE, pieSlicePath, polar, tween } from './a-shared';
 
 type Dim = 'resistance' | 'resilience' | 'readiness';
 type CellState = 'green' | 'orange' | 'red';
@@ -110,6 +111,16 @@ const CX = 210, CY = 210, R = 126;
         </div>
         }
 
+        @if (part === 'rrr' || part === 'all') {
+          <div class="brick-toolbar" role="group" aria-label="Brick chart layout">
+            <span class="cq-label">Chart layout</span>
+            <div class="cq-seg">
+              <button type="button" [class.is-active]="links.brickLayout() === 'grid'" (click)="links.setBrickLayout('grid')">Grid</button>
+              <button type="button" [class.is-active]="links.brickLayout() === 'strip'" (click)="links.setBrickLayout('strip')">Strip</button>
+            </div>
+          </div>
+        }
+
         @if (part !== 'bottom') {
         @for (card of summaryCards; track card.key; let ci = $index) {
           <button type="button" class="rcard cq-anim-host" [class.active]="dim() === card.key" [style.--c]="dimColor(card.key)"
@@ -120,7 +131,7 @@ const CX = 210, CY = 210, R = 126;
               <span class="rname">{{ card.label }}</span>
               @if (dim() === card.key) { <cq-icon name="check" [size]="14" class="rcheck" /> }
             </div>
-            <div class="ticket" aria-hidden="true">
+            <div class="ticket" [class.ticket-strip]="links.brickLayout() === 'strip'" aria-hidden="true">
               @for (cell of cells(card); track $index; let i = $index) {
                 <span class="tc" [class]="'tc ' + cell" [style.--d]="i + ci * 12"
                       [class.lit]="hoverCell()?.key === card.key && hoverCell()?.state === cell"
@@ -162,7 +173,7 @@ const CX = 210, CY = 210, R = 126;
         }
         <div class="dl" [class.solo]="part === 'contrib'">
           <div class="pie-wrap" (pointerleave)="tip.set(null)">
-            <svg viewBox="70 70 280 280" class="pie" role="img" aria-label="3 R technology contribution pie chart">
+            <svg viewBox="0 0 420 420" class="pie" role="img" aria-label="3 R technology contribution pie chart">
               <g class="pie-in">
                 @for (s of slices(); track s.technology) {
                   <g class="sg" [attr.transform]="sliceTransform(s)" tabindex="0" role="button"
@@ -171,16 +182,11 @@ const CX = 210, CY = 210, R = 126;
                      (click)="selectTechnology(s.technology)" (keydown.enter)="selectTechnology(s.technology)" (keydown.space)="selectTechnology(s.technology); $event.preventDefault()"
                      (pointermove)="showTip($event, s.technology, s.percentage + '% contribution · effective ' + s.value + '%')">
                     <path [attr.d]="s.path" [style.fill]="s.color" class="slice" [class.on]="selectedTech() === s.technology" [class.off]="!!selectedTech() && selectedTech() !== s.technology" />
-                    @if (icon(s.technology); as uri) {
-                      <image class="ico" [attr.href]="uri" [attr.x]="s.labelX - s.iconSize / 2" [attr.y]="s.labelY - s.iconSize / 2"
-                             [attr.width]="s.iconSize" [attr.height]="s.iconSize" preserveAspectRatio="xMidYMid meet" />
-                    } @else if (s.endAngle - s.startAngle >= 14 || selectedTech() === s.technology) {
-                      <text class="sl" [attr.x]="s.labelX" [attr.y]="s.labelY" [attr.font-size]="s.fontSize || labelFont(s)" text-anchor="middle" dominant-baseline="middle"
-                            [attr.transform]="'rotate(' + labelRot(s) + ' ' + s.labelX + ' ' + s.labelY + ')'">
-                        @for (line of labelLines(s.technology); track $index; let li = $index) {
-                          <tspan [attr.x]="s.labelX" [attr.y]="labelLineY(s, li)">{{ line }}</tspan>
-                        }
-                      </text>
+                    @let co = pieCo(s);
+                    @if (co.showLeader) {
+                      <polyline class="leader" [attr.points]="co.points" />
+                      <text class="co-lbl" [attr.x]="co.tx" [attr.y]="co.ty" [attr.text-anchor]="co.anchor" [attr.dominant-baseline]="co.baseline">{{ s.technology }}</text>
+                      <text class="co-sub" [attr.x]="co.tx" [attr.y]="co.subY" [attr.text-anchor]="co.anchor" [attr.dominant-baseline]="co.baseline">{{ s.percentage }}%</text>
                     }
                   </g>
                 }
@@ -189,6 +195,15 @@ const CX = 210, CY = 210, R = 126;
               @if (selectedTech()) { <text [attr.x]="cx" y="200" text-anchor="middle" class="core-lbl">TECH</text> }
               <text [attr.x]="cx" [attr.y]="selectedTech() ? 222 : 214" text-anchor="middle" class="core-val">{{ selectedTech() || activeCard().label }}</text>
             </svg>
+            <div class="pie-keys" aria-hidden="false">
+              @for (s of slices(); track s.technology) {
+                @if (!pieCo(s).showLeader) {
+                  <button type="button" class="key" (click)="selectTechnology(s.technology)">
+                    <i [style.background]="s.color"></i><span>{{ s.technology }}</span><b>{{ s.percentage }}%</b>
+                  </button>
+                }
+              }
+            </div>
           </div>
 
           @if (part === 'all' && displayRow(); as row) {
@@ -257,16 +272,21 @@ const CX = 210, CY = 210, R = 126;
       animation: cq-rise 600ms var(--cq-ease) both;
     }
     .rcard:hover { border-color: var(--cq-border-strong); transform: translateY(-2px); }
-    .rcard.active { border-color: var(--c); background: color-mix(in srgb, var(--c) 8%, var(--cq-surface-2)); box-shadow: 0 0 0 1px var(--c), 0 14px 30px -18px var(--c); }
+    .rcard.active { border-color: color-mix(in srgb, var(--c) 55%, var(--cq-border)); background: color-mix(in srgb, var(--c) 5%, var(--cq-surface-2)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 28%, transparent); }
     .rcard:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 2px; }
     .rhead { display: flex; align-items: center; gap: 8px; }
     .rname { font: var(--cq-text-title); font-size: 15px; color: var(--cq-text); }
     .rcheck { margin-left: auto; color: var(--c); }
-    .ticket { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; width: 100%; max-width: 220px; align-self: center; }
-    .tc { aspect-ratio: 1; border-radius: 3px; border: 1px solid var(--cq-border); animation: cell-in 380ms var(--cq-ease) both; animation-delay: calc(var(--d) * 5ms); transition: opacity var(--cq-d-fast) var(--cq-ease), transform var(--cq-d-fast) var(--cq-ease); }
+    .brick-toolbar { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+    .brick-toolbar .cq-label { margin: 0; }
+    .ticket { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; width: 100%; max-width: 220px; align-self: center; }
+    .ticket.ticket-strip { grid-template-columns: repeat(100, minmax(0, 1fr)); max-width: 100%; gap: 1px; height: 10px; align-items: stretch; }
+    .tc { aspect-ratio: 1; border-radius: 2px; border: 1px solid var(--cq-border); animation: cell-in 380ms var(--cq-ease) both; animation-delay: calc(var(--d) * 5ms); transition: opacity var(--cq-d-fast) var(--cq-ease), transform var(--cq-d-fast) var(--cq-ease); }
+    .ticket-strip .tc { aspect-ratio: auto; height: 100%; min-width: 0; border-radius: 1px; }
     .tc.green { background: var(--c); border-color: var(--c); }
-    .tc.orange { background: repeating-linear-gradient(-45deg, var(--c) 0 2px, transparent 2px 4.5px); border-color: color-mix(in srgb, var(--c) 55%, transparent); }
-    .tc.red { background: transparent; border-color: var(--cq-border-strong); }
+    .tc.orange { background: repeating-linear-gradient(-45deg, var(--c) 0 1px, transparent 1px 3px); border-color: color-mix(in srgb, var(--c) 45%, transparent); }
+    .ticket-strip .tc.orange { background: repeating-linear-gradient(-45deg, var(--c) 0 0.5px, transparent 0.5px 2px); }
+    .tc.red { background: transparent; border: 1px solid color-mix(in srgb, var(--c) 35%, var(--cq-border-strong)); }
     .tc.lit { transform: scale(1.12); }
     .tc.dim { opacity: .25; }
     @keyframes cell-in { from { opacity: 0; transform: scale(.3); } }
@@ -288,16 +308,24 @@ const CX = 210, CY = 210, R = 126;
     .dh p { margin: 4px 0 0; font: var(--cq-text-small); color: var(--cq-text-3); }
     .dl { display: grid; grid-template-columns: 1fr; gap: var(--cq-s4); margin-top: var(--cq-s3); align-items: center; }
     @container w2 (min-width: 760px) { .dl { grid-template-columns: minmax(280px, 1fr) minmax(0, 1.1fr); } }
-    .pie-wrap { display: grid; place-items: center; }
-    .pie { width: 100%; max-width: 340px; height: auto; overflow: visible; }
+    .pie-wrap { display: grid; place-items: center; width: 100%; overflow: visible; }
+    .pie { width: 100%; max-width: 380px; height: auto; overflow: visible; }
+    .dl.solo .pie { max-width: min(100%, 400px); }
     .pie-in { transform-origin: 210px 210px; animation: pie-in 900ms var(--cq-ease) both; }
     @keyframes pie-in { from { opacity: 0; transform: rotate(-40deg) scale(.85); } }
     .sg { cursor: pointer; outline: none; transition: transform var(--cq-d-base) var(--cq-ease); }
-    .slice { stroke: var(--cq-surface-solid); stroke-width: 2; transition: opacity var(--cq-d-base) var(--cq-ease), filter var(--cq-d-fast) var(--cq-ease); }
+    .slice { stroke: none; transition: opacity var(--cq-d-base) var(--cq-ease), filter var(--cq-d-fast) var(--cq-ease); }
     .sg:hover .slice, .sg:focus-visible .slice { filter: brightness(1.12) saturate(1.1); }
-    .sg:focus-visible .slice { stroke: var(--cq-text); stroke-width: 2.5; }
-    .slice.on { stroke: var(--cq-text); stroke-width: 2.5; }
+    .sg:focus-visible .slice { filter: brightness(1.08); outline: 1px solid var(--cq-border-strong); }
+    .slice.on { filter: brightness(1.1); }
     .slice.off { opacity: .55; }
+    .leader { fill: none; stroke: var(--cq-border-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+    .co-lbl { fill: var(--cq-text); font: 600 9px/1.2 var(--cq-font-sans); pointer-events: none; }
+    .co-sub { fill: var(--cq-text-2); font: 500 8px/1 var(--cq-font-mono); pointer-events: none; }
+    .pie-keys { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; max-width: 340px; }
+    .pie-keys .key { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--cq-border); border-radius: var(--cq-r-pill); padding: 4px 10px; background: var(--cq-surface-2); color: var(--cq-text-2); font: var(--cq-text-small); cursor: pointer; }
+    .pie-keys .key i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+    .pie-keys .key b { font: var(--cq-text-data); color: var(--cq-text); }
     .ico { pointer-events: none; filter: brightness(0) opacity(.72); }
     :host-context([data-theme="light"]) .ico { filter: none; }
     .sl { fill: var(--cq-text-inverse); font-family: var(--cq-font-mono); font-weight: 700; pointer-events: none; }
@@ -313,6 +341,7 @@ const CX = 210, CY = 210, R = 126;
 
     /* single-part layouts (dashboard widgets) */
     .headline.solo-rrr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    @container w2 (max-width: 700px) { .headline.solo-rrr { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @container w2 (max-width: 459px) { .headline.solo-rrr { grid-template-columns: 1fr; } }
     @container w2 (max-width: 619px) { .solo-rrr .rcard { padding: var(--cq-s3); } .solo-rrr .rlegend { padding: 6px; } }
     .bottom-line.solo { padding: 0; background: transparent; border: 0; }
@@ -322,6 +351,10 @@ const CX = 210, CY = 210, R = 126;
     .dh-r { display: inline-flex; align-items: center; gap: 6px; font: var(--cq-text-label); letter-spacing: .08em; text-transform: uppercase; color: var(--cq-text); }
     .dl.solo { grid-template-columns: 1fr; }
     .dl.solo .pie { max-width: 360px; }
+    @container w2 (max-width: 360px) {
+      .leader, .co-lbl, .co-sub { display: none; }
+      .pie-keys { display: flex; }
+    }
     @media (prefers-reduced-motion: reduce) { .tc, .pie-in, .sh-fill, .rcard, .bottom-line, .drill { animation: none; } }
   `],
 })
@@ -329,7 +362,7 @@ export class AThreeRCombinedComponent implements OnDestroy {
   /** Dashboard widget split: 'bottom' (CyQ-3R-2-BL), 'rrr' (CyQ-3R-3-RRR), 'contrib' (CyQ-3R-4-TC). 'all' = the full composite. */
   @Input() part: 'all' | 'bottom' | 'rrr' | 'contrib' = 'all';
   private readonly host = inject(ElementRef<HTMLElement>);
-  private readonly links = inject(ThreeRLinks);
+  protected readonly links = inject(ThreeRLinks);
   private readonly data = endpoint<ExcelWidgetData>('3r-threat-posture');
   protected readonly rows: ThreeRTechnologyRow[] = this.data?.rows ?? [];
   protected readonly summaryCards: ThreeRSummaryCard[] = this.data?.summaryCards ?? [];
@@ -499,28 +532,17 @@ export class AThreeRCombinedComponent implements OnDestroy {
     }, () => this.slices.set(target));
   }
 
-  /* ---- legacy label geometry ---- */
   protected sliceTransform(s: Slice): string | null {
     if (this.selectedTech() !== s.technology) return null;
     const rad = ((s.midAngle - 90) * Math.PI) / 180;
     return `translate(${(Math.cos(rad) * 10).toFixed(1)} ${(Math.sin(rad) * 10).toFixed(1)})`;
   }
-  protected labelLines(label: string): string[] {
-    if (label.length <= 12) return [label];
-    const words = label.split(' ');
-    if (words.length > 1) { const m = Math.ceil(words.length / 2); return [words.slice(0, m).join(' '), words.slice(m).join(' ')]; }
-    return [`${label.slice(0, 10)}-`, label.slice(10)];
-  }
-  protected labelFont(s: Slice): number {
-    const longest = Math.max(...this.labelLines(s.technology).map(l => l.length));
-    if (s.percentage <= 6) return 6.1;
-    return longest <= 7 ? 10 : longest <= 10 ? 8 : 6.4;
-  }
-  protected labelRot(s: Slice): number { return sliceLabelRotation(s.midAngle, s.endAngle - s.startAngle); }
-  protected labelLineY(s: Slice, i: number): number {
-    if (this.labelLines(s.technology).length === 1) return s.labelY;
-    const gap = this.labelFont(s) * 0.82;
-    return s.labelY + (i === 0 ? -gap / 2 : gap / 2);
+  protected pieCo(s: Slice) {
+    return pieCalloutGeom(
+      CX, CY, R - 2,
+      { startAngle: s.startAngle, endAngle: s.endAngle, label: s.technology, sublabel: `${s.percentage}%` },
+      { elbow: 10, labelR: R + 56, minSpan: 8 },
+    );
   }
 
   protected showTip(e: PointerEvent, title: string, text: string): void {

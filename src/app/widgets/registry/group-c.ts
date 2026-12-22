@@ -75,13 +75,13 @@ export const GROUP_C: WidgetDef[] = [
   {
     id: 'cyq-riskrvr-1-rvr', code: 'CyQ-RiskRvR-1-RvR', name: 'Risk removed vs residual risk', family: 'Risk Removed vs Residual',
     summary: 'Share of controls with risk removed, partly mitigated or unmitigated', icon: 'shield',
-    size: { w: 8, h: 6 }, minSize: { w: 4, h: 4 },
+    size: { w: 6, h: 6 }, minSize: { w: 4, h: 4 },
     component: C2RiskRemovedResidualComponent, inputs: { part: 'rvr' }, source: 'old',
   },
   {
     id: 'cyq-riskrvr-2-er', code: 'CyQ-RiskRvR-2-ER', name: 'Effort required', family: 'Risk Removed vs Residual',
     summary: 'Man-days to close partial and unmitigated controls, by risk band', icon: 'bolt',
-    size: { w: 8, h: 6 }, minSize: { w: 4, h: 4 },
+    size: { w: 6, h: 6 }, minSize: { w: 4, h: 4 },
     component: C2RiskRemovedResidualComponent, inputs: { part: 'effort' }, source: 'old',
   },
 
@@ -89,7 +89,7 @@ export const GROUP_C: WidgetDef[] = [
   {
     id: 'cyq-ptc-1-dc', code: 'CyQ-PTC-1-DC', name: 'Per-technology domain contribution and score distribution', family: 'Per-technology Contribution',
     summary: 'How much each technology adds to its domain score, and how controls score', icon: 'layers',
-    size: { w: 8, h: 15 }, minSize: { w: 4, h: 6 },
+    size: { w: 6, h: 15 }, minSize: { w: 4, h: 6 },
     component: EPerTechContributionComponent, source: 'D2',
   },
 
@@ -97,7 +97,7 @@ export const GROUP_C: WidgetDef[] = [
   {
     id: 'cyq-re', code: 'CyQ-RE', name: 'Roadmap by effort', family: 'Roadmap by Effort',
     summary: 'Man-days, gaps and cost for each priority zone', icon: 'calendar',
-    size: { w: 8, h: 9 }, minSize: { w: 4, h: 6 },
+    size: { w: 6, h: 9 }, minSize: { w: 4, h: 6 },
     component: PriorityQuadrantsComponent, source: 'D1',
   },
 
@@ -120,7 +120,7 @@ export const GROUP_C: WidgetDef[] = [
   {
     id: 'cyq-orc-1-ffvnb', code: 'CyQ-ORC-1-FFvNB', name: 'Free to fix vs needs budget', family: 'Open Risk by Capability',
     summary: 'Open risk the team can fix at no cost versus risk that needs budget, by capability', icon: 'layers',
-    size: { w: 8, h: 12 }, minSize: { w: 4, h: 8 },
+    size: { w: 6, h: 12 }, minSize: { w: 4, h: 8 },
     component: C2OpenRiskByCapabilityComponent, source: 'old',
   },
 
@@ -128,7 +128,7 @@ export const GROUP_C: WidgetDef[] = [
   {
     id: 'cyq-ctg-1-tb', code: 'CyQ-CTG-1-TB', name: 'Fine-grained taxonomy · classifier tag breakdown', family: 'Classifier Tag Breakdown',
     summary: 'Controls by classifier tag, with the pass rate for each', icon: 'grid',
-    size: { w: 8, h: 9 }, minSize: { w: 4, h: 6 },
+    size: { w: 6, h: 9 }, minSize: { w: 4, h: 6 },
     component: EClassifierTagBreakdownComponent, source: 'D2',
   },
 
@@ -144,25 +144,25 @@ export const GROUP_C: WidgetDef[] = [
   {
     id: 'cyq-wwcd-1-md', code: 'CyQ-WWCD-1-MD', name: 'Total man-days', family: 'What We Can Do',
     summary: 'Man-days for the existing team, the open risk it cuts and the gaps it closes', icon: 'users',
-    size: { w: 4, h: 3 }, minSize: { w: 3, h: 3 },
+    size: { w: 4, h: 3 }, minSize: { w: 4, h: 3 },
     component: C2V60CanDoNowComponent, inputs: { part: 'md' }, source: 'D2',
   },
   {
     id: 'cyq-wwcd-2-rmd', code: 'CyQ-WWCD-2-RMD', name: 'Resourcing (man-days) by L1, L2, L3', family: 'What We Can Do',
     summary: 'Man-days by skill band for fixes with no new budget', icon: 'bars',
-    size: { w: 4, h: 3 }, minSize: { w: 3, h: 3 },
+    size: { w: 4, h: 3 }, minSize: { w: 4, h: 3 },
     component: C2V60CanDoNowComponent, inputs: { part: 'res' }, source: 'D2',
   },
   {
     id: 'cyq-wwcd-3-t3', code: 'CyQ-WWCD-3-T3', name: 'Top 3 by risk addressed', family: 'What We Can Do',
     summary: 'The three in-house fixes that cut the most risk', icon: 'target',
-    size: { w: 6, h: 7 }, minSize: { w: 3, h: 4 },
+    size: { w: 6, h: 7 }, minSize: { w: 4, h: 4 },
     component: C2V60CanDoNowComponent, inputs: { part: 'top3' }, source: 'D2',
   },
   {
     id: 'cyq-wwcd-4-be', code: 'CyQ-WWCD-4-BE', name: 'By engine', family: 'What We Can Do',
     summary: 'Risk cut and gaps closed in-house, per security engine', icon: 'shield',
-    size: { w: 6, h: 6 }, minSize: { w: 3, h: 4 },
+    size: { w: 6, h: 6 }, minSize: { w: 4, h: 4 },
     component: C2V60CanDoNowComponent, inputs: { part: 'engine' }, source: 'D2',
   },
 
@@ -170,25 +170,25 @@ export const GROUP_C: WidgetDef[] = [
   {
     id: 'cyq-budget-1-cor', code: 'CyQ-Budget-1-COR', name: 'Budget to cut a further share of open risk', family: 'What Needs Budget',
     summary: 'Further open risk cut with budget: gaps, man-days, opex and capex', icon: 'coins',
-    size: { w: 4, h: 5 }, minSize: { w: 3, h: 3 },
+    size: { w: 4, h: 5 }, minSize: { w: 4, h: 3 },
     component: C2V60NeedsBudgetComponent, inputs: { part: 'cor' }, source: 'D2',
   },
   {
     id: 'cyq-budget-2-rn', code: 'CyQ-Budget-2-RN', name: 'Resource needed (man-days) by L1, L2, L3', family: 'What Needs Budget',
     summary: 'Man-days by skill band for fixes that need budget', icon: 'bars',
-    size: { w: 4, h: 3 }, minSize: { w: 3, h: 3 },
+    size: { w: 4, h: 3 }, minSize: { w: 4, h: 3 },
     component: C2V60NeedsBudgetComponent, inputs: { part: 'res' }, source: 'D2',
   },
   {
     id: 'cyq-budget-3-wb', code: 'CyQ-Budget-3-WB', name: 'Why these need budget', family: 'What Needs Budget',
     summary: 'Each budget proposal: our gap, the global threat and what it closes', icon: 'info',
-    size: { w: 6, h: 7 }, minSize: { w: 3, h: 4 },
+    size: { w: 6, h: 7 }, minSize: { w: 4, h: 4 },
     component: C2V60NeedsBudgetComponent, inputs: { part: 'why' }, source: 'D2',
   },
   {
     id: 'cyq-budget-4-be', code: 'CyQ-Budget-4-BE', name: 'By engine', family: 'What Needs Budget',
     summary: 'Risk cut and gaps that need budget, per security engine', icon: 'shield',
-    size: { w: 6, h: 6 }, minSize: { w: 3, h: 4 },
+    size: { w: 6, h: 6 }, minSize: { w: 4, h: 4 },
     component: C2V60NeedsBudgetComponent, inputs: { part: 'engine' }, source: 'D2',
   },
 ];

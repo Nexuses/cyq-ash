@@ -22,19 +22,19 @@ export const GROUP_D: WidgetDef[] = [
   {
     id: 'cyq-og-2-dt', code: 'CyQ-OG-2-DT', name: 'Domains and technology', family: 'Open Gaps',
     summary: 'Pick a domain or technology to scope the open gaps', icon: 'grid',
-    size: { w: 3, h: 14 }, minSize: { w: 3, h: 5 },
+    size: { w: 4, h: 14 }, minSize: { w: 4, h: 5 },
     component: DOpenGapsComponent, inputs: { part: 'dt' }, source: 'old',
   },
   {
     id: 'cyq-og-3-qbl', code: 'CyQ-OG-3-QBL', name: 'Quick wins, big bets, low-hanging', family: 'Open Gaps',
     summary: 'Open gaps by risk and effort, in four action zones', icon: 'target',
-    size: { w: 5, h: 8 }, minSize: { w: 3, h: 6 },
+    size: { w: 6, h: 8 }, minSize: { w: 4, h: 6 },
     component: OgScopedQuadrantsComponent, source: 'D1', linkedTo: 'Follows Domains and technology',
   },
   {
     id: 'cyq-og-4-ogi', code: 'CyQ-OG-4-OGI', name: 'Open gaps inventory', family: 'Open Gaps',
     summary: 'Every open gap in scope, with effort, opex, capex and how to fix it', icon: 'layers',
-    size: { w: 9, h: 14 }, minSize: { w: 4, h: 8 },
+    size: { w: 12, h: 14 }, minSize: { w: 4, h: 8 },
     component: DOpenGapsComponent, inputs: { part: 'inv' }, source: 'old', linkedTo: 'Follows Domains and technology',
   },
 
@@ -63,13 +63,13 @@ export const GROUP_D: WidgetDef[] = [
   {
     id: 'cyq-oga-1-dt', code: 'CyQ-OGA-1-DT', name: 'Domains and technology', family: 'Operational Gap Analysis',
     summary: 'Pick a domain or technology to scope the analysis', icon: 'grid',
-    size: { w: 3, h: 15 }, minSize: { w: 3, h: 5 },
+    size: { w: 4, h: 15 }, minSize: { w: 4, h: 5 },
     component: DOperationalGapAnalysisComponent, inputs: { part: 'dt' }, source: 'old',
   },
   {
     id: 'cyq-oga-2-ov', code: 'CyQ-OGA-2-OV', name: 'Operational verdict', family: 'Operational Gap Analysis',
     summary: 'The bottom line for the scope and view picked', icon: 'check',
-    size: { w: 9, h: 5 }, minSize: { w: 4, h: 4 },
+    size: { w: 12, h: 5 }, minSize: { w: 4, h: 4 },
     component: DOperationalGapAnalysisComponent, inputs: { part: 'verdict' }, source: 'old',
     linkedTo: 'Follows Domains and technology and the analysis view',
   },
@@ -77,7 +77,7 @@ export const GROUP_D: WidgetDef[] = [
     id: 'cyq-oga-3-op', code: 'CyQ-OGA-3-OP', name: 'Cost of remediation, prioritisation, effort, skill levels, config category',
     family: 'Operational Gap Analysis',
     summary: 'Cost, priority, effort, skill level and config category for the scope', icon: 'layers',
-    size: { w: 9, h: 10 }, minSize: { w: 4, h: 6 },
+    size: { w: 12, h: 10 }, minSize: { w: 4, h: 6 },
     component: DOperationalGapAnalysisComponent, inputs: { part: 'op' }, source: 'old', linkedTo: 'Follows Domains and technology',
   },
 
@@ -85,13 +85,13 @@ export const GROUP_D: WidgetDef[] = [
   {
     id: 'cyq-rr-1-dt', code: 'CyQ-RR-1-DT', name: 'Domains and technology', family: 'Remediation Roadmap',
     summary: 'Pick a domain or technology to scope the roadmap', icon: 'grid',
-    size: { w: 3, h: 14 }, minSize: { w: 3, h: 5 },
+    size: { w: 4, h: 14 }, minSize: { w: 4, h: 5 },
     component: DRemediationRoadmapComponent, inputs: { part: 'dt' }, source: 'old',
   },
   {
     id: 'cyq-rr-2-gr', code: 'CyQ-RR-2-GR', name: 'Gaps and remediation', family: 'Remediation Roadmap',
     summary: 'Prioritised fixes by effort, with GUI and CLI guidance', icon: 'wrench',
-    size: { w: 9, h: 14 }, minSize: { w: 4, h: 8 },
+    size: { w: 12, h: 14 }, minSize: { w: 4, h: 8 },
     component: DRemediationRoadmapComponent, inputs: { part: 'gr' }, source: 'old', linkedTo: 'Follows Domains and technology',
   },
 
@@ -99,7 +99,7 @@ export const GROUP_D: WidgetDef[] = [
   {
     id: 'cyq-qtd-1-qa', code: 'CyQ-QTD-1-QA', name: 'Cyber quotient architecture', family: 'CyQ Quotient Tag Distribution',
     summary: 'Score, passed and total controls for each security quotient', icon: 'radar',
-    size: { w: 7, h: 11 }, minSize: { w: 4, h: 7 },
+    size: { w: 6, h: 11 }, minSize: { w: 4, h: 7 },
     component: W2QuotientTagDistributionComponent, source: 'D2',
   },
 
@@ -107,7 +107,7 @@ export const GROUP_D: WidgetDef[] = [
   {
     id: 'cyq-tactictc-1-maf', code: 'CyQ-TacticTC-1-MAF', name: 'MITRE ATT&CK tactic tag coverage', family: 'ATT&CK Tactic Tag Coverage',
     summary: 'Coverage and open gaps for each ATT&CK tactic', icon: 'target',
-    size: { w: 10, h: 10 }, minSize: { w: 4, h: 6 },
+    size: { w: 12, h: 10 }, minSize: { w: 4, h: 6 },
     component: W2AttackTacticTagCoverageComponent, source: 'D2',
   },
 
@@ -115,7 +115,7 @@ export const GROUP_D: WidgetDef[] = [
   {
     id: 'cyq-skill-1-ra', code: 'CyQ-Skill-1-RA', name: 'Resource allocation · skill / persona distribution', family: 'Skill / Persona Tag Distribution',
     summary: 'Open gaps by the skill tier needed to close them', icon: 'users',
-    size: { w: 5, h: 10 }, minSize: { w: 3, h: 7 },
+    size: { w: 6, h: 10 }, minSize: { w: 4, h: 7 },
     component: G4SkillPersonaComponent, source: 'D3',
   },
 

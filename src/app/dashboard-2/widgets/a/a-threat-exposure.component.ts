@@ -4,7 +4,8 @@ import { CyqIconComponent } from '../../../ui/cyq-icon.component';
 import { endpoint } from '../../dash2.model';
 import { EXCEL_EXEC_VOICES_BY_CATEGORY, ExcelControlVoice } from '../../../../services/excel-exec-voice-database';
 import { getTechIconDataUri } from '../../../../tech-icons';
-import { ABatteryComponent, AScopeSelectComponent, AVoicePanelComponent, ScopeChange, TECH_PALETTE, pieSlicePath, polar, sliceLabelRotation, tween } from './a-shared';
+import { pieCalloutGeom } from '../../../ui/viz/pie-callouts';
+import { ABatteryComponent, AScopeSelectComponent, AVoicePanelComponent, ScopeChange, TECH_PALETTE, pieSlicePath, polar, tween } from './a-shared';
 
 type LensMode = 'prevent' | 'all' | 'detect';
 interface ExposureZone { id: string; label: string; coverage: Record<LensMode, number>; risk: number; linkedSteps: string[] }
@@ -172,7 +173,7 @@ const TECH_POSTURE: Record<string, Metrics> = {
               <span class="hint">Click a slice to focus a technology</span>
             </header>
             <div class="cl">
-              <svg viewBox="70 70 280 280" class="pie" role="img" aria-label="Technology contribution pie chart">
+              <svg viewBox="0 0 420 420" class="pie" role="img" aria-label="Technology contribution pie chart">
                 <g class="pie-in">
                   @for (s of slices(); track s.id) {
                     <g class="pg" [attr.transform]="sliceTransform(s)" tabindex="0" role="button" [attr.aria-pressed]="selTech() === s.id"
@@ -180,14 +181,11 @@ const TECH_POSTURE: Record<string, Metrics> = {
                        (click)="selectTechnology(s.id)" (keydown.enter)="selectTechnology(s.id)" (keydown.space)="selectTechnology(s.id); $event.preventDefault()"
                        (pointermove)="showTip($event, nice(s.technology), s.percentage + '% contribution · ' + s.value + ' controls')">
                       <path class="slice" [class.on]="selTech() === s.id" [class.off]="!!selTech() && selTech() !== s.id" [attr.d]="s.path" [style.fill]="s.color" />
-                      @if (s.showIcon && icon(s.technology); as uri) {
-                        <image class="ico" [attr.href]="uri" [attr.x]="s.labelX - s.iconSize / 2" [attr.y]="s.labelY - s.iconSize / 2"
-                               [attr.width]="s.iconSize" [attr.height]="s.iconSize" preserveAspectRatio="xMidYMid meet" />
-                      } @else if (s.showText) {
-                        <text class="pl" [attr.x]="s.labelX" [attr.y]="s.labelY" [attr.font-size]="s.fontSize || pieFont(s)" text-anchor="middle" dominant-baseline="middle"
-                              [attr.transform]="'rotate(' + pieRot(s) + ' ' + s.labelX + ' ' + s.labelY + ')'">
-                          @for (line of pieLines(s.technology); track $index; let i = $index) { <tspan [attr.x]="s.labelX" [attr.y]="pieLineY(s, i)">{{ line }}</tspan> }
-                        </text>
+                      @let co = pieCo(s);
+                      @if (co.showLeader) {
+                        <polyline class="leader" [attr.points]="co.points" />
+                        <text class="co-lbl" [attr.x]="co.tx" [attr.y]="co.ty" [attr.text-anchor]="co.anchor" [attr.dominant-baseline]="co.baseline">{{ nice(s.technology) }}</text>
+                        <text class="co-sub" [attr.x]="co.tx" [attr.y]="co.subY" [attr.text-anchor]="co.anchor" [attr.dominant-baseline]="co.baseline">{{ s.percentage }}%</text>
                       }
                     </g>
                   }
@@ -198,6 +196,15 @@ const TECH_POSTURE: Record<string, Metrics> = {
                   @for (line of pieCoreLines(); track $index; let i = $index) { <tspan x="210" [attr.dy]="i === 0 ? 0 : '1.18em'">{{ line }}</tspan> }
                 </text>
               </svg>
+              <div class="pie-keys">
+                @for (s of slices(); track s.id) {
+                  @if (!pieCo(s).showLeader) {
+                    <button type="button" class="key" (click)="selectTechnology(s.id)">
+                      <i [style.background]="s.color"></i><span>{{ nice(s.technology) }}</span><b>{{ s.percentage }}%</b>
+                    </button>
+                  }
+                }
+              </div>
 
               @for (row of legendRows(); track row.technology) {
                 <div class="bat-card" [style.--c]="row.color">
@@ -360,13 +367,22 @@ const TECH_POSTURE: Record<string, Metrics> = {
     .pie { width: 100%; max-width: 360px; margin: 0 auto; height: auto; overflow: visible; }
     .pie-in { transform-origin: 210px 210px; animation: sun-in 900ms var(--cq-ease) both; animation-delay: 120ms; }
     .pg { cursor: pointer; outline: none; transition: transform var(--cq-d-base) var(--cq-ease); }
-    .slice { stroke: var(--cq-surface-solid); stroke-width: 2; transition: opacity var(--cq-d-base) var(--cq-ease), filter var(--cq-d-fast) var(--cq-ease); }
+    .slice { stroke: none; transition: opacity var(--cq-d-base) var(--cq-ease), filter var(--cq-d-fast) var(--cq-ease); }
     .pg:hover .slice, .pg:focus-visible .slice { filter: brightness(1.12) saturate(1.1); }
     .pg:focus-visible .slice, .slice.on { stroke: var(--cq-text); stroke-width: 2.5; }
     .slice.off { opacity: .55; }
     .ico { pointer-events: none; filter: brightness(0) opacity(.72); }
     :host-context([data-theme="light"]) .ico { filter: none; }
-    .pl { fill: var(--cq-text-inverse); font-family: var(--cq-font-mono); font-weight: 700; pointer-events: none; }
+    .leader { fill: none; stroke: var(--cq-border-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+    .co-lbl { fill: var(--cq-text); font: 600 9px/1.2 var(--cq-font-sans); pointer-events: none; }
+    .co-sub { fill: var(--cq-text-2); font: 500 8px/1 var(--cq-font-mono); pointer-events: none; }
+    .pie-keys { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .pie-keys .key { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--cq-border); border-radius: var(--cq-r-pill); padding: 4px 10px; background: var(--cq-surface-2); color: var(--cq-text-2); font: var(--cq-text-small); cursor: pointer; }
+    .pie-keys .key i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+    .pie-keys .key b { font: var(--cq-text-data); color: var(--cq-text); }
+    @container w2 (max-width: 360px) {
+      .leader, .co-lbl, .co-sub { display: none; }
+    }
     .pie-core { stroke: var(--cq-border-strong); stroke-width: 1.5; }
     .pie-core-lbl { font: var(--cq-text-label); letter-spacing: .1em; fill: var(--cq-text-3); }
     .pie-core-val { font: 700 13px var(--cq-font-sans); fill: var(--cq-text); }
@@ -839,35 +855,12 @@ export class AThreatExposureComponent implements OnDestroy {
     const rad = ((s.midAngle - 90) * Math.PI) / 180;
     return `translate(${(Math.cos(rad) * 10).toFixed(1)} ${(Math.sin(rad) * 10).toFixed(1)})`;
   }
-  protected pieLines(label: string): string[] {
-    if (label.length <= 12) return [label];
-    if (!label.includes(' ')) return this.breakSingle(label, 10);
-    const words = label.split(' ');
-    let bl = label, br = '', best = Number.POSITIVE_INFINITY;
-    for (let i = 1; i < words.length; i++) {
-      const l = words.slice(0, i).join(' '), r = words.slice(i).join(' ');
-      const sc = Math.abs(l.length - r.length);
-      if (l.length <= 13 && r.length <= 13 && sc < best) { bl = l; br = r; best = sc; }
-    }
-    return br ? [bl, br] : this.breakSingle(label, 10);
-  }
-  private breakSingle(label: string, pref: number): string[] {
-    if (label.length <= pref) return [label];
-    const pivot = Math.ceil(label.length / 2);
-    const lt = Math.min(Math.max(pref - 1, 3), pivot);
-    const l = label.slice(0, lt).trim(), r = label.slice(lt).trim();
-    return r ? [`${l}-`, r] : [label];
-  }
-  protected pieFont(s: Slice): number {
-    const longest = Math.max(...this.pieLines(s.technology).map(l => l.length));
-    if (s.percentage <= 6) return 6.1;
-    return longest <= 7 ? 10 : longest <= 9 ? 8.4 : longest <= 11 ? 7.3 : 6.2;
-  }
-  protected pieRot(s: Slice): number { return sliceLabelRotation(s.midAngle, s.endAngle - s.startAngle); }
-  protected pieLineY(s: Slice, i: number): number {
-    if (this.pieLines(s.technology).length === 1) return s.labelY;
-    const gap = this.pieFont(s) * 0.82;
-    return s.labelY + (i === 0 ? -gap / 2 : gap / 2);
+  protected pieCo(s: Slice) {
+    return pieCalloutGeom(
+      PIE_CX, PIE_CY, PIE_R - 2,
+      { startAngle: s.startAngle, endAngle: s.endAngle, label: s.technology, sublabel: `${s.percentage}%` },
+      { elbow: 10, labelR: PIE_R + 56, minSpan: 8 },
+    );
   }
 
   protected showTip(e: PointerEvent, title: string, text: string): void {

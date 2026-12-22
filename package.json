@@ -35,5 +35,13 @@
     "postcss": "^8.5.6",
     "tailwindcss": "^3.4.13",
     "typescript": "^5.8.2"
+  },
+  "allowScripts": {
+    "esbuild@0.28.1": true,
+    "core-js@3.51.0": true,
+    "@parcel/watcher@2.6.0": true,
+    "lmdb@3.4.2": true,
+    "msgpackr-extract@3.0.7": true,
+    "canvas@3.2.3": true
   }
 }

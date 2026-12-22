@@ -5,12 +5,12 @@ import { CyqIconComponent } from '../ui/cyq-icon.component';
 import { WidgetCardComponent } from '../widgets/widget-card.component';
 import { WIDGET_BY_ID, WIDGET_FAMILIES } from '../widgets/registry';
 import { WidgetDef } from '../widgets/widget.model';
-import { COLS, LayoutItem, clampItem, firstFit, settle, uid } from './builder-layout';
+import { CARD_CHROME_PX, COLS, GAP, LayoutItem, ROW_H, clampItem, equalizeRowHeights, firstFit, packRowsLeft, settle, snapCol, uid } from './builder-layout';
 
 const STORE_KEY = 'cq-builder-layout-v1';
-const ROW_H = 40;
-const GAP = 12;
-const DEFAULT_MIN = { w: 3, h: 4 };
+const DEFAULT_MIN = { w: 4, h: 4 };
+/** Hard stop so a measure bug cannot inflate the canvas forever. */
+const MAX_WIDGET_ROWS = 96;
 
 /** Starting layout: the executive story, top to bottom. Unknown ids are skipped. */
 const PRESET: Array<{ id: string; w?: number; h?: number }> = [
@@ -47,8 +47,8 @@ type Drag =
       <button class="btn" (click)="clear()"><cq-icon name="close" [size]="13" /> Clear</button>
     </section>
 
-    <div class="work" [class.lib-open]="libOpen()">
-      <div #canvas class="canvas" [class.editing]="editing()" [class.over]="dropHint() !== null"
+    <div class="work">
+      <div #canvas class="canvas" [class.editing]="editing()" [class.resizing]="!!drag()" [class.over]="dropHint() !== null"
         [style.height.px]="canvasHeight()" [style.--col]="colW() + 'px'"
         (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)">
         @if (dropHint(); as d) {
@@ -56,7 +56,7 @@ type Drag =
         }
         @for (it of items(); track it.uid) {
           @if (def(it); as w) {
-            <div class="cell" [class.active]="drag()?.uid === it.uid"
+            <div class="cell" [class.active]="drag()?.uid === it.uid" [attr.data-uid]="it.uid"
               [style.left.px]="px(it.x)" [style.top.px]="py(it.y)" [style.width.px]="pw(it.w)" [style.height.px]="ph(it.h)"
               (pointerdown)="startMove($event, it)">
               <cq-widget-card [def]="w" [fill]="true" [compact]="true" [draggable]="editing()">
@@ -78,9 +78,11 @@ type Drag =
           </div>
         }
       </div>
+    </div>
 
-      @if (libOpen()) {
-        <aside class="lib" aria-label="Widget library">
+    @if (libOpen()) {
+      <div class="lib-scrim" (click)="libOpen.set(false)" aria-hidden="true"></div>
+      <aside class="lib" aria-label="Widget library">
           <header class="lib-head">
             <p class="cq-label">Widget library</p>
             <button class="x" (click)="libOpen.set(false)" aria-label="Close library"><cq-icon name="close" [size]="13" /></button>
@@ -106,9 +108,8 @@ type Drag =
               <p class="lib-empty">No widgets match.</p>
             }
           </div>
-        </aside>
-      }
-    </div>
+      </aside>
+    }
   `,
   styles: [`
     :host { display: block; }
@@ -117,9 +118,9 @@ type Drag =
     .lede { margin: 4px 0 0; color: var(--cq-text-2); }
     .spacer { flex: 1; }
     .btn, .seg button {
-      display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; cursor: pointer;
-      border: 1px solid var(--cq-border); border-radius: var(--cq-r-chip); background: var(--cq-surface-solid);
-      color: var(--cq-text-2); font: var(--cq-text-data); letter-spacing: .08em; text-transform: uppercase;
+      display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; cursor: pointer;
+      border: 1px solid var(--cq-border); border-radius: var(--cq-r-pill); background: var(--cq-surface);
+      color: var(--cq-text-2); font: var(--cq-text-small); font-weight: 500; letter-spacing: 0; text-transform: none;
     }
     .btn:hover, .seg button:hover { color: var(--cq-text); border-color: var(--cq-border-strong); }
     .seg { display: inline-flex; }
@@ -127,23 +128,16 @@ type Drag =
     .seg button.is-on { color: var(--cq-accent-2); border-color: var(--cq-accent-2); position: relative; }
     button:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 2px; }
 
-    .work { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
-    .work.lib-open { grid-template-columns: minmax(0, 1fr) 300px; }
+    .work { display: block; }
 
     .canvas {
-      position: relative; min-height: 520px; border: 1px dashed var(--cq-border);
-      border-radius: var(--cq-r-card);
+      position: relative; min-height: 520px;
+      border: 0; border-radius: 0; background: transparent; box-shadow: none;
     }
-    .canvas.editing {
-      background-color: rgba(2, 6, 11, .55);
-      background-image:
-        linear-gradient(var(--cq-grid-line-major) 1px, transparent 1px),
-        linear-gradient(90deg, var(--cq-grid-line-major) 1px, transparent 1px);
-      background-size: calc(var(--col) + 12px) 52px; /* column + GAP, ROW_H + GAP */
-      background-position: -1px -1px;
-    }
-    .canvas.over { border-color: var(--cq-accent); }
-    .cell { position: absolute; min-width: 0; touch-action: none; transition: left var(--cq-d-base) var(--cq-ease), top var(--cq-d-base) var(--cq-ease), width var(--cq-d-base) var(--cq-ease), height var(--cq-d-base) var(--cq-ease); }
+    .canvas.editing { background: transparent; }
+    .canvas.over { outline: none; }
+    .cell { position: absolute; min-width: 0; overflow: hidden; touch-action: none; transition: left var(--cq-d-base) var(--cq-ease), top var(--cq-d-base) var(--cq-ease), width var(--cq-d-base) var(--cq-ease), height var(--cq-d-base) var(--cq-ease); }
+    .canvas.resizing .cell { transition: none; }
     .cell > cq-widget-card { height: 100%; }
     .cell.active { transition: none; z-index: 5; opacity: .92; }
     .cell.active ::ng-deep .panel { border-color: var(--cq-accent); }
@@ -166,10 +160,18 @@ type Drag =
     }
     .empty p { margin: 0; }
 
-    .lib {
-      position: sticky; top: 16px; max-height: calc(100dvh - 120px); display: flex; flex-direction: column; gap: 10px;
-      padding: 14px; border: 1px solid var(--cq-border); border-radius: var(--cq-r-card); background: var(--cq-surface-solid);
+    .lib-scrim {
+      position: fixed; inset: 0; z-index: 60; background: color-mix(in srgb, var(--cq-bg) 50%, transparent);
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
     }
+    .lib {
+      position: fixed; z-index: 70; top: 0; right: 0; bottom: 0; width: min(360px, 94vw);
+      display: flex; flex-direction: column; gap: 10px; padding: 16px 14px 20px;
+      border-left: 1px solid var(--cq-border); border-radius: var(--cq-r-card) 0 0 var(--cq-r-card);
+      background: var(--cq-surface-solid); box-shadow: -24px 0 48px -24px rgba(0, 0, 0, .45);
+      animation: lib-in var(--cq-d-base) var(--cq-ease) both;
+    }
+    @keyframes lib-in { from { transform: translateX(12px); opacity: 0; } }
     .lib-head { display: flex; align-items: center; justify-content: space-between; }
     .search {
       display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px;
@@ -194,13 +196,9 @@ type Drag =
     .add:hover { background: var(--cq-surface-3); }
     .lib-empty { color: var(--cq-text-3); }
 
-    @media (max-width: 1099px) {
-      .work.lib-open { grid-template-columns: minmax(0, 1fr); }
-      .lib { position: static; max-height: 60dvh; order: -1; }
-    }
     @media (max-width: 760px) {
       /* Phones: a single column in reading order; arrange on a wider screen. */
-      .canvas { height: auto !important; display: flex; flex-direction: column; gap: 12px; background: none !important; border: 0; min-height: 0; }
+      .canvas { height: auto !important; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
       .cell { position: static; width: auto !important; height: 420px !important; }
       .resize, .ghost { display: none; }
       .empty { position: static; }
@@ -235,6 +233,11 @@ export class BuilderPageComponent implements AfterViewInit, OnDestroy {
   });
 
   private ro?: ResizeObserver;
+  private growFrame = 0;
+  private growBusy = false;
+  /** Minimum grid size per widget so resize cannot crop content (updated after a stable measure). */
+  private readonly contentMinH = new Map<string, number>();
+  private readonly contentMinW = new Map<string, number>();
   private libDragId: string | null = null;
   private readonly onMove = (e: PointerEvent) => this.pointerMove(e);
   private readonly onUp = (e: PointerEvent) => this.pointerUp(e);
@@ -251,10 +254,12 @@ export class BuilderPageComponent implements AfterViewInit, OnDestroy {
     this.ro = new ResizeObserver(() => this.measure());
     this.ro.observe(this.canvas.nativeElement);
     this.measure();
+    queueMicrotask(() => this.scheduleGrowToContent());
   }
 
   ngOnDestroy(): void {
     this.ro?.disconnect();
+    cancelAnimationFrame(this.growFrame);
     window.removeEventListener('pointermove', this.onMove);
     window.removeEventListener('pointerup', this.onUp);
   }
@@ -267,7 +272,10 @@ export class BuilderPageComponent implements AfterViewInit, OnDestroy {
 
   private measure(): void {
     const width = this.canvas.nativeElement.clientWidth;
-    if (width) this.colW.set(Math.max(20, (width - GAP * (COLS - 1)) / COLS));
+    if (width) {
+      const next = Math.max(20, (width - GAP * (COLS - 1)) / COLS);
+      if (Math.abs(next - this.colW()) > 0.5) this.colW.set(next);
+    }
   }
 
   private cellAt(clientX: number, clientY: number): { x: number; y: number } {
@@ -281,18 +289,108 @@ export class BuilderPageComponent implements AfterViewInit, OnDestroy {
   protected def(it: LayoutItem): WidgetDef | undefined { return WIDGET_BY_ID.get(it.widgetId); }
   private min(widgetId: string) { return WIDGET_BY_ID.get(widgetId)?.minSize ?? DEFAULT_MIN; }
 
+  /** Recover layouts saved while auto-grow was inflating row spans. */
+  private sanitizeRowSpan(widgetId: string, h: number): number {
+    const reg = this.min(widgetId);
+    const def = WIDGET_BY_ID.get(widgetId);
+    const nominal = def?.size.h ?? reg.h;
+    if (h > MAX_WIDGET_ROWS || h > nominal + 32) return Math.max(reg.h, nominal);
+    return Math.min(MAX_WIDGET_ROWS, Math.max(reg.h, Math.round(h)));
+  }
+
+  private minFor(it: LayoutItem): { w: number; h: number } {
+    const reg = this.min(it.widgetId);
+    const floorH = this.contentMinH.get(it.uid) ?? 0;
+    const floorW = this.contentMinW.get(it.uid) ?? reg.w;
+    return { w: Math.max(reg.w, snapCol(floorW)), h: Math.max(reg.h, floorH) };
+  }
+
+  private layout(items: LayoutItem[], fixedUid?: string): LayoutItem[] {
+    return equalizeRowHeights(packRowsLeft(settle(items, fixedUid)));
+  }
+
+  private scheduleGrowToContent(): void {
+    if (this.drag() || this.growBusy) return;
+    if (this.growFrame) cancelAnimationFrame(this.growFrame);
+    this.growFrame = requestAnimationFrame(() => this.growToContent());
+  }
+
+  /** Pixel height of widget content only (ignores the builder cell's fill height). */
+  private measureWidgetContentPx(body: HTMLElement): { w: number; h: number } {
+    const root = (body.firstElementChild as HTMLElement | null) ?? body;
+    const savedBody = body.style.height;
+    const saved = { h: root.style.height, minH: root.style.minHeight, flex: root.style.flex };
+    body.style.height = 'auto';
+    root.style.height = 'auto';
+    root.style.minHeight = '0';
+    root.style.flex = '0 0 auto';
+    const h = Math.ceil(root.scrollHeight);
+    const w = Math.ceil(root.scrollWidth);
+    root.style.height = saved.h;
+    root.style.minHeight = saved.minH;
+    root.style.flex = saved.flex;
+    body.style.height = savedBody;
+    return { w: Math.max(0, w), h: Math.max(0, h) };
+  }
+
+  /**
+   * One-shot fit to content after add / drop resize. Never wired to ResizeObserver (that caused runaway growth).
+   */
+  private growToContent(): void {
+    this.growFrame = 0;
+    if (this.drag()) return;
+    this.growBusy = true;
+    try {
+      const rowPx = ROW_H + GAP;
+      const chrome = CARD_CHROME_PX + 12;
+      const ideal = new Map<string, number>();
+      for (const el of Array.from(this.canvas.nativeElement.querySelectorAll('.cell[data-uid]'))) {
+        const uid = el.getAttribute('data-uid');
+        if (!uid) continue;
+        const it = this.items().find(i => i.uid === uid);
+        if (!it) continue;
+        const body = el.querySelector('.body') as HTMLElement | null;
+        if (!body) continue;
+        const { w: needW, h: needH } = this.measureWidgetContentPx(body);
+        const reg = this.min(it.widgetId);
+        const def = WIDGET_BY_ID.get(it.widgetId);
+        const cap = Math.min(MAX_WIDGET_ROWS, Math.max(def?.size.h ?? reg.h, reg.h) + 24);
+        const idealH = Math.min(cap, Math.max(reg.h, Math.ceil((needH + chrome) / rowPx)));
+        ideal.set(uid, idealH);
+        this.contentMinH.set(uid, idealH);
+        const cw = Math.max(this.colW(), 1);
+        this.contentMinW.set(uid, snapCol(Math.max(reg.w, Math.ceil((needW + 36) / cw))));
+      }
+      const rowMax = new Map<number, number>();
+      for (const it of this.items()) {
+        const h = ideal.get(it.uid) ?? it.h;
+        rowMax.set(it.y, Math.min(MAX_WIDGET_ROWS, Math.max(rowMax.get(it.y) ?? 0, h)));
+      }
+      let changed = false;
+      const items = this.items().map(it => {
+        const nextH = Math.min(MAX_WIDGET_ROWS, rowMax.get(it.y) ?? it.h);
+        if (nextH !== it.h) changed = true;
+        return nextH === it.h ? it : { ...it, h: nextH };
+      });
+      if (changed) this.items.set(this.layout(items));
+    } finally {
+      this.growBusy = false;
+    }
+  }
+
   // ---- add / remove ----------------------------------------------------------
   protected add(w: WidgetDef, at?: { x: number; y: number }): void {
     const size = clampItem({ uid: '', widgetId: w.id, x: 0, y: 0, w: w.size.w, h: w.size.h }, w.minSize ?? DEFAULT_MIN);
     const spot = at ?? firstFit(this.items(), size.w, size.h);
     const item = clampItem({ ...size, uid: uid(), x: spot.x, y: spot.y }, w.minSize ?? DEFAULT_MIN);
-    this.items.set(settle([...this.items(), item], item.uid));
+    this.items.set(this.layout([...this.items(), item], item.uid));
+    this.scheduleGrowToContent();
     if (!at) setTimeout(() => this.scrollIntoView(item.uid), 60);
   }
 
-  protected remove(id: string): void { this.items.set(settle(this.items().filter(i => i.uid !== id))); }
+  protected remove(id: string): void { this.items.set(this.layout(this.items().filter(i => i.uid !== id))); }
 
-  protected reset(): void { this.items.set(this.preset()); }
+  protected reset(): void { this.items.set(this.preset()); this.scheduleGrowToContent(); }
   protected clear(): void { this.items.set([]); }
 
   private scrollIntoView(id: string): void {
@@ -369,18 +467,30 @@ export class BuilderPageComponent implements AfterViewInit, OnDestroy {
     } else {
       next = { ...cur, w: d.w0 + (e.clientX - d.x0) / (this.colW() + GAP), h: d.h0 + (e.clientY - d.y0) / (ROW_H + GAP) };
     }
-    next = clampItem(next, this.min(cur.widgetId));
+    const mins = d.kind === 'resize' ? this.min(cur.widgetId) : this.minFor(cur);
+    next = clampItem(next, mins);
     if (next.x === cur.x && next.y === cur.y && next.w === cur.w && next.h === cur.h) return;
-    this.items.set(settle(this.items().map(i => (i.uid === cur.uid ? next : i)), cur.uid));
+    this.items.set(this.layout(this.items().map(i => (i.uid === cur.uid ? next : i)), cur.uid));
   }
 
   private pointerUp(e: PointerEvent): void {
     const d = this.drag();
     if (!d || e.pointerId !== d.pointerId) return;
+    const resizeUid = d.kind === 'resize' ? d.uid : null;
     this.drag.set(null);
     window.removeEventListener('pointermove', this.onMove);
     window.removeEventListener('pointerup', this.onUp);
-    this.items.set(settle(this.items()));
+    this.items.set(this.layout(this.items()));
+    if (resizeUid) {
+      const cur = this.items().find(i => i.uid === resizeUid);
+      if (cur) {
+        const clamped = clampItem(cur, this.minFor(cur));
+        if (clamped.w !== cur.w || clamped.h !== cur.h) {
+          this.items.set(this.layout(this.items().map(i => (i.uid === cur.uid ? clamped : i))));
+        }
+      }
+    }
+    this.scheduleGrowToContent();
   }
 
   // ---- persistence ----------------------------------------------------------
@@ -389,7 +499,17 @@ export class BuilderPageComponent implements AfterViewInit, OnDestroy {
       const raw = localStorage.getItem(STORE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as LayoutItem[];
-        if (Array.isArray(parsed)) return settle(parsed.filter(i => WIDGET_BY_ID.has(i.widgetId)));
+        if (Array.isArray(parsed)) {
+          return this.layout(
+            parsed
+              .filter(i => WIDGET_BY_ID.has(i.widgetId))
+              .map(i => {
+                const min = WIDGET_BY_ID.get(i.widgetId)!.minSize ?? DEFAULT_MIN;
+                const h = this.sanitizeRowSpan(i.widgetId, i.h);
+                return clampItem({ ...i, w: snapCol(i.w), h }, { ...min, w: snapCol(min.w) });
+              }),
+          );
+        }
       }
     } catch { /* storage unavailable or corrupt */ }
     return this.preset();

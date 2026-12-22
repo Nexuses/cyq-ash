@@ -82,14 +82,15 @@ import { WIDGETS, WIDGET_FAMILIES } from '../widgets/registry';
 
     .actions { display: grid; gap: 8px; margin-top: 8px; max-width: 520px; }
     .action {
-      display: flex; align-items: center; gap: 14px; padding: 12px 14px; text-decoration: none; color: var(--cq-text);
-      border: 1px solid var(--cq-border); border-radius: var(--cq-r-chip); background: var(--cq-surface);
+      display: flex; align-items: center; gap: 14px; padding: 14px 18px; text-decoration: none; color: var(--cq-text);
+      border: 1px solid var(--cq-border); border-radius: var(--cq-r-card); background: var(--cq-surface);
+      box-shadow: var(--cq-shadow);
       transition: border-color var(--cq-d-fast) var(--cq-ease), background-color var(--cq-d-fast) var(--cq-ease);
     }
-    .action:hover { border-color: var(--cq-accent); background: var(--cq-surface-solid); }
+    .action:hover { border-color: var(--cq-border-strong); background: var(--cq-surface-3); }
     .action:focus-visible { outline: 2px solid var(--cq-accent); outline-offset: 2px; }
     .a-text { flex: 1; display: grid; gap: 2px; }
-    .a-text strong { font: var(--cq-text-label); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+    .a-text strong { font: var(--cq-text-title); letter-spacing: -.01em; text-transform: none; }
     .a-text small { color: var(--cq-text-3); font: var(--cq-text-small); }
     /* The portal's four-point star */
     .star { width: 22px; height: 22px; flex: none; background: var(--cq-text);
@@ -99,7 +100,7 @@ import { WIDGETS, WIDGET_FAMILIES } from '../widgets/registry';
 
     .section { margin: 14px 0 0; font: var(--cq-text-label); letter-spacing: .1em; text-transform: uppercase; color: var(--cq-accent-3); }
     .figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 620px; }
-    .fig { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--cq-border); border-radius: var(--cq-r-chip); background: var(--cq-surface); }
+    .fig { display: grid; gap: 6px; padding: 14px 16px; border: 1px solid var(--cq-border); border-radius: var(--cq-r-card); background: var(--cq-surface); box-shadow: var(--cq-shadow); }
     .fig .num { font: 600 28px/1 var(--cq-font-sans); color: var(--cq-figure); font-variant-numeric: tabular-nums; }
     .fig .num small { font-size: 13px; color: var(--cq-text-3); margin-left: 2px; }
     .fig .num.crit { color: var(--cq-critical); }

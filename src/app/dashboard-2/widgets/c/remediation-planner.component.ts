@@ -8,6 +8,7 @@ import {
 } from '../../../../components/widgets/remediation-planner-data';
 import { C_BASE, CScopeSelectComponent, CScope } from './c-shared';
 import { CPagerComponent, pageSlice } from '../../../widgets/group-c/c-pager.component';
+import { VizMeterComponent, type VizSegment } from '../../../ui/viz/viz';
 import { CapexBomRow, PlannerBand, PlannerCurrency, RemediationPlannerLinks } from '../../../widgets/links/remediation-planner.links';
 
 type Band = PlannerBand;
@@ -27,12 +28,12 @@ const EXPLAIN = `<b>How man-days &amp; cost are derived:</b> Benchmark man-days 
   selector: 'cq-c-remediation-planner',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, NgTemplateOutlet, FormsModule, CyqIconComponent, CScopeSelectComponent, CPagerComponent],
+  imports: [DecimalPipe, NgTemplateOutlet, FormsModule, CyqIconComponent, CScopeSelectComponent, CPagerComponent, VizMeterComponent],
   template: `
     <div class="rp" [attr.data-rev]="st.rev()" [class.bare]="bare" [class.all]="part === 'all'">
       @if (part === 'all') {
       <header class="rp-head">
-        <p class="rp-sub">Worksheet to calculate · Dashboard to read the numbers. <b>Benchmark</b> = our recommended rates (locked); switch to <b>Custom</b> to enter the customer's own rates and compare.</p>
+            <p class="rp-sub">Worksheet to calculate · Dashboard to read the numbers. <b>Benchmark</b> = our recommended rates (locked); switch to <b>Custom</b> to enter the customer's own rates and compare.</p>
         <div class="rp-head-ctl">
           <div class="cq-seg" role="tablist" aria-label="Planner view">
             <button type="button" role="tab" [class.is-active]="activeTab === 'worksheet'" [attr.aria-selected]="activeTab === 'worksheet'" (click)="activeTab = 'worksheet'">Worksheet</button>
@@ -264,15 +265,11 @@ const EXPLAIN = `<b>How man-days &amp; cost are derived:</b> Benchmark man-days 
           <div class="kpi well"><span class="eyebrow">Time to finish</span><span class="kv">{{ timelineLongestWorkingUnits.formatted }}</span></div>
           <div class="kpi well split">
             <span class="eyebrow">Skill split (effort · cost)</span>
-            <div class="sbar">
-              <span class="seg-l1" [style.width.%]="(1829 / 18654) * 100"></span>
-              <span class="seg-l2" [style.width.%]="(9317 / 18654) * 100"></span>
-              <span class="seg-l3" [style.width.%]="(7509 / 18654) * 100"></span>
-            </div>
+            <cq-viz-meter variant="lines" [segments]="skillSplitMeter()" unit=" md" [height]="28" [lineGap]="7" [legend]="false" />
             <div class="sleg">
-              <span class="seg-l1"><i></i><b>L1</b> 1829 md · {{ formatCurr(16822200) }}</span>
-              <span class="seg-l2"><i></i><b>L2</b> 9317 md · {{ formatCurr(209088450) }}</span>
-              <span class="seg-l3"><i></i><b>L3</b> 7509 md · {{ formatCurr(301110900) }}</span>
+              <span class="seg-l1"><i></i><b>L1</b> {{ teamBandEffort.L1 | number }} md · {{ formatCurr(teamBandEffort.L1 * rateForBand('L1')) }}</span>
+              <span class="seg-l2"><i></i><b>L2</b> {{ teamBandEffort.L2 | number }} md · {{ formatCurr(teamBandEffort.L2 * rateForBand('L2')) }}</span>
+              <span class="seg-l3"><i></i><b>L3</b> {{ teamBandEffort.L3 | number }} md · {{ formatCurr(teamBandEffort.L3 * rateForBand('L3')) }}</span>
             </div>
           </div>
         </section>
@@ -529,9 +526,8 @@ const EXPLAIN = `<b>How man-days &amp; cost are derived:</b> Benchmark man-days 
     .grand { border-color: color-mix(in oklab, var(--cq-accent) 40%, var(--cq-border)); background: var(--cq-accent-soft); }
     .grand .kv { color: var(--cq-accent); }
     .split { grid-column: 1 / -1; }
-    .sbar { display: flex; height: 12px; gap: 3px; border-radius: var(--cq-r-pill); overflow: hidden; }
-    .sbar span { background: var(--sk); transform-origin: left; animation: c-grow-x var(--cq-d-draw) var(--cq-ease) both; }
-    .sleg { display: flex; flex-wrap: wrap; gap: 6px 18px; font: var(--cq-text-data); color: var(--cq-text-2); }
+    .split cq-viz-meter { width: 100%; }
+    .sleg { display: flex; flex-wrap: wrap; gap: 6px 18px; font: var(--cq-text-data); color: var(--cq-text-2); margin-top: 4px; }
     .sleg span { display: inline-flex; align-items: center; gap: 6px; }
     .sleg i { width: 8px; height: 8px; border-radius: 3px; background: var(--sk); }
     .sleg b { color: var(--sk); }
@@ -626,6 +622,17 @@ export class C2RemediationPlannerComponent implements OnInit {
 
   protected readonly orgSummary = { techs: 19, gaps: 2794, effort: 18654, opex: 527021550, capex: 0, total: 527021550 };
   protected readonly teamBandEffort: Record<Band, number> = { L1: 1829, L2: 9317, L3: 7509 };
+  protected rateForBand(b: Band): number {
+    return this.rateMode === 'benchmark' ? this.benchmarkRates[b] : this.standardRates[b];
+  }
+  protected skillSplitMeter(): VizSegment[] {
+    const e = this.teamBandEffort;
+    return [
+      { key: 'L1', label: 'L1', value: e.L1, tone: 'var(--sk-l1)' },
+      { key: 'L2', label: 'L2', value: e.L2, tone: 'var(--sk-l2)' },
+      { key: 'L3', label: 'L3', value: e.L3, tone: 'var(--sk-l3)' },
+    ];
+  }
   protected get collapsedSections() { return this.st.collapsedSections; }
 
   protected get benchVsStdData() {

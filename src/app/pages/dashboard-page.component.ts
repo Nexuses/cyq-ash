@@ -4,7 +4,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { CyqIconComponent } from '../ui/cyq-icon.component';
 import { WidgetCardComponent } from '../widgets/widget-card.component';
 import { WIDGETS, WIDGET_FAMILIES } from '../widgets/registry';
-import { CATEGORIES, WidgetCategory } from '../widgets/widget.model';
+import { CATEGORIES, WidgetCategory, WidgetDef } from '../widgets/widget.model';
+import { rowMinPx, snapCol } from './builder-layout';
 
 /**
  * Widget dashboard: the old dashboard's flow (search, lens filter, pick a widget family, see it
@@ -60,7 +61,7 @@ import { CATEGORIES, WidgetCategory } from '../widgets/widget.model';
         </header>
         <div class="grid">
           @for (w of g.widgets; track w.id) {
-            <cq-widget-card [def]="w" [style.--span]="w.size.w" />
+            <cq-widget-card [def]="w" [style.--span]="snapCol(w.size.w)" [hostMinHeight]="widgetMinH(w)" />
           }
         </div>
       </section>
@@ -70,8 +71,13 @@ import { CATEGORIES, WidgetCategory } from '../widgets/widget.model';
     :host { display: block; }
     .hero {
       position: relative; isolation: isolate; overflow: hidden;
-      padding: 22px 24px; border: 1px solid var(--cq-border); border-radius: var(--cq-r-card);
-      background: var(--cq-surface-solid); display: grid; gap: 14px;
+      padding: 24px 28px; border: 1px solid var(--cq-border); border-radius: var(--cq-r-card);
+      background: var(--cq-surface); box-shadow: var(--cq-shadow); display: grid; gap: 16px;
+    }
+    .hero::before {
+      content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -2;
+      backdrop-filter: blur(var(--cq-blur-card, 18px)) saturate(140%);
+      -webkit-backdrop-filter: blur(var(--cq-blur-card, 18px)) saturate(140%);
     }
     /* Portal illustration: the circuit brain, faded in from the right. */
     .hero::after {
@@ -92,7 +98,7 @@ import { CATEGORIES, WidgetCategory } from '../widgets/widget.model';
     .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--cq-text); font: var(--cq-text-body); }
     .lenses { display: flex; gap: 6px; flex-wrap: wrap; }
     .lenses button, .cq-btn {
-      height: 32px; padding: 0 14px; border-radius: var(--cq-r-chip); border: 1px solid var(--cq-border);
+      height: 34px; padding: 0 16px; border-radius: var(--cq-r-pill); border: 1px solid var(--cq-border);
       background: transparent; color: var(--cq-text-2); font: var(--cq-text-data); letter-spacing: .08em; text-transform: uppercase; cursor: pointer;
     }
     .lenses button:hover, .cq-btn:hover { color: var(--cq-text); border-color: var(--cq-border-strong); }
@@ -102,8 +108,8 @@ import { CATEGORIES, WidgetCategory } from '../widgets/widget.model';
     .strip-head { display: flex; align-items: center; justify-content: space-between; margin: 22px 0 10px; }
     .strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; }
     .fam {
-      flex: none; width: 230px; text-align: left; display: grid; gap: 4px; padding: 12px 14px; cursor: pointer;
-      border: 1px solid var(--cq-border); border-radius: var(--cq-r-card); background: var(--cq-surface-solid); color: var(--cq-text);
+      flex: none; width: 230px; text-align: left; display: grid; gap: 4px; padding: 14px 16px; cursor: pointer;
+      border: 1px solid var(--cq-border); border-radius: var(--cq-r-card); background: var(--cq-surface); box-shadow: var(--cq-shadow); color: var(--cq-text);
       scroll-snap-align: start;
     }
     .fam strong { font: var(--cq-text-title); }
@@ -116,8 +122,8 @@ import { CATEGORIES, WidgetCategory } from '../widgets/widget.model';
     .fam-head { margin-bottom: 12px; }
     .fam-head h2 { margin: 4px 0 2px; font: var(--cq-text-h1); color: var(--cq-text); }
     .fam-sub { margin: 0; color: var(--cq-text-2); }
-    .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--cq-gap); align-items: stretch; }
-    .grid > cq-widget-card { grid-column: span var(--span, 12); }
+    .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--cq-gap); align-items: stretch; grid-auto-rows: 1fr; }
+    .grid > cq-widget-card { grid-column: span var(--span, 12); display: flex; height: 100%; }
     @media (max-width: 1099px) { .grid > cq-widget-card { grid-column: span max(6, var(--span, 12)); } }
     @media (max-width: 760px) { .grid > cq-widget-card { grid-column: 1 / -1; } }
   `],
@@ -175,4 +181,7 @@ export class DashboardPageComponent {
   protected toggleAll(): void {
     this.router.navigate([], { queryParams: { all: this.showAll() ? null : '1' }, queryParamsHandling: 'merge' });
   }
+
+  protected readonly snapCol = snapCol;
+  protected readonly widgetMinH = (w: WidgetDef) => rowMinPx(w.size.h);
 }

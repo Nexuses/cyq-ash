@@ -434,7 +434,7 @@ interface PieSliceModel {
       .pie-slice{stroke:rgba(5,5,5,.82);stroke-width:2;cursor:pointer;pointer-events:all;transition:filter .18s ease,transform .18s ease}
       .pie-slice.active{filter:drop-shadow(0 0 12px rgba(255,255,255,.18))}
       .pie-slice-group{cursor:pointer}
-      .pie-slice-label{fill:#050505;font-size:10px;font-weight:800;pointer-events:none}
+      .pie-slice-label{display:none;fill:var(--cq-text);font-size:10px;font-weight:800;pointer-events:none}
       .pie-core{fill:#050505;stroke:#0070B9;stroke-width:2}
       .pie-core-label{fill:#cfe7f7;font-size:14px;font-weight:800;letter-spacing:.18em}
       .pie-core-value{fill:#ffffff;font-size:11px;font-weight:700}

@@ -16,12 +16,10 @@ import { ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, OnIn
       position: fixed; inset: 0; z-index: 0; pointer-events: none;
       opacity: 0; transition: opacity 600ms var(--cq-ease);
       background-image:
-        linear-gradient(var(--cq-grid-glow) 1px, transparent 1px),
-        linear-gradient(90deg, var(--cq-grid-glow) 1px, transparent 1px),
-        radial-gradient(circle 180px at var(--mx) var(--my), var(--cq-grid-glow-wash), transparent 70%);
-      background-size: 32px 32px, 32px 32px, 100% 100%;
-      -webkit-mask-image: radial-gradient(circle 220px at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, .35) 45%, transparent 100%);
-      mask-image: radial-gradient(circle 220px at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, .35) 45%, transparent 100%);
+        radial-gradient(circle 200px at var(--mx) var(--my), var(--cq-grid-glow-wash), transparent 72%);
+      background-size: 100% 100%;
+      -webkit-mask-image: radial-gradient(circle 260px at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, .2) 50%, transparent 100%);
+      mask-image: radial-gradient(circle 260px at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, .2) 50%, transparent 100%);
     }
     :host(.on) { opacity: 1; }
     @media (hover: none), (pointer: coarse) { :host { display: none; } }
