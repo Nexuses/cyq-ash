@@ -1,121 +1,182 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, inject, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { CyqIconComponent } from '../ui/cyq-icon.component';
-import { GridGlowComponent } from '../shell/grid-glow.component';
 
 /**
- * Sign-in screen (Figma frame labelled "welcome"; the two frames' names are swapped in the file):
- * a card on the graph-sheet canvas, the particle-head illustration on the left, the form on the right.
- * There is no backend here: signing in opens the welcome screen.
+ * Sign-in: full-screen looped video and a single centred glass card (logo, welcome, form).
+ * No backend — signing in opens the welcome screen.
  */
 @Component({
   selector: 'cq-login-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CyqIconComponent, GridGlowComponent],
+  imports: [CyqIconComponent],
   template: `
     <div class="cq-app page">
-      <cq-grid-glow />
-      <div class="card">
-        <section class="art">
-          <span class="logo" role="img" aria-label="CyQ"></span>
-          <div class="art-copy">
-            <p class="kicker">Welcome to</p>
-            <h1>CyQ Cyber Quotient portal</h1>
-            <p class="lede">Measure your security posture, see where to focus, and track every gap to closure.</p>
-            <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
-          </div>
-        </section>
+      <video #bgVideo class="bg-video" autoplay muted loop playsinline aria-hidden="true">
+        <source src="https://design-asset-management.s3.us-east-1.amazonaws.com/projects/6b2a76983cf55678f9b12d68/folders/root/1797945006636-login-video.mp4" type="video/mp4" />
+      </video>
+      <div class="veil" aria-hidden="true"></div>
 
-        <form class="form" (submit)="signIn($event)">
-          <p class="cq-label">Welcome</p>
-          <p class="sub">Sign in to open your dashboard</p>
+      <div class="stack">
+        <div class="card">
+          <img class="brand" src="/assets/login-logo.png" width="112" height="56" alt="CyQ" />
+          <p class="welcome">Welcome to CyQ</p>
 
-          <label class="field">
-            <span class="cq-label">Email</span>
-            <input type="email" name="email" autocomplete="username" placeholder="name@company.com" />
-          </label>
-          <label class="field">
-            <span class="cq-label">Password</span>
-            <input type="password" name="password" autocomplete="current-password" placeholder="••••••••" />
-          </label>
-          <label class="remember"><input type="checkbox" name="remember" /> Remember me</label>
+          <form class="form" (submit)="signIn($event)">
+            <p class="hint">Sign in to open your dashboard</p>
 
-          <button type="submit" class="go"><cq-icon name="arrow-up-right" [size]="14" /> Sign in</button>
-        </form>
+            <label class="field">
+              <span class="lbl">Email</span>
+              <input type="email" name="email" autocomplete="username" placeholder="name@company.com" />
+            </label>
+            <label class="field">
+              <span class="lbl">Password</span>
+              <input type="password" name="password" autocomplete="current-password" placeholder="••••••••" />
+            </label>
+            <label class="remember"><input type="checkbox" name="remember" /> Remember me</label>
+
+            <button type="submit" class="go"><cq-icon name="arrow-up-right" [size]="14" /> Sign in</button>
+          </form>
+        </div>
       </div>
     </div>
   `,
   styles: [`
     :host { display: block; }
     .page {
-      position: relative; min-height: 100dvh; display: grid; place-items: center; padding: 32px 16px;
-      background-color: var(--cq-bg); color: var(--cq-text); font: var(--cq-text-body);
-      background-image:
-        linear-gradient(var(--cq-grid-line-major) 1px, transparent 1px),
-        linear-gradient(90deg, var(--cq-grid-line-major) 1px, transparent 1px),
-        linear-gradient(var(--cq-grid-line) 1px, transparent 1px),
-        linear-gradient(90deg, var(--cq-grid-line) 1px, transparent 1px);
-      background-size: 160px 160px, 160px 160px, 32px 32px, 32px 32px;
-      background-attachment: fixed;
+      position: relative;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 32px 20px;
+      overflow: hidden;
+      color: var(--cq-text);
+      font: var(--cq-text-body);
+      background: var(--cq-bg);
+    }
+    .bg-video {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .veil {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: color-mix(in srgb, var(--cq-bg) 42%, transparent);
+    }
+    .stack {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      width: min(420px, 100%);
+      gap: 0;
     }
     .card {
-      position: relative; z-index: 1; width: min(920px, 100%); display: grid; grid-template-columns: 1.15fr 1fr;
-      border: 1px solid var(--cq-border-strong); border-radius: var(--cq-r-card); overflow: hidden;
-      background: var(--cq-surface-solid); box-shadow: 0 40px 90px -40px rgba(0, 0, 0, .9);
+      width: 100%;
+      padding: 32px 28px 28px;
+      border-radius: var(--cq-r-card);
+      border: 1px solid color-mix(in srgb, var(--cq-border-strong) 65%, transparent);
+      background: color-mix(in srgb, var(--cq-bg-elev) 30%, transparent);
+      backdrop-filter: blur(14px) saturate(130%);
+      -webkit-backdrop-filter: blur(14px) saturate(130%);
+      box-shadow: 0 24px 64px -28px rgba(0, 0, 0, .55);
+      color: #fff;
     }
-    .art {
-      position: relative; min-height: 420px; display: flex; flex-direction: column; justify-content: space-between; padding: 28px;
-      background: var(--cq-sidebar); border-right: 1px solid var(--cq-border); overflow: hidden; isolation: isolate;
+    .brand {
+      display: block;
+      width: min(112px, 42vw);
+      height: auto;
+      margin: 0 auto 8px;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .3));
     }
-    .art::before {
-      content: ''; position: absolute; inset: 0; z-index: -1;
-      background: url('/assets/art/head.jpg') 62% 30% / cover no-repeat;
-      mix-blend-mode: screen; opacity: .55;
-      -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 92%);
-      mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 92%);
+    .welcome {
+      margin: 0 0 6px;
+      font: 600 clamp(26px, 5.2vw, 34px)/1.15 var(--cq-font-sans);
+      letter-spacing: -.02em;
+      color: #fff;
+      text-align: center;
     }
-    .logo {
-      width: 84px; height: 44px; background: var(--cq-text);
-      -webkit-mask: url('/assets/logo.png') left center / contain no-repeat; mask: url('/assets/logo.png') left center / contain no-repeat;
-    }
-    .kicker, h1 { margin: 0; font: var(--cq-text-label); font-size: 15px; letter-spacing: .1em; text-transform: uppercase; }
-    .kicker { color: var(--cq-text); }
-    h1 { color: var(--cq-accent); margin-top: 4px; }
-    .lede { margin: 10px 0 0; max-width: 34ch; color: var(--cq-text-2); font: var(--cq-text-small); }
-    .bars { display: flex; gap: 6px; margin-top: 14px; }
-    .bars i { height: 3px; width: 56px; background: var(--cq-accent); }
-    .bars i:nth-child(2) { background: var(--cq-accent-2); width: 36px; }
-    .bars i:nth-child(3) { background: var(--cq-critical); width: 22px; }
-
-    .form { display: flex; flex-direction: column; gap: 14px; padding: 36px 32px; justify-content: center; }
-    .form > .cq-label { color: var(--cq-text); font-size: 14px; }
-    .sub { margin: -8px 0 6px; color: var(--cq-text-3); font: var(--cq-text-small); }
+    .form { display: flex; flex-direction: column; gap: 14px; text-align: left; }
+    .hint { margin: 0 0 2px; color: #fff; font: var(--cq-text-small); text-align: center; }
     .field { display: grid; gap: 6px; }
-    .field input {
-      height: 38px; padding: 0 12px; border-radius: var(--cq-r-chip); border: 1px solid var(--cq-border-strong);
-      background: var(--cq-text); color: var(--cq-text-inverse); font: var(--cq-text-body); outline: 0;
+    .lbl {
+      font: var(--cq-text-label);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: #fff;
     }
-    .field input:focus { box-shadow: 0 0 0 2px var(--cq-accent); }
-    .remember { display: inline-flex; align-items: center; gap: 8px; color: var(--cq-text-2); font: var(--cq-text-small); }
+    .field input {
+      height: 40px;
+      padding: 0 12px;
+      border-radius: var(--cq-r-chip);
+      border: 1px solid color-mix(in srgb, #fff 28%, transparent);
+      background: color-mix(in srgb, #000 35%, transparent);
+      color: #fff;
+      font: var(--cq-text-body);
+      outline: 0;
+    }
+    .field input::placeholder { color: color-mix(in srgb, #fff 55%, transparent); }
+    .field input:focus { box-shadow: 0 0 0 2px var(--cq-accent); border-color: var(--cq-accent); }
+    .remember {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #fff;
+      font: var(--cq-text-small);
+    }
     .remember input { accent-color: var(--cq-accent); }
     .go {
-      margin-top: 6px; height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
-      border: 0; border-radius: var(--cq-r-chip); background: var(--cq-accent); color: var(--cq-text-inverse);
-      font: var(--cq-text-label); font-size: 12px; letter-spacing: .12em; text-transform: uppercase;
+      margin-top: 4px;
+      height: 42px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      border: 0;
+      border-radius: var(--cq-r-chip);
+      background: var(--cq-accent);
+      color: #fff;
+      font: var(--cq-text-label);
+      font-size: 12px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
     }
-    .go:hover { background: var(--cq-accent-3); }
-    .go:focus-visible { outline: 2px solid var(--cq-text); outline-offset: 2px; }
+    .go cq-icon { color: #fff; }
+    .go:hover { background: var(--cq-accent-strong); color: #fff; }
+    .go:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
-    @media (max-width: 720px) {
-      .card { grid-template-columns: 1fr; }
-      .art { min-height: 260px; border-right: 0; border-bottom: 1px solid var(--cq-border); }
-      .form { padding: 24px 20px; }
+    @media (prefers-reduced-motion: reduce) {
+      .bg-video { display: none; }
+      .page { background: var(--cq-bg); }
     }
   `],
 })
-export class LoginPageComponent {
+export class LoginPageComponent implements AfterViewInit {
   private readonly router = inject(Router);
+  private readonly bgVideo = viewChild<ElementRef<HTMLVideoElement>>('bgVideo');
+
+  /** Slower ambient loop — 75% of normal speed. */
+  private static readonly VIDEO_RATE = 0.75;
+
+  ngAfterViewInit(): void {
+    const v = this.bgVideo()?.nativeElement;
+    if (!v) return;
+    const apply = () => { v.playbackRate = LoginPageComponent.VIDEO_RATE; };
+    apply();
+    v.addEventListener('loadedmetadata', apply, { once: true });
+  }
 
   protected signIn(e: Event): void {
     e.preventDefault();

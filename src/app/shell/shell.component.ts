@@ -3,16 +3,18 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { CyqIconComponent } from '../ui/cyq-icon.component';
 import { DetailDrawerComponent } from '../dashboard/widgets/detail-drawer.component';
 import { CATEGORIES } from '../widgets/widget.model';
+import { GridFieldComponent } from './grid-field.component';
 import { GridGlowComponent } from './grid-glow.component';
 
-/** Portal shell: glass sidebar, top bar, aurora canvas with soft grid. */
+/** Portal shell: glass sidebar, top bar, drifting grid canvas. */
 @Component({
   selector: 'cq-shell',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, CyqIconComponent, DetailDrawerComponent, GridGlowComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, CyqIconComponent, DetailDrawerComponent, GridFieldComponent, GridGlowComponent],
   template: `
     <div class="cq-app shell" [class.nav-open]="navOpen()">
+      <cq-grid-field />
       <cq-grid-glow />
       <aside class="side" aria-label="Main">
         <div class="brand">
@@ -56,14 +58,6 @@ import { GridGlowComponent } from './grid-glow.component';
     .shell {
       min-height: 100dvh; display: grid; grid-template-columns: var(--cq-sidebar-w) minmax(0, 1fr);
       background-color: var(--cq-bg); color: var(--cq-text); font: var(--cq-text-body);
-      background-image:
-        var(--cq-aurora-1), var(--cq-aurora-2), var(--cq-aurora-3),
-        linear-gradient(var(--cq-grid-line-major) 1px, transparent 1px),
-        linear-gradient(90deg, var(--cq-grid-line-major) 1px, transparent 1px),
-        linear-gradient(var(--cq-grid-line) 1px, transparent 1px),
-        linear-gradient(90deg, var(--cq-grid-line) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 100% 100%, 120px 120px, 120px 120px, 24px 24px, 24px 24px;
-      background-attachment: fixed;
     }
     .side {
       z-index: 2;

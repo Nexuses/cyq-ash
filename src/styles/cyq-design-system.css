@@ -51,17 +51,19 @@
   --cq-aurora-1: radial-gradient(ellipse 55% 45% at 12% 8%, var(--cq-glow-2), transparent 70%);
   --cq-aurora-2: radial-gradient(ellipse 50% 40% at 88% 18%, var(--cq-glow-1), transparent 68%);
   --cq-aurora-3: radial-gradient(ellipse 45% 38% at 50% 92%, var(--cq-glow-3), transparent 72%);
-  --cq-grid-line: rgba(255, 255, 255, .035);
+  --cq-grid-line: rgba(255, 255, 255, .042);
   --cq-grid-line-major: rgba(255, 255, 255, .06);
   --cq-grid-glow: rgba(255, 255, 255, .12);
   --cq-grid-glow-wash: rgba(79, 143, 247, .06);
 
   --cq-blur-card: 22px;
-  --cq-surface: rgba(255, 255, 255, .045);
-  --cq-surface-2: rgba(255, 255, 255, .03);
-  --cq-surface-3: rgba(255, 255, 255, .07);
+  --cq-surface: rgba(255, 255, 255, .032);
+  --cq-surface-2: rgba(255, 255, 255, .022);
+  --cq-surface-3: rgba(255, 255, 255, .055);
   --cq-surface-solid: #1a1a24;
-  --cq-sidebar: rgba(14, 14, 20, .72);
+  --cq-sidebar: rgba(14, 14, 20, .58);
+  --cq-grid-drift-dur: 32s;
+  --cq-grid-shine-dur: 14s;
   --cq-border: rgba(255, 255, 255, .10);
   --cq-border-strong: rgba(255, 255, 255, .16);
   --cq-highlight: rgba(255, 255, 255, .06);

@@ -16,7 +16,7 @@ If something you need is not here, add it here first, then use it.
 
 References: Sapphire UI (layout, glass cards, violet accent, heatmap), Orion (glow/orb hero), Apple Watch complications (dense micro-charts), dark light-and-shadow cards (glow gradients), Control AI (cyber-console tone).
 
-- **Surface:** frosted glass cards (`.cq-card`) on a deep violet-black (dark) or soft lavender-grey (light) canvas with slow, cursor-reactive gradient glows and a faint grid.
+- **Surface:** frosted glass cards (`.cq-card`) on a flat deep canvas (`--cq-bg`) with one drifting grid layer (`cq-grid-field`) and cursor-reactive light (`cq-grid-glow`). Grid drift: `--cq-grid-drift-dur` (default 32s); slow blue shine sweep: `--cq-grid-shine-dur` (default 14s). No corner aurora washes on the shell.
 - **Accent:** violet (`--cq-accent`) for brand, selection and data intensity. Cyan (`--cq-accent-2`) and pink (`--cq-accent-3`) only as secondary glows and chart series.
 - **Risk colour is semantic, never decorative:** `--cq-good` (removed / safe), `--cq-low`, `--cq-medium`, `--cq-high`, `--cq-critical`. Use them only to encode risk/severity.
 - **Hero card** (`--cq-hero-bg`) stays a deep violet gradient in both themes; it is the one "dark island" on the light theme.
